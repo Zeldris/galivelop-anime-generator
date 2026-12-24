@@ -8,20 +8,21 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | Cierre de la 0.0.0: `gw/init` → PR → `v/0.0.0` → PR → `main`. Con eso en `main`, la siguiente es `v/0.1.0`, que nace de `main`, y una rama de trabajo desde ella |
-| **Fase / tarea** | **GVAG-2** hecha: roadmap, DDD y retro aprobados por la persona, que también dijo **sí** (2026-12-24) a fusionar los dos PR con el CI en verde. Enviadas P-59774g (voice-generator) y A-ptd5yz (video-generator); P-m0jhh7 aceptada. Presupuesto de compactaciones: 2 |
-| **Último punto estable** | El commit que aprueba el DDD, con las tres fases hechas |
-| **Siguiente paso** | 1) Si `origin/main` aún no tiene este commit, acabar los dos PR de la fila «Rama» (`gh pr list --state all`). 2) **GVAG-1** en `v/0.1.0` (aviso A-fzf39x): lo hecho está en `~/.local/share/galivelop/prueba-3d/`, Blender 5.2.6 en `~/.local/share/galivelop/blender/` con la suma sin confirmar, y las salidas a la SD (D-15). 3) GVAG-4, las dos fijas del faro para P-m0jhh7 |
+| **Rama** | `gvag-1-prueba-motor` → PR → `v/0.1.0` (nace de `main`, que ya tiene la 0.0.0). La siguiente tarea, en rama nueva desde `v/0.1.0` |
+| **Fase / tarea** | **GVAG-1** hecha: EEVEE es el Motor principal; cifras en `docs/tasks/GVAG-1.md`. Presupuesto de compactaciones: 2 |
+| **Último punto estable** | El commit que cierra GVAG-1 |
+| **Siguiente paso** | 1) Si el PR de GVAG-1 a `v/0.1.0` sigue abierto, fusionarlo con el CI en verde. 2) **GVAG-4**: dos fijas de la `entrada` de P-m0jhh7 en el fotograma 60 (de noche, faro a la izquierda, zona del texto lisa), una en grabado y otra realista, para que la persona elija; se parte de `prototypes/gvag-1-motor/faro.py` en `spike/gvag-1-motor` y del faro que describe la Petición (`gvsd show P-m0jhh7`). 3) GVAG-3, las órdenes propias |
 | **Check** | `bash .claude/gw/scripts/check.sh`: verde |
 
 ## Para la próxima publicación
 
-Nada más: la 0.0.0 va en los dos PR de arriba.
+Nada todavía: la 0.1.0 está en marcha.
 
 ## Hecho (5 últimas)
 
-1. 2026-12-24 — GVAG-2: roadmap de la 0.0.0 a la 1.0.0 y DDD aprobados; retro de la 0.0.0 aplicada.
-2. 2026-12-24 — DDD borrador 1, investigación de 3D en la Deck, licencias y flujo Galivelop-workflow v0.11.0.
+1. 2026-12-24 — GVAG-1: prueba del Motor; EEVEE principal, Three.js para lo sencillo, Cycles solo fijas.
+2. 2026-12-24 — GVAG-2: roadmap de la 0.0.0 a la 1.0.0 y DDD aprobados; retro de la 0.0.0 aplicada.
+3. 2026-12-24 — DDD borrador 1, investigación de 3D en la Deck, licencias y flujo Galivelop-workflow v0.11.0.
 
 ## Pendiente
 

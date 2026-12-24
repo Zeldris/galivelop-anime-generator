@@ -77,21 +77,18 @@ personaje, se hace aquí. Un personaje dibujado en 2D también es de aquí.
 
 ## 6. Motor
 
-Sin decidir del todo. Lo mirado, con sus fuentes, está en `docs/research/`. **Blender 5.2.6 con EEVEE y Vulkan ya pinta sin ventana en esta máquina**: el faro
-plano, a 1920×1080, en 1,4 s por fotograma (16 fotogramas de 60, con la máquina cargada). La de referencia es una Steam Deck: 8 hilos, 14 GB de memoria compartida con la GPU y sin permisos de administrador.
+Decidido con la prueba de GVAG-1 (2026-12-24), en `docs/tasks/GVAG-1.md`: **Blender 5.2.6 con EEVEE y Vulkan, sin ventana, es el principal**. La máquina de
+referencia es una Steam Deck: 8 hilos, 14 GB de memoria compartida con la GPU y sin permisos de administrador. Lo mirado antes, con sus fuentes, está en `docs/research/`.
 
 | Candidato | Para qué | Lo que se sabe | Lo que falta por saber |
 |---|---|---|---|
-| **Blender con EEVEE** (LTS 5.2, el `tar.xz` oficial) | El principal: Modelos, Personajes, Esqueletos, simulación | Se descomprime y funciona sin instalar; las Escenas se escriben en Python; la Deck cumple los mínimos | Cuánto tarda en grabado y en realista, cuánta memoria pide y si repite los mismos píxeles |
-| **Blender con Cycles** | Imágenes fijas de mucha calidad | Aquí va por CPU: entre 441 y 1.499 s por imagen en escenas de banco de pruebas publicadas | Cuánto baja con escenas sencillas, pocas muestras y quitarruido |
-| **Three.js en el navegador** | Objetos y marca, sin salir del motor de vídeo | El Chromium de Playwright usa la GPU de la Deck sin ventana (medido); repite el fotograma idéntico | La biblioteca en sí no se ha probado; no trae herramientas para modelar ni animar personajes |
+| **Blender con EEVEE** (LTS 5.2, el `tar.xz` oficial) | El principal: Modelos, Personajes, Esqueletos, simulación | A 1920×1080, 1,2 s por fotograma en plano y en grabado, y 5,1 s en realista; unos 2 GB en total; repite los mismos píxeles | Personajes, simulación y transparencias |
+| **Blender con Cycles** | Una imagen fija suelta | Por CPU, entre 106 y 424 s por imagen; en el faro apenas se distingue de EEVEE | Si en interiores o cristal compensa |
+| **Three.js en el navegador** | Objetos y marca sencillos, Previos rápidos | 0,12 s por fotograma en plano y 0,65 en realista; repite los mismos píxeles | No trae herramientas para modelar ni animar personajes |
 | **Godot, modo película** | Algo tipo juego | Licencia MIT; saca fotogramas fijos | Si funciona sin ventana |
 
-**Propuesta:** Blender con EEVEE como Motor principal y Three.js para objetos sencillos, si la prueba lo confirma. **Generar Modelos con IA en local, no
-por ahora:** lo mirado pide CUDA o más memoria de la que hay.
-
-**La prueba que decide** es el primer trabajo de este repo: el mismo faro sencillo, girando 2 s, en Blender con EEVEE y en Three.js, más un fotograma en
-Cycles. Se mide segundos por fotograma, memoria, si dos Renders salen iguales y cuál prefiere la persona. Con turno de `gvrun` y sin otros trabajos.
+**Generar Modelos con IA en local, no por ahora:** lo mirado pide CUDA o más memoria de la que hay. Un Plano se hace entero con el mismo controlador
+gráfico: con OpenGL en vez de Vulkan cambian los píxeles.
 
 Un guion que use la API de Blender (`bpy`) y se publique tiene que llevar una licencia compatible con la GPL; la MIT de este repo lo es. Lo que se
 renderiza es de quien lo hace.
