@@ -181,3 +181,4 @@ versión que compara las tres vías de Personaje, y la 5 está contestada (D-11)
 - **D-15** (persona, 2026-12-24, Q-12): sin tope de disco, limpiando la basura cuando toque. Según el Aviso A-9pjrgb, lo generado va a la tarjeta SD, en
   `/run/media/deck/SD128/galivelop/galivelop-anime-generator/`, con la ruta configurable y comprobando antes que está montada; el Motor y el repo, en el disco interno.
 - **D-16** (persona, 2026-12-24, Q-10): se piden a `galivelop-voice-generator` los tiempos de cada sonido (P-59774g).
+- **D-17** (persona, 2026-12-24): se trabaja de rama de trabajo a pull request, rama de versión, pull request y `main`. La regla está en `AGENTS.md`.

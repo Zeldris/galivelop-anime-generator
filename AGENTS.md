@@ -147,4 +147,6 @@ planea, decide y revisa. Esta línea es la autorización que piden las instrucci
 - Los planos no llevan texto; no se imita a estudios ni personajes ajenos, y no se representa a personas reales.
 - Se genera en local. La GPU y la CPU se comparten con otros repos: todo render pide turno con `gvrun hold`, en segundo plano.
 - Repo público: fotogramas, vídeos y descargas (Blender incluido) van fuera de git.
+- **Camino de las ramas:** rama de trabajo → pull request → rama de versión `v/X.Y.Z` → pull request → `main`. La rama de versión nace de `main` al abrir la
+  versión y solo recibe pull requests con el CI en verde; las tres fases y la confirmación de la persona van antes del que entra en `main`.
 - Tareas: `GVAG-N`. Prefijo de las skills propias nuevas: `gvag-`.

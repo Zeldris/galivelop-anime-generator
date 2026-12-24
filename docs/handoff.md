@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `gw/init` (sale de `main`; pull request a `main`) |
-| **Fase / tarea** | 0.0.0, **GVAG-2**: roadmap de la 0.0.0 a la 1.0.0. Q-1 a Q-13 contestadas; orden y cierre de la 1.0.0 aprobados (`docs/roadmap.md`, D-6 a D-16 en `docs/ddd.md`). P-m0jhh7 aceptada (piloto). Enviadas la Petición P-59774g (tiempos de cada sonido, a voice-generator) y el Aviso A-ptd5yz (orden de versiones, a video-generator). Visto A-9pjrgb: lo generado, a la SD. Presupuesto de compactaciones: 1 |
-| **Último punto estable** | El commit del roadmap aprobado |
-| **Siguiente paso** | 1) Pedir el sí de la persona para llevar `gw/init` a `main` y, con él, las tres fases (código, entorno y retro presentada, cierre). 2) **GVAG-1**, la prueba del Motor (aviso A-fzf39x): lo hecho está en `~/.local/share/galivelop/prueba-3d/` y Blender 5.2.6 en `~/.local/share/galivelop/blender/`, con la suma del paquete sin confirmar; las salidas, a la SD. 3) GVAG-4, las dos fijas del faro para P-m0jhh7 |
+| **Rama** | `gw/init` → PR → `v/0.0.0` (por crear desde `main`) → PR → `main` |
+| **Fase / tarea** | 0.0.0, **GVAG-2**, cierre. La persona dijo **sí** (2026-12-24) a llevar `gw/init` a `main` cuando haya decidido la retro y el CI esté en verde, por el camino de ramas de `AGENTS.md`. Roadmap aprobado (D-6 a D-17). Enviadas P-59774g (voice-generator) y A-ptd5yz (video-generator); P-m0jhh7 aceptada. Presupuesto de compactaciones: 2 |
+| **Último punto estable** | El commit de la regla de ramas y la retro en borrador |
+| **Siguiente paso** | 1) Fase 1: leer el informe del revisor en `$(git rev-parse --git-dir)/review.md` (revisión sobre `481e4fa`; si no está, repetirla con `review-scope.py`) y arreglar lo grave y medio (`Findings: <n>`). 2) Fase 2: presentar a la persona `docs/records/retro-2026-12-24-base.md` (P1 a P4), apuntar su decisión en `Estado` y aplicarla. 3) `reviewed.sh`, push, crear `v/0.0.0` desde `main`, PR de `gw/init` a ella y PR de ella a `main`, cada uno con el CI en verde. 4) **GVAG-1** en `v/0.1.0` (aviso A-fzf39x): lo hecho está en `~/.local/share/galivelop/prueba-3d/`, Blender 5.2.6 en `~/.local/share/galivelop/blender/` con la suma sin confirmar, y las salidas a la SD (D-15). 5) GVAG-4, las dos fijas del faro |
 | **Check** | `python3 .claude/gw/scripts/config.py validate`: verde |
 
 ## Para la próxima publicación
