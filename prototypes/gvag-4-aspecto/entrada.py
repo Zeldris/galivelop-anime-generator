@@ -206,7 +206,7 @@ def bricks(g, per_turn, row):
                g.math("MINIMUM", fv, g.math("SUBTRACT", 1.0, fv)))
     w = g.N.new("ShaderNodeTexWhiteNoise")
     g.put(w.inputs["Vector"], g.join(g.math("FLOOR", u), r, 3.0))
-    return g.math("MULTIPLY", d, 14.0, clamp=True), w.outputs["Value"]
+    return g.math("MULTIPLY_ADD", d, 14.0, -0.7 if INK else 0.0, clamp=True), w.outputs["Value"]
 
 
 def materials():
@@ -218,8 +218,8 @@ def materials():
         g = G("piedra")
         joint, val = bricks(g, 26, 0.27)
         z = g.xyz(g.pos())[2]
-        s = g.math("ADD", g.math("MULTIPLY", z, 19.0), g.math("MULTIPLY", g.noise(g.pos(), 4.0), 1.5))
-        M["piedra"] = g.engrave(s, 0.62, 0.0, 0.5, "#c9d3d9", joint)
+        s = g.math("ADD", g.math("MULTIPLY", z, 24.0), g.math("MULTIPLY", g.noise(g.pos(), 4.0), 2.5))
+        M["piedra"] = g.engrave(s, 0.80, g.math("MULTIPLY_ADD", val, 0.55, -0.22), 0.6, "#c9d3d9", joint)
         g = G("hierro")
         M["hierro"] = g.engrave(around(g, 70), 0.75, -0.03, 0.3, "#c9d3d9")
         g = G("cupula")
@@ -249,7 +249,10 @@ def materials():
         blue = g.mix(g.math("MULTIPLY", lum, 0.9, clamp=True), rgb("#2f86ad"), rgb("#e6f6fd"))
         c = g.mix(line, g.mix(g.math("MULTIPLY", lum, 0.7, clamp=True), rgb("#0b151b"), rgb(DEEP)), blue)
         fn = g.noise(P, 1.0, 5, 0.72, (1.7, 4.2, 1))
-        fm = g.math("MULTIPLY_ADD", g.math("SUBTRACT", g.math("MULTIPLY", foam, 0.86), fn), 14.0, 0.0, clamp=True)
+        full = g.math("MULTIPLY_ADD", g.math("SUBTRACT", g.math("MULTIPLY", foam, 0.63), fn), 14.0, 0.0, clamp=True)
+        ring = g.tri(g.math("ADD", g.math("MULTIPLY", foam, 4.2), g.math("MULTIPLY", fn, 3.4)))
+        ring = g.math("MULTIPLY_ADD", g.math("SUBTRACT", g.math("MULTIPLY", foam, 0.62), ring), 9.0, 0.0, clamp=True)
+        fm = g.math("MAXIMUM", full, ring)
         M["mar"] = g.emit(g.mix(fm, c, rgb(PAPER)))
         M["hueco"] = G("hueco").emit(rgb("#081015"))
         M["marco"] = G("marco").emit(rgb("#a9b8c0"))
@@ -269,9 +272,9 @@ def materials():
         c = g.mix(g.math("MULTIPLY", g.noise(P, 6.0, 6, 0.7), 0.7), c, rgb("#4a504f"))
         h = g.math("ADD", g.math("MULTIPLY", joint, 0.7), g.math("MULTIPLY", g.noise(P, 10.0, 6, 0.65), 0.6))
         M["piedra"] = g.pbr(g.mix(joint, rgb("#33393b"), c), 0.9, height=h, bump=0.8, dist=0.05)
-        M["hierro"] = G("hierro").pbr(rgb("#1d2a33"), 0.5, 0.4)
+        M["hierro"] = G("hierro").pbr(rgb("#33434d"), 0.5, 0.3)
         g = G("cupula")
-        M["cupula"] = g.pbr(rgb("#1c3442"), 0.42, 0.7, height=g.noise(g.pos(), 8.0, 4), bump=0.1)
+        M["cupula"] = g.pbr(rgb("#3d5866"), 0.45, 0.4, height=g.noise(g.pos(), 8.0, 4), bump=0.1)
         g = G("roca")
         P = g.pos()
         z = g.xyz(P)[2]
@@ -279,16 +282,16 @@ def materials():
         c = g.mix(g.math("MULTIPLY_ADD", n, 2.4, -0.7, clamp=True), rgb("#4b524f"), rgb("#a5a79f"))
         wet = g.math("SUBTRACT", 1.0, g.math("MULTIPLY", g.math("SUBTRACT", z, g.math("MULTIPLY", n, 0.7)), 2.2, clamp=True), clamp=True)
         c = g.mix(wet, c, rgb("#1f2829"))
-        M["roca"] = g.pbr(c, g.math("MULTIPLY_ADD", wet, -0.6, 0.88), height=g.noise(P, 4.5, 10, 0.68), bump=0.9, dist=0.10)
+        M["roca"] = g.pbr(c, g.math("MULTIPLY_ADD", wet, -0.38, 0.9), height=g.noise(P, 4.5, 10, 0.68), bump=0.9, dist=0.10)
         g = G("mar")
         P = g.pos()
         foam = g.attr("espuma")
         near = g.attr("cerca")
         fn = g.math("ADD", g.math("MULTIPLY", g.noise(P, 1.0, 7, 0.72, (1.6, 2.6, 1)), 0.75), g.math("MULTIPLY", g.noise(P, 9.0, 4, 0.7), 0.25))
-        fm = g.math("MULTIPLY", g.math("SUBTRACT", g.math("MULTIPLY", foam, 0.92), fn), 7.0, clamp=True)
+        fm = g.math("MULTIPLY", g.math("SUBTRACT", g.math("MULTIPLY", foam, 0.80), fn), 7.0, clamp=True)
         h = g.math("MULTIPLY", g.math("ADD", g.noise(P, 1.0, 6, 0.6, (1.7, 3.0, 1)), g.math("MULTIPLY", fm, 0.5)), near)
-        M["mar"] = g.pbr(g.mix(fm, rgb("#0a3a50"), rgb("#dfe8ea")), g.math("MULTIPLY_ADD", fm, 0.7, 0.16), height=h, bump=0.75, dist=0.20, IOR=1.33,
-                          Emission_Color=rgb("#10212b"), Emission_Strength=g.math("POWER", g.math("SUBTRACT", 1.0, near, clamp=True), 2.0))
+        M["mar"] = g.pbr(g.mix(fm, rgb("#062433"), rgb("#dfe8ea")), g.math("MULTIPLY_ADD", fm, 0.7, 0.16), height=h, bump=0.75, dist=0.20, IOR=1.33,
+                          Emission_Color=rgb("#0a1a23"), Emission_Strength=g.math("POWER", g.math("SUBTRACT", 1.0, near, clamp=True), 2.0))
         M["hueco"] = G("hueco").pbr(rgb("#0a0f12"), 0.25)
         M["marco"] = G("marco").pbr(rgb("#a7aba8"), 0.8)
         M["lente"] = G("lente").emit(rgb("#eef8ff"), 14.0)
@@ -536,7 +539,7 @@ def halo(radius, strength):
     o.visible_shadow = False
 
 
-halo(1.5 if INK else 2.3, 0.45 if INK else 0.32)
+halo(1.5 if INK else 2.2, 0.45 if INK else 0.26)
 
 
 # --- luces
@@ -560,8 +563,8 @@ if INK:
     lamp("SPOT", "foco", 5200, (0.62, 0.88, 1.0), LAMP + AX * start, AX, spot_size=spot, spot_blend=0.12, shadow_soft_size=0.05)
     lamp("POINT", "linterna", 60, (0.85, 0.95, 1.0), LAMP, shadow_soft_size=0.25)
 else:
-    lamp("SUN", "luna", 1.0, (0.66, 0.82, 1.0), aim=(0.75, 0.95, -0.55), angle=math.radians(2))
-    lamp("SUN", "contra", 0.45, (0.45, 0.72, 1.0), aim=(-0.35, -0.9, -0.22), angle=math.radians(3))
+    lamp("SUN", "luna", 1.7, (0.66, 0.82, 1.0), aim=(0.75, 0.95, -0.55), angle=math.radians(2))
+    lamp("SUN", "contra", 0.9, (0.45, 0.72, 1.0), aim=(-0.62, -0.7, -0.30), angle=math.radians(9), specular_factor=0.16)
     lamp("SPOT", "foco", 2600, (0.70, 0.90, 1.0), LAMP + AX * start, AX, spot_size=spot, spot_blend=0.35, shadow_soft_size=0.1)
     lamp("POINT", "linterna", 85, (0.80, 0.93, 1.0), LAMP, shadow_soft_size=0.25)
 
