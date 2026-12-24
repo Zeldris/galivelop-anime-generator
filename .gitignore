@@ -1,0 +1,6 @@
+__pycache__/
+work/
+media/
+*.blend1
+*.exr
+*.mp4
