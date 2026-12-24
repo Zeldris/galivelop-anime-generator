@@ -77,12 +77,12 @@ personaje, se hace aquí. Un personaje dibujado en 2D también es de aquí.
 
 ## 6. Motor
 
-Sin decidir. Lo mirado, con sus fuentes, está en `docs/research/3d-en-la-deck.md`; **nada de Blender está probado aún en esta máquina**. La de
-referencia es una Steam Deck: 8 hilos, 14 GB de memoria compartida con la GPU y sin permisos de administrador.
+Sin decidir del todo. Lo mirado, con sus fuentes, está en `docs/research/`. **Blender 5.2.6 con EEVEE y Vulkan ya pinta sin ventana en esta máquina**: el faro
+plano, a 1920×1080, en 1,4 s por fotograma (16 fotogramas de 60, con la máquina cargada). La de referencia es una Steam Deck: 8 hilos, 14 GB de memoria compartida con la GPU y sin permisos de administrador.
 
 | Candidato | Para qué | Lo que se sabe | Lo que falta por saber |
 |---|---|---|---|
-| **Blender con EEVEE** (LTS 5.2, el `tar.xz` oficial) | El principal: Modelos, Personajes, Esqueletos, simulación | Se descomprime y funciona sin instalar; las Escenas se escriben en Python; la Deck cumple los mínimos | Si pinta sin ventana en la Deck, cuánto tarda por fotograma y si repite los mismos píxeles |
+| **Blender con EEVEE** (LTS 5.2, el `tar.xz` oficial) | El principal: Modelos, Personajes, Esqueletos, simulación | Se descomprime y funciona sin instalar; las Escenas se escriben en Python; la Deck cumple los mínimos | Cuánto tarda en grabado y en realista, cuánta memoria pide y si repite los mismos píxeles |
 | **Blender con Cycles** | Imágenes fijas de mucha calidad | Aquí va por CPU: entre 441 y 1.499 s por imagen en escenas de banco de pruebas publicadas | Cuánto baja con escenas sencillas, pocas muestras y quitarruido |
 | **Three.js en el navegador** | Objetos y marca, sin salir del motor de vídeo | El Chromium de Playwright usa la GPU de la Deck sin ventana (medido); repite el fotograma idéntico | La biblioteca en sí no se ha probado; no trae herramientas para modelar ni animar personajes |
 | **Godot, modo película** | Algo tipo juego | Licencia MIT; saca fotogramas fijos | Si funciona sin ventana |
@@ -102,7 +102,8 @@ renderiza es de quien lo hace.
 `transparent`), marca, referencias, marcas de tiempo a las que algo tiene que ocurrir (un golpe de música, una sílaba), fecha y qué no puede salir.
 
 **Entrega**, por Plano: los fotogramas en PNG numerados desde 0, su Ficha, un vídeo ligero para verlo y, si sirve de fondo a un rótulo, la zona que
-queda lisa. Los fotogramas van fuera de git, como todo lo pesado.
+queda lisa. Los fotogramas van fuera de git, en una carpeta del equipo con sus sumas sha256; en el commit que entrega `gvsd` van la Ficha y la Escena, porque `gvsd`
+solo entrega lo que está en git.
 
 Quien pide manda la duración cerrada **después** de tener la voz y la música: rehacer un Plano por medio segundo puede costar otra noche.
 
@@ -128,19 +129,9 @@ fotogramas seguidos; ruido por debajo de un umbral; bordes limpios en los transp
 | Materiales y luz de cada marca | que todo parezca de la misma casa | 0.3.0 |
 | Esqueletos, gestos y boca con la voz | Personajes | 0.4.0 |
 
-## 10. Versiones propuestas
+## 10. Versiones
 
-De lo sencillo a lo difícil. Cada una se cierra con un Plano usado en un vídeo real y su fila en el marcador.
-
-| Versión | Qué trae | Se estrena con |
-|---|---|---|
-| `0.0.0` | Este DDD y el flujo | — |
-| `0.1.0` «Primer objeto» | Motor elegido y un Modelo sencillo girando con luz | El faro o el logotipo de Galivelop |
-| `0.2.0` «Se puede pedir» | Encargo, Entrega, Ficha, Medidas y Biblioteca | Un Plano pedido por `galivelop-video-generator` |
-| `0.3.0` «Ambiente» | Escenario con profundidad, niebla o agua y cámara de cine | Planos de un tráiler |
-| `0.4.0` «Personaje» | Un Personaje con Esqueleto, tres gestos y boca con la voz | Un corto con un Personaje |
-| `0.5.0` «Productivo» | Mínimo estable decidido con el marcador, y tiempos previsibles | Dos encargos seguidos en fecha |
-| `1.0.0` «Estable» | Contrato probado por un test y Planos aprobados de cada tipo que se decida mantener | Encargos de al menos dos vídeos |
+En `docs/roadmap.md` (borrador hasta que la persona lo apruebe).
 
 ## 11. Riesgos
 
@@ -153,7 +144,8 @@ De lo sencillo a lo difícil. Cada una se cierra con un Plano usado en un vídeo
 
 ## 12. Preguntas abiertas
 
-Con lo que se propone en cada una. Las contesta la persona aquí.
+Las rondas de preguntas están en `docs/questions.md`. De las cinco del borrador, la 1 y la 2 las decide la persona ante dos fijas del faro (GVAG-4); la 4 pasa a la
+versión que compara las tres vías de Personaje, y la 5 está contestada (D-11).
 
 1. **¿Cabe el 3D en la marca?** La hoja de marca de Galivelop de `galivelop-image-generator` prohíbe hoy en las imágenes los degradados, las
    sombras y el 3D. Propuesta: permitirlo en vídeo con reglas propias (formas simples, tintas de la marca, luz plana y sin brillos de plástico), y
@@ -174,3 +166,10 @@ Con lo que se propone en cada una. Las contesta la persona aquí.
   estable para ser productivo.
 - **D-4** (persona, 2026-12-24): se puede probar Blender en la máquina, y se valoran más herramientas.
 - **D-5** (persona, 2026-12-24): las entregas con fecha van primero, y cada mejora grande se estrena en un vídeo real.
+- **D-6** (persona, 2026-12-24, Q-1): se acepta P-m0jhh7, la entrada y el cierre con el faro, como piloto para ver hasta dónde se llega y cuánto tarda.
+- **D-7** (persona, 2026-12-24, Q-2 y Q-3): este repo crea y maqueta las animaciones, y `galivelop-video-generator` monta el vídeo. Es quien pide casi siempre; en el
+  futuro quizá pidan Tarkor o las páginas web. Los contenidos que falten se buscan en los demás repos o se les piden.
+- **D-8** (persona, 2026-12-24, Q-4): un aspecto por marca; el de Galivelop se elige ante dos fotogramas del mismo faro, grabado y realista.
+- **D-9** (persona, 2026-12-24, Q-5): se prueban las tres vías de Personaje (3D con acabado de dibujo, 2D por piezas y mezcla) y se comparan en tiempo y resultado.
+- **D-10** (persona, 2026-12-24, Q-6): manda lo que se pida; entre encargos se reúnen herramientas, modelos, investigaciones y skills de GitHub que se puedan reutilizar.
+- **D-11** (persona, 2026-12-24, Q-7): el nombre se queda y el prefijo es `gvag-`.

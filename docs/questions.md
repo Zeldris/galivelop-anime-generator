@@ -65,3 +65,45 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí, dejarlo: los Personajes llevarán acabado de dibujo y el nombre ya está en uso en otros repos
 - Answer: sí: se queda ese nombre y el prefijo es gvag-
 - Answered: 2026-12-24
+
+## Q-8
+- Refs: GVAG-2
+- Status: open
+- Asked: 2026-12-24
+- Question: ¿Vale el orden de versiones del borrador (docs/roadmap.md): faro, se puede pedir, ambiente, tres maneras de actuar, Personaje que habla, producto y web, productivo y 1.0.0?
+- Recommendation: Sí
+
+## Q-9
+- Refs: GVAG-2
+- Status: open
+- Asked: 2026-12-24
+- Question: ¿Reutilizamos skills ajenas copiando partes revisadas, sin instaladores?
+- Recommendation: Sí: copiar solo las partes que sirvan, leídas enteras, con el commit fijado y su licencia apuntada; sin instaladores automáticos
+
+## Q-10
+- Refs: GVAG-2
+- Status: open
+- Asked: 2026-12-24
+- Question: ¿Enviamos ya a galivelop-voice-generator la Petición de los tiempos de cada sonido, para la boca de los Personajes?
+- Recommendation: Sí, enviarla ya: es la pieza que más puede tardar y no la controlamos
+
+## Q-11
+- Refs: GVAG-2
+- Status: open
+- Asked: 2026-12-24
+- Question: ¿Renders largos solo de noche, y de día tandas de hasta 15 minutos?
+- Recommendation: Sí: Renders largos solo de noche y tras aprobar Previo y fotograma; de día, tandas de hasta 15 minutos
+
+## Q-12
+- Refs: GVAG-2
+- Status: open
+- Asked: 2026-12-24
+- Question: ¿Un tope de 10 GB en disco para este repo, con 25 GB libres hoy?
+- Recommendation: Sí: tope de 10 GB, borrando los intermedios al aprobar cada Plano
+
+## Q-13
+- Refs: GVAG-2
+- Status: open
+- Asked: 2026-12-24
+- Question: ¿Vale lo que cierra la 1.0.0: contrato probado, un Plano usado de cada tipo, dos repos servidos y un Plano antiguo rehecho igual?
+- Recommendation: Sí

@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `gw/init` (sale de `main`; pull request a `main`) |
-| **Fase / tarea** | 0.0.0, **GVAG-2**: el roadmap de la 0.0.0 a la 1.0.0 (`docs/tasks/roadmap-1.0.md`). Q-1 a Q-7 contestadas; P-m0jhh7 aceptada (piloto: hasta dónde se llega y cuánto tarda). Investigación de técnicas hecha (`docs/research/tecnicas-y-personajes.md`); en marcha la de skills y repos (`docs/research/skills-y-repos.md`). Presupuesto de compactaciones: 1 |
-| **Último punto estable** | El commit de la ronda 1 de preguntas |
-| **Siguiente paso** | 1) Revisar las dos investigaciones (si no están en el repo, volver a encargarlas). 2) Ronda 2: orden de versiones, herramientas y contrato. 3) Escribir `docs/roadmap.md` y poner al día `docs/ddd.md` (sección 6: Blender ya está probado; sección 7: entrega por carpeta local). 4) Con el sí de la persona, `gw/init` a `main`. 5) **GVAG-1**, la prueba del Motor: es de este repo (aviso A-fzf39x); lo hecho está en `~/.local/share/galivelop/prueba-3d/` y Blender 5.2.6 en `~/.local/share/galivelop/blender/`, con la suma del paquete sin confirmar |
+| **Fase / tarea** | 0.0.0, **GVAG-2**: el roadmap de la 0.0.0 a la 1.0.0 (`docs/tasks/roadmap-1.0.md`). Q-1 a Q-7 contestadas; P-m0jhh7 aceptada (piloto: hasta dónde se llega y cuánto tarda). Las dos investigaciones están hechas (`docs/research/`). Borrador de `docs/roadmap.md` escrito y **ronda 2 abierta: Q-8 a Q-13, sin contestar**. Presupuesto de compactaciones: 1 |
+| **Último punto estable** | El commit del borrador del roadmap y la ronda 2 |
+| **Siguiente paso** | 1) Apuntar las respuestas a Q-8 a Q-13 (`questions.py answer`) y ajustar `docs/roadmap.md`. 2) Con el roadmap aprobado: Aviso a `galivelop-video-generator`, Petición a `galivelop-voice-generator` si Q-10 es sí, y vocabulario a `GLOSSARY.md`. 3) Con el sí de la persona, `gw/init` a `main` (tres fases). 4) **GVAG-1**, la prueba del Motor (aviso A-fzf39x); lo hecho está en `~/.local/share/galivelop/prueba-3d/` y Blender 5.2.6 en `~/.local/share/galivelop/blender/`, con la suma del paquete sin confirmar. 5) GVAG-4, las dos fijas del faro |
 | **Check** | `python3 .claude/gw/scripts/config.py validate`: verde |
 
 ## Para la próxima publicación
