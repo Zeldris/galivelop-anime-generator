@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `gvag-4-aspecto` → PR → `v/0.1.0`. El prototipo, en `spike/gvag-4-aspecto` (no se fusiona) |
-| **Fase / tarea** | **GVAG-4** a medias: el fotograma 60 de `entrada` en grabado y realista, con el faro modelado según la lámina 2D (`prototypes/gvag-4-aspecto/entrada.py`). Hecha una primera prueba de los dos; la segunda, corregida, espera turno de GPU. Presupuesto de compactaciones: 2 |
+| **Fase / tarea** | **GVAG-4**: las dos fijas están hechas (`docs/tasks/GVAG-4.md`); falta que la persona elija. Presupuesto de compactaciones: 2 |
 | **Último punto estable** | GVAG-1 fusionada en `v/0.1.0` (PR 3) |
-| **Siguiente paso** | 1) `bash fijas.sh` en el prototipo, con `GVAG_OUT`: mirar mar, espuma, rocas y haz, y corregir. 2) Sacar las dos fijas con todas las muestras a la carpeta de salidas (`gvag-4/`) y enseñárselas a la persona: elige el aspecto y si el 3D cabe en la marca. 3) Apuntar su decisión en `docs/ddd.md` y contarla en el hilo de P-m0jhh7. Después, GVAG-3, las órdenes propias |
+| **Siguiente paso** | 1) La persona contesta Q-14 (aspecto) y Q-15 (si el 3D cabe en la marca). 2) Apuntarlo en `docs/ddd.md` y en el roadmap, contarlo en el hilo de P-m0jhh7 y abrir el PR a `v/0.1.0`. 3) GVAG-3, las órdenes propias |
 | **Check** | `bash .claude/gw/scripts/check.sh`: verde |
 
 ## Para la próxima publicación
