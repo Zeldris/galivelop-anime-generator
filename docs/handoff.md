@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `gvag-4-aspecto` → PR → `v/0.1.0`. El prototipo, en `spike/gvag-4-aspecto` (no se fusiona) |
-| **Fase / tarea** | **GVAG-4**: las dos fijas están hechas (`docs/tasks/GVAG-4.md`); falta que la persona elija. Presupuesto de compactaciones: 2 |
+| **Fase / tarea** | **GVAG-4** cerrada: grabado, y 3D en la marca solo en vídeo y con reglas (D-18 y D-19). Presupuesto de compactaciones: 2 |
 | **Último punto estable** | GVAG-1 fusionada en `v/0.1.0` (PR 3) |
-| **Siguiente paso** | 1) La persona contesta Q-14 (aspecto) y Q-15 (si el 3D cabe en la marca). 2) Apuntarlo en `docs/ddd.md` y en el roadmap, contarlo en el hilo de P-m0jhh7 y abrir el PR a `v/0.1.0`. 3) GVAG-3, las órdenes propias |
+| **Siguiente paso** | 1) Fusionar el PR de `gvag-4-aspecto` en `v/0.1.0` con el CI en verde. 2) GVAG-3, las órdenes propias, en rama nueva desde `v/0.1.0` |
 | **Check** | `bash .claude/gw/scripts/check.sh`: verde |
 
 ## Para la próxima publicación
@@ -20,9 +20,10 @@ Nada todavía: la 0.1.0 está en marcha.
 
 ## Hecho (5 últimas)
 
-1. 2026-12-24 — GVAG-1: prueba del Motor; EEVEE principal, Three.js para lo sencillo, Cycles solo fijas.
-2. 2026-12-24 — GVAG-2: roadmap de la 0.0.0 a la 1.0.0 y DDD aprobados; retro de la 0.0.0 aplicada.
-3. 2026-12-24 — DDD borrador 1, investigación de 3D en la Deck, licencias y flujo Galivelop-workflow v0.11.0.
+1. 2026-12-25 — GVAG-4: dos fijas de la entrada; la persona elige grabado. Método enviado a `galivelop-image-generator` (P-z3bfyc).
+2. 2026-12-24 — GVAG-1: prueba del Motor; EEVEE principal, Three.js para lo sencillo, Cycles solo fijas.
+3. 2026-12-24 — GVAG-2: roadmap de la 0.0.0 a la 1.0.0 y DDD aprobados; retro de la 0.0.0 aplicada.
+4. 2026-12-24 — DDD borrador 1, investigación de 3D en la Deck, licencias y flujo Galivelop-workflow v0.11.0.
 
 ## Pendiente
 

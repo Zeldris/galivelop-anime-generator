@@ -2,7 +2,8 @@
 
 **Pregunta:** ¿qué aspecto lleva el 3D de Galivelop, y cabe en su marca? Es el paso 1 de P-m0jhh7: sin el sí de la persona no se sigue.
 
-**Estado (2026-12-24):** las dos fijas están hechas; falta que la persona elija (Q-14 y Q-15 en `docs/questions.md`).
+**Veredicto (persona, 2026-12-25):** **grabado**, y el 3D cabe en la marca solo en vídeo y con reglas: tintas de la marca, línea grabada y sin brillos de
+plástico (D-18 y D-19 en `docs/ddd.md`).
 
 ## Qué se ha hecho
 
@@ -21,6 +22,10 @@ Son de una imagen cada uno, con la máquina casi libre; el Previo y las capas se
 
 - El movimiento: si las líneas del grabado tiemblan al mover la cámara se ve en el Previo (GVAG-6).
 - El haz nace en la linterna y no lo tapa el balcón: es una licencia de dibujo, como en la pieza 2D.
+
+## Para otros repos
+
+La persona pidió pasar el método a `galivelop-image-generator`, para imágenes fijas: Petición P-z3bfyc, con la receta completa.
 
 ## Dónde está
 

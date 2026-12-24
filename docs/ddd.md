@@ -144,14 +144,11 @@ En `docs/roadmap.md`.
 
 ## 12. Preguntas abiertas
 
-Las rondas de preguntas están en `docs/questions.md`. De las cinco del borrador, la 1 y la 2 las decide la persona ante dos fijas del faro (GVAG-4); la 4 pasa a la
+Las rondas de preguntas están en `docs/questions.md`. De las cinco del borrador, la 1 y la 2 están contestadas ante las dos fijas del faro (GVAG-4); la 4 pasa a la
 versión que compara las tres vías de Personaje, y la 5 está contestada (D-11).
 
-1. **¿Cabe el 3D en la marca?** La hoja de marca de Galivelop de `galivelop-image-generator` prohíbe hoy en las imágenes los degradados, las
-   sombras y el 3D. Propuesta: permitirlo en vídeo con reglas propias (formas simples, tintas de la marca, luz plana y sin brillos de plástico), y
-   decidirlo ante dos fotogramas del faro, uno con sombreado plano y otro realista.
-2. **¿Qué aspecto tiene la casa?** Plano como un dibujo, maqueta de papel o realista. Propuesta: sombreado de dibujo, que va con la marca y pide menos
-   Render; realista, solo en tráileres.
+1. **¿Cabe el 3D en la marca?** Contestada (D-19): sí, en vídeo y con reglas.
+2. **¿Qué aspecto tiene la casa?** Contestada para Galivelop (D-18): grabado. Cada marca tiene el suyo (D-8).
 3. **¿Los archivos de Modelo van en git?** Propuesta: en git, las Escenas como código y los Modelos propios pequeños; lo pesado, en una release.
 4. **¿Quién es el primer Personaje?** Propuesta: ninguno hasta la 0.4.0, y que nazca de un encargo.
 5. **¿El nombre se queda?** «Anime» se entiende como animación japonesa, y aquí cabe toda la animación. Propuesta: dejarlo si gusta; cambiarlo cuesta poco
@@ -181,3 +178,6 @@ versión que compara las tres vías de Personaje, y la 5 está contestada (D-11)
   la ruta en la configuración local, fuera del repo, y comprobando antes que está montada; el Motor y el repo, en el disco interno.
 - **D-16** (persona, 2026-12-24, Q-10): se piden a `galivelop-voice-generator` los tiempos de cada sonido (P-59774g).
 - **D-17** (persona, 2026-12-24): se trabaja de rama de trabajo a pull request, rama de versión, pull request y `main`. La regla está en `AGENTS.md`.
+- **D-18** (persona, 2026-12-25, Q-14): el aspecto de Galivelop es el **grabado**, línea clara sobre noche que engorda con la luz (`docs/tasks/GVAG-4.md`).
+- **D-19** (persona, 2026-12-25, Q-15): el 3D cabe en la marca Galivelop, solo en vídeo y con reglas: tintas de la marca, línea grabada y sin brillos de
+  plástico. La persona quiere también imágenes fijas así, hechas por `galivelop-image-generator` (P-z3bfyc); si la regla se amplía a ellas se decide allí.
