@@ -11,7 +11,7 @@ en `.claude/skills/` y su configuración en `.claude/gw.json` (solo la lee `.cla
 1. Lee la bitácora, `docs/handoff.md`: rama, tarea en curso, qué falta y siguiente paso.
 2. `git fetch origin <rama>`; `python3 .claude/gw/scripts/recover.py --state` dice en «Remote» si vas al día con
    `origin/<rama>`, y el último commit tiene que coincidir con lo que dice la bitácora.
-3. Comprueba que el check está en verde antes de tocar nada: `python3 .claude/gw/scripts/config.py validate`.
+3. Comprueba que el check está en verde antes de tocar nada: `bash .claude/gw/scripts/check.sh`.
 4. Sigue por el **siguiente paso** de la bitácora, salvo que la persona pida otra cosa.
 5. Al empezar cada tarea, trae la rama protegida con `python3 .claude/gw/scripts/merge-main.py` (fetch, commit del ledger de
    métricas, se niega con más cambios sin commit y `git merge origin/main`; merge, nunca rebase: ramas subidas).
@@ -50,7 +50,7 @@ Cada sesión puede correr en un contenedor temporal: **lo que no está subido no
 
 ## Comprobar
 
-- **El check del proyecto:** `python3 .claude/gw/scripts/config.py validate`. `.githooks/pre-push` lo corre sobre el commit que se sube a `main` o que
+- **El check del proyecto:** `bash .claude/gw/scripts/check.sh`. `.githooks/pre-push` lo corre sobre el commit que se sube a `main` o que
   cambia el entorno; a otra rama, `full` (`branchCheck`: `related` = solo los tests relacionados, `full` = el check completo). El CI (`.github/workflows/check.yml`) lo corre
   entero en cada pull request y, salvo con `ciOnPush: false`, en cada push fuera de `main`.
 - **Antes de subir a `main`, pásalo con `bash .claude/gw/scripts/check.sh`**: corre el check y, si sale en verde,
@@ -141,12 +141,10 @@ planea, decide y revisa. Esta línea es la autorización que piden las instrucci
 
 <!-- Las rellena el proyecto: stack, arranque, lo que nunca se hace, reglas del dominio, dónde está cada cosa. Breve. -->
 
-- Instalar: —.
 - Qué es: la animación y el 3D de los proyectos Galivelop, entregados como planos a `galivelop-video-generator`. Diseño, vocabulario y decisiones en `docs/ddd.md`.
 - **No hay Render entero sin Previo y fotograma aprobados por la persona**, ni Modelo, textura o movimiento sin licencia apuntada que permita uso comercial y repo público.
 - Los planos no llevan texto; no se imita a estudios ni personajes ajenos, y no se representa a personas reales.
 - Se genera en local. La GPU y la CPU se comparten con otros repos: todo render pide turno con `gvrun hold`, en segundo plano.
 - Repo público: fotogramas, vídeos y descargas (Blender incluido) van fuera de git.
-- **Camino de las ramas:** rama de trabajo → pull request → rama de versión `v/X.Y.Z` → pull request → `main`. La rama de versión nace de `main` al abrir la
-  versión y solo recibe pull requests con el CI en verde; las tres fases y la confirmación de la persona van antes del que entra en `main`.
+- **Camino de las ramas:** rama de trabajo → PR → `v/X.Y.Z`, que nace de `main` → PR, tras las tres fases → `main`. Cada PR, con el CI en verde.
 - Tareas: `GVAG-N`. Prefijo de las skills propias nuevas: `gvag-`.

@@ -1,6 +1,6 @@
 # Retro de la 0.0.0 «Base»
 
-**Estado:** pendiente de que la persona decida.
+**Estado:** aprobada por la persona (2026-12-24): P1, P2 y P3 aplicadas; P4, aplicada por la persona en artefactos y Claude Docs.
 
 Alcance: la sesión del 2026-12-24 (instalar el flujo, roadmap y DDD). Medido con `measure.py --since` la base de `main`: 46 llamadas de la sesión principal,
 contexto medio de 108.659 tokens, 1 compactación; 5 subagentes con 3,3 millones de tokens de entrada frente a 5,0 de la principal.
