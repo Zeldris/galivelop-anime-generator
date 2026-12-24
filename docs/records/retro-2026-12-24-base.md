@@ -23,3 +23,13 @@ Barrido de leves: ningún script tiene dos o más pendientes (`docs/records/pend
 - `before-stop.py` pidió dos veces vigilar el CI con un `ci-status.py --wait` ya en marcha en segundo plano, caso que dice cubrir (E136). Falta ver por qué no lo detecta.
 - `doctor.py` avisa de que `gvsd-inbox` y `gvsd-send` no llevan el prefijo del proyecto, aunque las instala el propio flujo.
 - Falta un agente ligero con acceso a la web: las investigaciones tuvieron que ir a `general-purpose`, que arranca con unos 33.000 tokens frente a los 17.000 de `Explore`.
+
+De la revisión de fase 1 (los tres primeros, reproducidos por el revisor en un repo temporal; el resto, leídos en el código sin ejecutar):
+
+- `.githooks/pre-commit:107`: una ruta con acento sale entrecomillada y esquiva el bloqueo de archivos de credenciales.
+- `.githooks/pre-commit:66`: con `color.ui=always`, la búsqueda de secretos no ve las líneas añadidas.
+- `.githooks/pre-commit:118`: una línea añadida que empieza por `++ ` se descarta como cabecera.
+- `.github/workflows/check.yml:182`: el `pre-commit` sale de la rama base, pero llama a scripts del propio pull request, que puede cambiarlos.
+- `review-before-main.sh:477`: no reconoce `gh pr new`, alias de `gh pr create`.
+- `before-stop.py:328`: no cuenta un subagente lanzado sin `run_in_background` explícito; ya arreglado en el flujo después de la v0.11.0 (E181).
+- `/code-review`, lanzada por el revisor, no se limitó a los archivos pedidos y gastó unos 152.000 tokens.

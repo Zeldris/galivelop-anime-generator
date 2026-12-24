@@ -123,11 +123,13 @@ fotogramas seguidos; ruido por debajo de un umbral; bordes limpios en los transp
 | Escenas escritas como código | que se revisen, se repitan y las haga un agente | 0.1.0 |
 | Orden de Previo y de fotograma suelto | decidir en minutos | 0.1.0 |
 | Render por tandas que se reanuda si se corta | noches enteras en una máquina compartida | 0.1.0 |
-| Medidas y Ficha | no enseñar Planos rotos y poder rehacerlos | 0.2.0 |
+| Ficha y comprobación básica (número, tamaño y repetidos) | poder rehacer un Plano y no entregarlo incompleto | 0.1.0 |
+| Medidas completas | no enseñar Planos rotos | 0.2.0 |
 | Biblioteca con licencias | no modelar dos veces lo mismo | 0.2.0 |
 | Formato cerrado de Encargo y Entrega, con su comprobador | que otro repo pida sin preguntar | 0.2.0 |
 | Materiales y luz de cada marca | que todo parezca de la misma casa | 0.3.0 |
-| Esqueletos, gestos y boca con la voz | Personajes | 0.4.0 |
+| Esqueletos y movimiento | Personajes que actúan | 0.4.0 |
+| Boca con la voz y gestos | Personajes que hablan | 0.5.0 |
 
 ## 10. Versiones
 
@@ -178,7 +180,7 @@ versión que compara las tres vías de Personaje, y la 5 está contestada (D-11)
 - **D-13** (persona, 2026-12-24, Q-9): de lo ajeno se copian solo partes leídas enteras, con el commit fijado y su licencia, sin instaladores. Lo que pueda vivir
   de forma determinista en el proceso se prefiere a una skill; el caso concreto queda a criterio del agente.
 - **D-14** (persona, 2026-12-24, Q-11): de día se usa la máquina todo lo que se necesite; los ciclos más largos se dejan para la noche si hace falta.
-- **D-15** (persona, 2026-12-24, Q-12): sin tope de disco, limpiando la basura cuando toque. Según el Aviso A-9pjrgb, lo generado va a la tarjeta SD, en
-  `/run/media/deck/SD128/galivelop/galivelop-anime-generator/`, con la ruta configurable y comprobando antes que está montada; el Motor y el repo, en el disco interno.
+- **D-15** (persona, 2026-12-24, Q-12): sin tope de disco, limpiando la basura cuando toque. Según el Aviso A-9pjrgb, lo generado va a la tarjeta SD, con
+  la ruta en la configuración local, fuera del repo, y comprobando antes que está montada; el Motor y el repo, en el disco interno.
 - **D-16** (persona, 2026-12-24, Q-10): se piden a `galivelop-voice-generator` los tiempos de cada sonido (P-59774g).
 - **D-17** (persona, 2026-12-24): se trabaja de rama de trabajo a pull request, rama de versión, pull request y `main`. La regla está en `AGENTS.md`.

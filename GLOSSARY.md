@@ -29,5 +29,3 @@ mantiene al día (skill `domain-modeling`). El flujo nunca sobrescribe este arch
 
 Encargo, Plano, Escena, Motor, Previo, Render, Nivel, Medidas, Visionado, Ficha, Biblioteca y los demás están definidos en la sección 2 de
 `docs/ddd.md`, su único sitio.
-
-El vocabulario está en la sección 2 de `docs/ddd.md` mientras el DDD sea un borrador; se trae aquí cuando la persona lo apruebe.
