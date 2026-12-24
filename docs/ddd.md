@@ -102,7 +102,7 @@ renderiza es de quien lo hace.
 `transparent`), marca, referencias, marcas de tiempo a las que algo tiene que ocurrir (un golpe de música, una sílaba), fecha y qué no puede salir.
 
 **Entrega**, por Plano: los fotogramas en PNG numerados desde 0, su Ficha, un vídeo ligero para verlo y, si sirve de fondo a un rótulo, la zona que
-queda lisa. Los fotogramas van fuera de git, en una carpeta del equipo con sus sumas sha256; en el commit que entrega `gvsd` van la Ficha y la Escena, porque `gvsd`
+queda lisa. Los fotogramas van fuera de git, en una carpeta del equipo con sus sumas sha256 (D-15); en el commit que entrega `gvsd` van la Ficha y la Escena, porque `gvsd`
 solo entrega lo que está en git.
 
 Quien pide manda la duración cerrada **después** de tener la voz y la música: rehacer un Plano por medio segundo puede costar otra noche.
@@ -131,7 +131,7 @@ fotogramas seguidos; ruido por debajo de un umbral; bordes limpios en los transp
 
 ## 10. Versiones
 
-En `docs/roadmap.md` (borrador hasta que la persona lo apruebe).
+En `docs/roadmap.md`.
 
 ## 11. Riesgos
 
@@ -140,7 +140,8 @@ En `docs/roadmap.md` (borrador hasta que la persona lo apruebe).
 - **Que quede peor que el 2D.** Un 3D pobre se nota más que un buen dibujo plano. Por eso el marcador compara, y se puede decir «esto, en 2D».
 - **Personajes.** Es lo más caro y lo que peor envejece si sale regular; van después de objetos y ambiente.
 - **Licencias.** Muchos modelos «gratis» no dejan uso comercial o republicar el archivo.
-- **Disco.** Un segundo a 1920×1080 en PNG ocupa entre 16 y 67 MB (medido en imágenes 2D); se borran los intermedios al aprobar el Plano, y la Ficha permite rehacerlos.
+- **Disco.** Un segundo a 1920×1080 en PNG ocupa entre 16 y 67 MB (medido en imágenes 2D); no hay tope, pero se borran los intermedios al aprobar el Plano, y la Ficha permite
+  rehacerlos. Lo generado va a la tarjeta SD (D-15).
 
 ## 12. Preguntas abiertas
 
@@ -173,3 +174,10 @@ versión que compara las tres vías de Personaje, y la 5 está contestada (D-11)
 - **D-9** (persona, 2026-12-24, Q-5): se prueban las tres vías de Personaje (3D con acabado de dibujo, 2D por piezas y mezcla) y se comparan en tiempo y resultado.
 - **D-10** (persona, 2026-12-24, Q-6): manda lo que se pida; entre encargos se reúnen herramientas, modelos, investigaciones y skills de GitHub que se puedan reutilizar.
 - **D-11** (persona, 2026-12-24, Q-7): el nombre se queda y el prefijo es `gvag-`.
+- **D-12** (persona, 2026-12-24, Q-8 y Q-13): el orden de versiones y lo que cierra la 1.0.0 son los de `docs/roadmap.md`.
+- **D-13** (persona, 2026-12-24, Q-9): de lo ajeno se copian solo partes leídas enteras, con el commit fijado y su licencia, sin instaladores. Lo que pueda vivir
+  de forma determinista en el proceso se prefiere a una skill; el caso concreto queda a criterio del agente.
+- **D-14** (persona, 2026-12-24, Q-11): de día se usa la máquina todo lo que se necesite; los ciclos más largos se dejan para la noche si hace falta.
+- **D-15** (persona, 2026-12-24, Q-12): sin tope de disco, limpiando la basura cuando toque. Según el Aviso A-9pjrgb, lo generado va a la tarjeta SD, en
+  `/run/media/deck/SD128/galivelop/galivelop-anime-generator/`, con la ruta configurable y comprobando antes que está montada; el Motor y el repo, en el disco interno.
+- **D-16** (persona, 2026-12-24, Q-10): se piden a `galivelop-voice-generator` los tiempos de cada sonido (P-59774g).

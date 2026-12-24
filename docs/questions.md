@@ -68,42 +68,54 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-8
 - Refs: GVAG-2
-- Status: open
+- Status: answered
 - Asked: 2026-12-24
 - Question: ¿Vale el orden de versiones del borrador (docs/roadmap.md): faro, se puede pedir, ambiente, tres maneras de actuar, Personaje que habla, producto y web, productivo y 1.0.0?
 - Recommendation: Sí
+- Answer: ok
+- Answered: 2026-12-24
 
 ## Q-9
 - Refs: GVAG-2
-- Status: open
+- Status: answered
 - Asked: 2026-12-24
 - Question: ¿Reutilizamos skills ajenas copiando partes revisadas, sin instaladores?
 - Recommendation: Sí: copiar solo las partes que sirvan, leídas enteras, con el commit fijado y su licencia apuntada; sin instaladores automáticos
+- Answer: sí a copiar partes revisadas, pero si algo puede vivir de forma determinista en el proceso se prefiere eso al uso de skills; el resto a criterio del agente
+- Answered: 2026-12-24
 
 ## Q-10
 - Refs: GVAG-2
-- Status: open
+- Status: answered
 - Asked: 2026-12-24
 - Question: ¿Enviamos ya a galivelop-voice-generator la Petición de los tiempos de cada sonido, para la boca de los Personajes?
 - Recommendation: Sí, enviarla ya: es la pieza que más puede tardar y no la controlamos
+- Answer: sí
+- Answered: 2026-12-24
 
 ## Q-11
 - Refs: GVAG-2
-- Status: open
+- Status: answered
 - Asked: 2026-12-24
 - Question: ¿Renders largos solo de noche, y de día tandas de hasta 15 minutos?
 - Recommendation: Sí: Renders largos solo de noche y tras aprobar Previo y fotograma; de día, tandas de hasta 15 minutos
+- Answer: de día todo lo que se necesite; los ciclos más largos se dejan para la noche si hace falta
+- Answered: 2026-12-24
 
 ## Q-12
 - Refs: GVAG-2
-- Status: open
+- Status: answered
 - Asked: 2026-12-24
 - Question: ¿Un tope de 10 GB en disco para este repo, con 25 GB libres hoy?
 - Recommendation: Sí: tope de 10 GB, borrando los intermedios al aprobar cada Plano
+- Answer: no: sin límite de disco; hay que limpiar la basura cuando toque
+- Answered: 2026-12-24
 
 ## Q-13
 - Refs: GVAG-2
-- Status: open
+- Status: answered
 - Asked: 2026-12-24
 - Question: ¿Vale lo que cierra la 1.0.0: contrato probado, un Plano usado de cada tipo, dos repos servidos y un Plano antiguo rehecho igual?
 - Recommendation: Sí
+- Answer: sí
+- Answered: 2026-12-24

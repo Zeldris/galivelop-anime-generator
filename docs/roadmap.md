@@ -1,12 +1,13 @@
 # Roadmap: de la 0.0.0 a la 1.0.0
 
-> **Estado:** borrador 1 (2026-12-24), pendiente de que la persona lo apruebe (Q-8 a Q-13 en `docs/questions.md`). Ninguna versión tiene fecha.
+> **Estado:** orden y cierre de la 1.0.0 aprobados por la persona (2026-12-24, Q-8 y Q-13 en `docs/questions.md`). Ninguna versión tiene fecha.
 
 **Reglas del orden**
 
 - Lo que pide otro repo va primero; lo demás se mueve.
 - Cada versión se cierra con un Plano visto y aprobado por la persona, y con sus cifras en el Marcador: tiempo de trabajo, segundos por fotograma, vueltas y nota.
 - Cada versión incorpora al menos una herramienta, modelo o skill ajena ya evaluada (la fila «Taller»).
+- Lo que un guion pueda hacer siempre igual se hace con un guion y su test; una skill queda solo para lo que pide criterio.
 - Si falta un contenido, primero se mira en los demás repos y luego se pide por `gvsd`.
 
 ## 0.0.0 «Base»
@@ -24,12 +25,12 @@
 | ID | Tarea | Estado |
 |---|---|---|
 | GVAG-1 | Prueba del Motor: el mismo faro plano, en grabado y realista con EEVEE, más Three.js y un fijo en Cycles. Segundos, memoria y si dos Renders salen iguales. Confirmar antes la suma del paquete de Blender | pendiente |
-| GVAG-3 | Órdenes propias: fotograma suelto, Previo y Render por tandas cortas que se reanudan, con turno de `gvrun` | pendiente |
+| GVAG-3 | Órdenes propias: fotograma suelto, Previo y Render por tandas cortas que se reanudan, con turno de `gvrun`. Carpeta de salida configurable, en la tarjeta SD, y orden de limpieza que enseña lo que va a borrar | pendiente |
 | GVAG-4 | Dos fijas de la entrada (grabado y realista): la persona elige el aspecto de Galivelop y si el 3D cabe en su marca | pendiente |
 | GVAG-5 | Escena del faro: torre, rocas, mar que se mueve, haz que ilumina y ola, con los tiempos como datos | pendiente |
 | GVAG-6 | Previo de los dos Planos y Visionado con los textos y el sonido de vídeo | pendiente |
 | GVAG-7 | Render por capas (`fondo`, `haz`, `ola`), Ficha y comprobación de número, tamaño y repetidos; Entrega de P-m0jhh7 | pendiente |
-| GVAG-8 | Taller: skill `gvag-` corta con lo que sirva de `scenario-labs/skills` y `EL4CTEO/blender-skills` (revisión por hojas de imágenes, encuadre, tandas) | pendiente |
+| GVAG-8 | Taller: guiones propios con tests a partir de lo que sirva de `scenario-labs/skills` y `EL4CTEO/blender-skills` (revisión por hojas de imágenes, encuadre, tandas), leído entero, con el commit fijado y su licencia. Skill `gvag-` solo si queda algo que pida criterio | pendiente |
 
 ## 0.2.0 «Se puede pedir»
 
@@ -74,7 +75,7 @@
 
 | ID | Tarea | Estado |
 |---|---|---|
-| GVAG-25 | Tiempos de los sonidos de la voz: Petición a `galivelop-voice-generator`; si no llegan, Rhubarb en local | pendiente |
+| GVAG-25 | Tiempos de los sonidos de la voz: Petición P-59774g a `galivelop-voice-generator`, enviada; si no llegan, Rhubarb en local | pendiente |
 | GVAG-26 | Boca, ojos y cejas; gestos reutilizables | pendiente |
 | GVAG-27 | Corto con el Personaje, encargado por `galivelop-video-generator` | pendiente |
 
@@ -96,7 +97,7 @@
 |---|---|---|
 | GVAG-31 | Mínimo estable por tipo de pieza, sacado del Marcador | pendiente |
 | GVAG-32 | Previsión de tiempo y disco antes de aceptar un Encargo, contrastada con lo real | pendiente |
-| GVAG-33 | Cola de Renders nocturnos que sobrevive a un corte | pendiente |
+| GVAG-33 | Cola de Renders que sobrevive a un corte, con los más largos de noche | pendiente |
 
 ## 1.0.0 «Estable»
 
@@ -116,4 +117,4 @@
 ## Encaje con `galivelop-video-generator`
 
 Su orden (Q-47 de su repo) está propuesto y sin contestar: 3D de marca en su 0.4.0 y primer Personaje en su 0.6.0. Aquí el faro llega en la 0.1.0 y el
-Personaje que habla en la 0.5.0, así que ambos estarían listos antes de que los necesite si avanzan a la par. Con el roadmap aprobado se le manda un Aviso.
+Personaje que habla en la 0.5.0, así que ambos estarían listos antes de que los necesite si avanzan a la par. Se le ha contado en el Aviso A-ptd5yz.
