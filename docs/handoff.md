@@ -8,27 +8,28 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `gw/init` (sale de `main`; pull request a `main`) |
-| **Fase / tarea** | 0.0.0: el DDD y el flujo, montados desde `galivelop-video-generator`. Aún no hay código propio |
-| **Último punto estable** | El commit que instala el flujo |
-| **Siguiente paso** | 1) Revisar `docs/ddd.md` con la persona, empezando por las cinco preguntas de su sección 12 (Opus, esfuerzo alto; skills `grilling` y `domain-modeling`). 2) Con su confirmación, llevar esta rama a `main`. 3) **GVAG-1**, la prueba que elige el Motor: el mismo faro en Blender con EEVEE y en Three.js (sección 6). La persona ya autorizó descargar Blender en una carpeta fuera del repo; quizá la adelante `galivelop-video-generator` (GVV-30): mirar antes si el resultado ya está en `docs/research/` |
-| **Check** | `python3 .claude/gw/scripts/config.py validate`: verde |
+| **Rama** | Cierre de la 0.0.0: `gw/init` → PR → `v/0.0.0` → PR → `main`. Con eso en `main`, la siguiente es `v/0.1.0`, que nace de `main`, y una rama de trabajo desde ella |
+| **Fase / tarea** | **GVAG-2** hecha: roadmap, DDD y retro aprobados por la persona, que también dijo **sí** (2026-12-24) a fusionar los dos PR con el CI en verde. Enviadas P-59774g (voice-generator) y A-ptd5yz (video-generator); P-m0jhh7 aceptada. Presupuesto de compactaciones: 2 |
+| **Último punto estable** | El commit que aprueba el DDD, con las tres fases hechas |
+| **Siguiente paso** | 1) Si `origin/main` aún no tiene este commit, acabar los dos PR de la fila «Rama» (`gh pr list --state all`). 2) **GVAG-1** en `v/0.1.0` (aviso A-fzf39x): lo hecho está en `~/.local/share/galivelop/prueba-3d/`, Blender 5.2.6 en `~/.local/share/galivelop/blender/` con la suma sin confirmar, y las salidas a la SD (D-15). 3) GVAG-4, las dos fijas del faro para P-m0jhh7 |
+| **Check** | `bash .claude/gw/scripts/check.sh`: verde |
 
 ## Para la próxima publicación
 
-El flujo (rama `gw/init`). Espera la confirmación de la persona.
+Nada más: la 0.0.0 va en los dos PR de arriba.
 
 ## Hecho (5 últimas)
 
-1. 2026-12-24 — DDD borrador 1, investigación de 3D en la Deck, licencias y flujo Galivelop-workflow v0.11.0.
+1. 2026-12-24 — GVAG-2: roadmap de la 0.0.0 a la 1.0.0 y DDD aprobados; retro de la 0.0.0 aplicada.
+2. 2026-12-24 — DDD borrador 1, investigación de 3D en la Deck, licencias y flujo Galivelop-workflow v0.11.0.
 
 ## Pendiente
 
-Lo pendiente está en el archivo de `pendingFile` (`.claude/gw.json`; por defecto `docs/records/pending.md`): decisiones de la persona que bloquean algo, problemas conocidos, ideas sin planificar. Se añade y se quita allí; `handoff.py move-pending` rehace esta línea y `handoff.py add-pending "texto"` añade sin leer el archivo.
+Lo pendiente está en [`docs/records/pending.md`](records/pending.md); se añade y se quita allí.
 
 ## Comprobar el estado
 
 - Últimos commits: `git fetch origin <rama> && git log --oneline -5 origin/<rama>`.
-- El check: `python3 .claude/gw/scripts/config.py validate`.
+- El check: `bash .claude/gw/scripts/check.sh`.
 - Flujo bien montado: `python3 .claude/gw/scripts/doctor.py`.
 - Estado de la bitácora tal como lo recibe una sesión nueva: `python3 .claude/gw/scripts/recover.py --state`.

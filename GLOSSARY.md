@@ -10,7 +10,7 @@ mantiene al día (skill `domain-modeling`). El flujo nunca sobrescribe este arch
   check.
 - **Relevo**: una sesión que se acaba y otra que sigue desde la bitácora, sin preguntar por dónde iba.
 - **Punto estable**: un estado con el check en verde, con commit y subido.
-- **Check**: las órdenes del proyecto que tienen que pasar en cada commit que se sube: `python3 .claude/gw/scripts/config.py validate`.
+- **Check**: las órdenes del proyecto que tienen que pasar en cada commit que se sube: `bash .claude/gw/scripts/check.sh`.
 - **Commit `WIP:`**: un commit subido con algo a medias o en rojo; la bitácora dice qué falla y por qué.
 - **Rama protegida**: `main`, lo publicado; solo recibe trabajo revisado, con confirmación
   de la persona.
@@ -27,6 +27,5 @@ mantiene al día (skill `domain-modeling`). El flujo nunca sobrescribe este arch
 
 ## Términos del proyecto
 
-<!-- **Término**: definición, y dónde vive en el código. -->
-
-El vocabulario está en la sección 2 de `docs/ddd.md` mientras el DDD sea un borrador; se trae aquí cuando la persona lo apruebe.
+Encargo, Plano, Escena, Motor, Previo, Render, Nivel, Medidas, Visionado, Ficha, Biblioteca y los demás están definidos en la sección 2 de
+`docs/ddd.md`, su único sitio.

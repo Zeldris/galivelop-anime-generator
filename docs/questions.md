@@ -1,0 +1,121 @@
+# Questions
+
+Questions for the user, one entry each; `python3 .claude/gw/scripts/questions.py` reads and rewrites this
+file (format: header of scripts/questions.py). Answer by number: `questions.py answer "5. a, 6. ok"`.
+
+## Q-1
+- Refs: GVAG-2
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Aceptamos la Petición P-m0jhh7 (entrada y cierre de los vídeos del taller en 3D: faro, mar y luz) como primer encargo del repo?
+- Recommendation: Sí, aceptarla: es el primer trabajo real y decide el Motor y el aspecto
+- Answer: sí; vale de piloto para ver hasta dónde podemos llegar y cuánto tarda
+- Answered: 2026-12-24
+
+## Q-2
+- Refs: GVAG-2
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Qué es este repo en la 1.0.0? a) un estudio que lleva un agente: órdenes de consola, Escenas como código y Biblioteca; b) además, una herramienta instalable que otros repos ejecutan solos; c) además, una app con ventana, como galivelop-image-generator
+- Recommendation: a) estudio que lleva un agente, con sus órdenes y sin app ni instalador
+- Answer: a: crear y maquetar las animaciones; el montaje del vídeo es de video-generator. Si hacen falta contenidos se miran los demás repos o se les piden. Hoy pide casi siempre GVV; en el futuro quizá Tarkor o las páginas web
+- Answered: 2026-12-24
+
+## Q-3
+- Refs: GVAG-2
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Para quién trabaja? a) vídeo, más bucles y objetos con transparencia para las webs; b) solo vídeo; c) también modelos 3D en vivo (glTF) para webs y juegos
+- Recommendation: a) galivelop-video-generator como cliente principal, y además bucles y objetos con transparencia para webs; nada de modelos en vivo hasta que un repo lo pida
+- Answer: a: lo dicho en la 2 (vídeo ahora; Tarkor y las webs en el futuro)
+- Answered: 2026-12-24
+
+## Q-4
+- Refs: GVAG-2
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Un aspecto distinto por marca, y el de Galivelop lo eliges ante dos fotogramas del mismo faro, uno de grabado y otro realista?
+- Recommendation: Sí: un aspecto por marca. El de Galivelop se decide ante dos imágenes fijas (grabado y realista); Tarkor y las demás tendrán el suyo
+- Answer: sí: correcto
+- Answered: 2026-12-24
+
+## Q-5
+- Refs: GVAG-2
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Cómo son los Personajes? a) 3D con acabado de dibujo; b) dibujo 2D por piezas articuladas; c) los dos, y se prueba con el mismo gesto
+- Recommendation: a) 3D con acabado de dibujo: una sola técnica para objetos y personajes, y el personaje se reutiliza en cualquier plano
+- Answer: las tres: se prueban y se compara cuánto lleva cada una y cuál queda mejor y hasta dónde se llega
+- Answered: 2026-12-24
+
+## Q-6
+- Refs: GVAG-2
+- Status: answered
+- Asked: 2026-12-24
+- Question: Después del faro, ¿qué va antes? a) ambiente y tráiler (Tarkor); b) el primer Personaje; c) objetos de producto (aparatos con una captura en la pantalla)
+- Recommendation: a) el ambiente antes que el personaje: aprovecha el mar y la luz del faro y sirve para el tráiler de Tarkor
+- Answer: lo que pidan; y por nuestra parte ir juntando herramientas y modelos e investigaciones que ayuden a mejorar: sobre todo repos de GitHub con skills reutilizables (por ejemplo scenario-labs/skills)
+- Answered: 2026-12-24
+
+## Q-7
+- Refs: GVAG-2
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Se queda el nombre galivelop-anime-generator?
+- Recommendation: Sí, dejarlo: los Personajes llevarán acabado de dibujo y el nombre ya está en uso en otros repos
+- Answer: sí: se queda ese nombre y el prefijo es gvag-
+- Answered: 2026-12-24
+
+## Q-8
+- Refs: GVAG-2
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Vale el orden de versiones del borrador (docs/roadmap.md): faro, se puede pedir, ambiente, tres maneras de actuar, Personaje que habla, producto y web, productivo y 1.0.0?
+- Recommendation: Sí
+- Answer: ok
+- Answered: 2026-12-24
+
+## Q-9
+- Refs: GVAG-2
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Reutilizamos skills ajenas copiando partes revisadas, sin instaladores?
+- Recommendation: Sí: copiar solo las partes que sirvan, leídas enteras, con el commit fijado y su licencia apuntada; sin instaladores automáticos
+- Answer: sí a copiar partes revisadas, pero si algo puede vivir de forma determinista en el proceso se prefiere eso al uso de skills; el resto a criterio del agente
+- Answered: 2026-12-24
+
+## Q-10
+- Refs: GVAG-2
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Enviamos ya a galivelop-voice-generator la Petición de los tiempos de cada sonido, para la boca de los Personajes?
+- Recommendation: Sí, enviarla ya: es la pieza que más puede tardar y no la controlamos
+- Answer: sí
+- Answered: 2026-12-24
+
+## Q-11
+- Refs: GVAG-2
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Renders largos solo de noche, y de día tandas de hasta 15 minutos?
+- Recommendation: Sí: Renders largos solo de noche y tras aprobar Previo y fotograma; de día, tandas de hasta 15 minutos
+- Answer: de día todo lo que se necesite; los ciclos más largos se dejan para la noche si hace falta
+- Answered: 2026-12-24
+
+## Q-12
+- Refs: GVAG-2
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Un tope de 10 GB en disco para este repo, con 25 GB libres hoy?
+- Recommendation: Sí: tope de 10 GB, borrando los intermedios al aprobar cada Plano
+- Answer: no: sin límite de disco; hay que limpiar la basura cuando toque
+- Answered: 2026-12-24
+
+## Q-13
+- Refs: GVAG-2
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Vale lo que cierra la 1.0.0: contrato probado, un Plano usado de cada tipo, dos repos servidos y un Plano antiguo rehecho igual?
+- Recommendation: Sí
+- Answer: sí
+- Answered: 2026-12-24

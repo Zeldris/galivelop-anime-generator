@@ -66,7 +66,8 @@
   "install": [],
   "setup": [],
   "check": [
-    "python3 .claude/gw/scripts/config.py validate"
+    "python3 .claude/gw/scripts/config.py validate",
+    "python3 .claude/gw/scripts/ci-local.py --validate"
   ],
   "checkWrapper": "",
   "checkLockWait": 0,
@@ -267,7 +268,7 @@
   ],
   "worktreeDir": "",
   "reviewMark": "docs/records/reviewed.txt",
-  "requireRetro": false,
+  "requireRetro": true,
   "agentSignatures": false,
   "commitFormat": "free",
   "commitRefs": false,
@@ -510,7 +511,9 @@
   "readPointers": {
     "docs/handoff.md": "python3 .claude/gw/scripts/recover.py --state"
   },
-  "wholeReadDenyPaths": {},
+  "wholeReadDenyPaths": {
+    ".claude/gw.json": "python3 .claude/gw/scripts/config.py get <clave> --json"
+  },
   "otherRepoReadWarn": true,
   "wholeReadRepeatOnly": true,
   "wholeReadStaleDays": 7,
