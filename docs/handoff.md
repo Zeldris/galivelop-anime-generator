@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `gw/init` (sale de `main`; pull request a `main`) |
-| **Fase / tarea** | 0.0.0: el DDD y el flujo, montados desde `galivelop-video-generator`. Aún no hay código propio |
-| **Último punto estable** | El commit que instala el flujo |
-| **Siguiente paso** | 1) Revisar `docs/ddd.md` con la persona, empezando por las cinco preguntas de su sección 12 (Opus, esfuerzo alto; skills `grilling` y `domain-modeling`). 2) Con su confirmación, llevar esta rama a `main`. 3) **GVAG-1**, la prueba que elige el Motor: el mismo faro en Blender con EEVEE y en Three.js (sección 6). La persona ya autorizó descargar Blender en una carpeta fuera del repo; quizá la adelante `galivelop-video-generator` (GVV-30): mirar antes si el resultado ya está en `docs/research/` |
+| **Fase / tarea** | 0.0.0, **GVAG-2**: el roadmap de la 0.0.0 a la 1.0.0 (`docs/tasks/roadmap-1.0.md`). Ronda 1 hecha: Q-1 a Q-7 en `docs/questions.md`, esperando respuesta. Presupuesto de compactaciones: 1 |
+| **Último punto estable** | El commit de la ronda 1 de preguntas |
+| **Siguiente paso** | 1) Apuntar las respuestas a Q-1…Q-7 (`questions.py answer`) y, según Q-1, `gvsd accept` o `reject` de P-m0jhh7. 2) Ronda 2: orden de versiones, herramientas y contrato. 3) Escribir `docs/roadmap.md` y poner al día `docs/ddd.md` (sección 6: Blender ya está probado; sección 7: entrega por carpeta local). 4) Con el sí de la persona, `gw/init` a `main`. 5) **GVAG-1**, la prueba del Motor: es de este repo (aviso A-fzf39x); lo hecho está en `~/.local/share/galivelop/prueba-3d/` y Blender 5.2.6 en `~/.local/share/galivelop/blender/`, con la suma del paquete sin confirmar |
 | **Check** | `python3 .claude/gw/scripts/config.py validate`: verde |
 
 ## Para la próxima publicación
@@ -24,7 +24,7 @@ El flujo (rama `gw/init`). Espera la confirmación de la persona.
 
 ## Pendiente
 
-Lo pendiente está en el archivo de `pendingFile` (`.claude/gw.json`; por defecto `docs/records/pending.md`): decisiones de la persona que bloquean algo, problemas conocidos, ideas sin planificar. Se añade y se quita allí; `handoff.py move-pending` rehace esta línea y `handoff.py add-pending "texto"` añade sin leer el archivo.
+Lo pendiente está en [`docs/records/pending.md`](records/pending.md); se añade y se quita allí.
 
 ## Comprobar el estado
 
