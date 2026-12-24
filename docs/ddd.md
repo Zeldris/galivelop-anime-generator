@@ -1,7 +1,7 @@
 # DDD: galivelop-anime-generator
 
-> **Estado:** borrador 1 (2026-12-24), escrito desde `galivelop-video-generator` (GVV-30). Lo decidido por la persona está en «Decisiones»; todo lo
-> demás es propuesta y se revisa aquí, con ella.
+> **Estado:** aprobado por la persona (2026-12-24), con las decisiones D-1 a D-17. Se escribió desde `galivelop-video-generator` (GVV-30). Lo que sigue
+> abierto está en `docs/records/pending.md`; un cambio de vocabulario o de reparto se consulta con ella.
 
 ## 1. Propósito
 

@@ -16,7 +16,7 @@
 
 | ID | Tarea | Estado |
 |---|---|---|
-| GVAG-2 | Roadmap, DDD al día e investigación de técnicas, skills y repos | en curso |
+| GVAG-2 | Roadmap, DDD al día e investigación de técnicas, skills y repos | hecha |
 
 ## 0.1.0 «El faro» (piloto)
 
