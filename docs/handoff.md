@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `gvag-1-prueba-motor` → PR → `v/0.1.0` (nace de `main`, que ya tiene la 0.0.0). La siguiente tarea, en rama nueva desde `v/0.1.0` |
-| **Fase / tarea** | **GVAG-1** hecha: EEVEE es el Motor principal; cifras en `docs/tasks/GVAG-1.md`. Presupuesto de compactaciones: 2 |
-| **Último punto estable** | El commit que cierra GVAG-1 |
-| **Siguiente paso** | 1) Si el PR de GVAG-1 a `v/0.1.0` sigue abierto, fusionarlo con el CI en verde. 2) **GVAG-4**: dos fijas de la `entrada` de P-m0jhh7 en el fotograma 60 (de noche, faro a la izquierda, zona del texto lisa), una en grabado y otra realista, para que la persona elija; se parte de `prototypes/gvag-1-motor/faro.py` en `spike/gvag-1-motor` y del faro que describe la Petición (`gvsd show P-m0jhh7`). 3) GVAG-3, las órdenes propias |
+| **Rama** | `gvag-4-aspecto` → PR → `v/0.1.0`. El prototipo, en `spike/gvag-4-aspecto` (no se fusiona) |
+| **Fase / tarea** | **GVAG-4** cerrada: grabado, y 3D en la marca solo en vídeo y con reglas (D-18 y D-19). Presupuesto de compactaciones: 2 |
+| **Último punto estable** | GVAG-1 fusionada en `v/0.1.0` (PR 3) |
+| **Siguiente paso** | 1) Fusionar el PR de `gvag-4-aspecto` en `v/0.1.0` con el CI en verde. 2) GVAG-3, las órdenes propias, en rama nueva desde `v/0.1.0` |
 | **Check** | `bash .claude/gw/scripts/check.sh`: verde |
 
 ## Para la próxima publicación
@@ -20,9 +20,10 @@ Nada todavía: la 0.1.0 está en marcha.
 
 ## Hecho (5 últimas)
 
-1. 2026-12-24 — GVAG-1: prueba del Motor; EEVEE principal, Three.js para lo sencillo, Cycles solo fijas.
-2. 2026-12-24 — GVAG-2: roadmap de la 0.0.0 a la 1.0.0 y DDD aprobados; retro de la 0.0.0 aplicada.
-3. 2026-12-24 — DDD borrador 1, investigación de 3D en la Deck, licencias y flujo Galivelop-workflow v0.11.0.
+1. 2026-12-25 — GVAG-4: dos fijas de la entrada; la persona elige grabado. Método enviado a `galivelop-image-generator` (P-z3bfyc).
+2. 2026-12-24 — GVAG-1: prueba del Motor; EEVEE principal, Three.js para lo sencillo, Cycles solo fijas.
+3. 2026-12-24 — GVAG-2: roadmap de la 0.0.0 a la 1.0.0 y DDD aprobados; retro de la 0.0.0 aplicada.
+4. 2026-12-24 — DDD borrador 1, investigación de 3D en la Deck, licencias y flujo Galivelop-workflow v0.11.0.
 
 ## Pendiente
 

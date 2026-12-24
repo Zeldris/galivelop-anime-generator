@@ -119,3 +119,21 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí
 - Answer: sí
 - Answered: 2026-12-24
+
+## Q-14
+- Refs: GVAG-4
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Qué aspecto lleva el faro de Galivelop: a) grabado o b) realista?
+- Recommendation: Grabado: es el mismo dibujo que la marca ya usa, con volumen, y tarda la tercera parte
+- Answer: a
+- Answered: 2026-12-25
+
+## Q-15
+- Refs: GVAG-4
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Cabe el 3D en la marca Galivelop, que hoy lo prohíbe en las imágenes?
+- Recommendation: Sí, solo en vídeo y con reglas: tintas de la marca, línea grabada y sin brillos de plástico
+- Answer: ok
+- Answered: 2026-12-25
