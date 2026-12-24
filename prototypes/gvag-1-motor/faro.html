@@ -1,0 +1,108 @@
+<!doctype html><meta charset="utf-8"><title>PROTOTIPO GVAG-1, para tirar</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js"}}</script>
+<script type="module">
+// Mismo faro que faro.py: Z hacia arriba, mismas medidas, camara y sol.
+import * as T from 'three';
+const TOON = new URLSearchParams(location.search).get('look') !== 'realista';
+const W = 1920, H = 1080, scene = new T.Scene();
+const r = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+r.setPixelRatio(1); r.setSize(W, H); document.body.append(r.domElement);
+r.shadowMap.enabled = true; r.shadowMap.type = TOON ? T.PCFShadowMap : T.PCFSoftShadowMap;
+r.toneMapping = TOON ? T.NoToneMapping : T.AgXToneMapping; r.toneMappingExposure = 1.15;
+
+const NOISE = `
+float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+ return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
+ mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<6;i++){s+=a*n3(p);p=p*2.03+7.1;a*=.5;}return s;}`;
+const ramp = new T.DataTexture(new Uint8Array([140, 200, 255, 255]), 4, 1, T.RedFormat);
+ramp.minFilter = ramp.magFilter = T.NearestFilter; ramp.needsUpdate = true;
+function mat(color, o = {}) {
+  if (TOON) return o.emit ? new T.MeshBasicMaterial({ color }) : new T.MeshToonMaterial({ color, gradientMap: ramp });
+  const m = new T.MeshStandardMaterial({ color, roughness: o.rough ?? .6, metalness: o.metal ?? 0 });
+  if (o.emit) { m.emissive.set('#ffd9a0'); m.emissiveIntensity = o.emit; }
+  if (o.bump) m.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;' + NOISE)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      { float e=.02; vec3 p=vW*${o.scale.toFixed(2)}; float h=fbm(p);
+        vec3 g=vec3(fbm(p+vec3(e,0,0))-h,fbm(p+vec3(0,e,0))-h,fbm(p+vec3(0,0,e))-h)/e*${(o.bump * .25 * o.scale).toFixed(4)};
+        float far=1./(1.+dot(vViewPosition,vViewPosition)*.0006);
+        g=(viewMatrix*vec4(g,0.)).xyz*far; normal=normalize(normal-(g-dot(g,normal)*normal)); }`);
+  };
+  m.customProgramCacheKey = () => JSON.stringify(o);
+  return m;
+}
+const white = mat('#fbfcfd', { rough: .75, bump: .15, scale: 9 }), blue = mat('#1aa6df', { rough: .45 }),
+  deep = mat('#0072a8', { rough: .3, metal: .5 }), dark = mat('#13212b', { rough: .45, metal: .6 }),
+  rock = mat(TOON ? '#2a3d4a' : '#3a4a55', { rough: .9, bump: .8, scale: 2.5 }),
+  sea = mat('#0072a8', { rough: .12, bump: .5, scale: 1.3 }), lamp = mat('#fbfcfd', { emit: 5 }), foam = mat('#fbfcfd');
+function add(g, m, x = 0, y = 0, z = 0, rz = 0) {
+  const o = new T.Mesh(g, m); o.position.set(x, y, z); o.rotation.z = rz;
+  o.castShadow = m !== lamp && m !== sea; o.receiveShadow = true; scene.add(o); return o;
+}
+const cone = (r1, r2, z0, z1, m, v = 64) => add(new T.CylinderGeometry(r2, r1, z1 - z0, v).rotateX(Math.PI / 2), m, 0, 0, (z0 + z1) / 2);
+const box = (x, y, z, a, b, c, m, rz) => add(new T.BoxGeometry(a, b, c), m, x, y, z, rz);
+const BASE = 1, TOP = 6.6, radius = z => 1.15 + (.72 - 1.15) * (z - BASE) / (TOP - BASE), TAU = Math.PI * 2;
+cone(radius(BASE), radius(TOP), BASE, TOP, white);
+for (const [a, b] of [[2.35, 3.15], [4.45, 5.25]]) cone(radius(a) + .012, radius(b) + .012, a, b, blue);
+cone(1.3, 1.25, BASE - .15, BASE + .18, dark);
+box(0, -radius(1.55) + .02, 1.62, .46, .14, .9, dark);
+for (const z of [3.8, 5.8]) box(0, -radius(z), z, .26, .14, .42, dark);
+cone(1.05, 1.05, TOP, TOP + .16, dark);
+for (let i = 0; i < 20; i++) { const a = i / 20 * TAU; box(Math.cos(a) * .99, Math.sin(a) * .99, TOP + .38, .045, .045, .45, dark, a); }
+add(new T.TorusGeometry(.99, .04, 12, 64), dark, 0, 0, TOP + .6);
+cone(.56, .56, TOP + .16, TOP + .45, white); cone(.5, .5, TOP + .45, TOP + 1.25, lamp);
+for (let i = 0; i < 10; i++) { const a = (i + .5) / 10 * TAU; box(Math.cos(a) * .52, Math.sin(a) * .52, TOP + .85, .05, .05, .8, dark, a); }
+cone(.72, .68, TOP + 1.25, TOP + 1.37, dark);
+add(new T.SphereGeometry(.66, 64, 32, 0, TAU, 0, Math.PI / 2).rotateX(Math.PI / 2), deep, 0, 0, TOP + 1.36);
+cone(.04, .04, TOP + 1.95, TOP + 2.45, dark, 16); add(new T.SphereGeometry(.11, 32, 16), dark, 0, 0, TOP + 2.08);
+
+let seed = 7; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+const fr = x => x - Math.floor(x), h3 = (x, y, z) => fr(Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453);
+function n3(x, y, z) { // ruido de valor, -1..1
+  const i = [x, y, z].map(Math.floor), f = [x - i[0], y - i[1], z - i[2]].map(t => t * t * (3 - 2 * t)); let s = 0;
+  for (let c = 0; c < 8; c++) { const d = [c & 1, c >> 1 & 1, c >> 2];
+    s += h3(i[0] + d[0], i[1] + d[1], i[2] + d[2]) * d.reduce((p, b, k) => p * (b ? f[k] : 1 - f[k]), 1); }
+  return s * 2 - 1;
+}
+function boulder(x, y, z, sx, sy, sz, det, amp) {
+  const g = new T.IcosahedronGeometry(1, det), p = g.attributes.position, o = [rnd() * 9, rnd() * 9, rnd() * 9], v = new T.Vector3();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize();
+    const k = 1 + amp * n3(v.x * 1.7 + o[0], v.y * 1.7 + o[1], v.z * 1.7 + o[2]) + .08 * n3(v.x * 6 + o[0], v.y * 6 + o[1], v.z * 6 + o[2]);
+    p.setXYZ(i, v.x * k * sx, v.y * k * sy, v.z * k * sz); }
+  g.computeVertexNormals(); add(g, rock, x, y, z);
+}
+boulder(0, 0, 0, 2.7, 2.5, 1.1, 24, .2);
+for (const [x, y, s] of [[2.7, -.7, .8], [-2.6, -1.1, .65], [-3, .9, 1], [1.9, 1.9, .9], [3.6, .5, .4], [-1.3, -2.6, .35]]) boulder(x, y, .05, s, s, s * .65, 12, .28);
+if (TOON) for (let i = 0; i < 46; i++) { const a = rnd() * TAU, d = 3.4 + rnd() * 9; box(Math.cos(a) * d, Math.sin(a) * d, .012, .25 + rnd() * .7, .045, .012, foam); }
+add(new T.PlaneGeometry(600, 600), sea);
+
+const sky = new T.Mesh(new T.SphereGeometry(500, 48, 24), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false,
+  uniforms: { a: { value: new T.Color('#fbfcfd') }, b: { value: new T.Color('#a9dcf2') }, c: { value: new T.Color('#1aa6df') } },
+  vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: `uniform vec3 a,b,c;varying vec3 d;void main(){float z=normalize(d).z;
+   vec3 k=z<.12?mix(a,b,clamp(z/.12,0.,1.)):mix(b,c,clamp((z-.12)/.33,0.,1.));gl_FragColor=vec4(k*${TOON ? '1.' : '.8'},1.);
+   #include <tonemapping_fragment>
+   #include <colorspace_fragment>
+  }` }));
+scene.add(sky);
+if (TOON) scene.add(new T.AmbientLight(0xffffff, .25));
+else { const s = new T.Scene(), c = sky.clone(); s.add(c); scene.environment = new T.PMREMGenerator(r).fromScene(s, 0, .1, 1000).texture; }
+const sun = new T.DirectionalLight(TOON ? 0xffffff : new T.Color(1, .9, .76), TOON ? 2.9 : 4.2);
+sun.position.set(-.5856, -.527, .6157).multiplyScalar(40); sun.target.position.set(0, 0, 2); scene.add(sun, sun.target);
+sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -.0004; sun.shadow.normalBias = .02;
+Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 5, far: 90 }); sun.shadow.radius = 3;
+
+const cam = new T.PerspectiveCamera(2 * Math.atan(18 / 45 * 9 / 16) * 180 / Math.PI, W / H, .5, 1000); cam.up.set(0, 0, 1);
+const gl = r.getContext(), px = new Uint8Array(4);
+window.seek = f => { let u = f / 59; u = u * u * (3 - 2 * u); const a = (-22 + 44 * u) * Math.PI / 180, t = performance.now();
+  cam.position.set(Math.sin(a) * 25, -Math.cos(a) * 25, 7); cam.lookAt(0, 0, 4.35); r.render(scene, cam);
+  gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return performance.now() - t; };
+const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+window.gpu = gl.getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
+window.ready = true;
+</script>
