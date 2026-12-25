@@ -20,7 +20,7 @@ def _curva(s, *kv):
 
 
 esc = lambda t, a, b: np.clip((t - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((t - a) / (b - a), 0, 1))
-_Y = _curva(0.14, (12.2, 330), (13.1, 165), (13.7, 88), (14.2, 28), (14.6, -44), (15.0, -124), (15.35, -186), (15.7, -225), (16.5, -260))
+_Y = _curva(0.14, (12.2, 330), (13.1, 165), (13.7, 88), (14.2, 28), (14.6, -34), (15.0, -96), (15.35, -140), (15.7, -170), (16.5, -200))
 _H = _curva(0.12, (12.38, 0), (12.8, 66), (13.3, 116), (13.8, 134), (14.4, 138), (15.1, 158), (15.7, 158))
 
 
@@ -87,8 +87,8 @@ def malla(cam, giro, t, filas=330, cols=620):
     esp = np.clip(c[..., 2], 0, 1)
     X = P[..., 0]
     ax, aw = 22 * (ruido(X / 19, w / 23, 3) - 0.5) + 7 * (ruido(X / 6, w / 7, 1) - 0.5), 26 * (ruido(X / 21 + 9, w / 17, 2) - 0.5) + 8 * (ruido(X / 7, w / 6 + 5, 0) - 0.5)
-    b = lambda e, k, vx: np.abs(2 * ruido((X + ax + vx * t) / e, (w + aw) / (1.5 * e) + k * 0.9 * t, k) - 1) ** 0.75      # bultos redondos con surcos, torcidos
-    bulto = 10 * b(34, 0, 5) + 6 * b(13, 1, -4) + 3.0 * b(5, 2, 3) + 1.2 * b(2.2, 3, 0) - 9
+    b = lambda e, k, vx: np.abs(2 * ruido((X + ax + vx * t) / e, (w + aw) / (1.5 * e) + k * 0.9 * t, k) - 1)      # bultos redondos con surcos, torcidos
+    bulto = 10 * b(34, 0, 5) + 6 * b(13, 1, -4) + 2.0 * b(5, 2, 3) + 0.7 * b(2.2, 3, 0) - 9
     lisa = 5 * (ruido(X / 38, w / 60, 1) - 0.5) + 1.6 * (ruido(X / 9, w / 22, 2) - 0.5)
     amp = np.interp(t, T, _H) / 134
     d = amp * (bulto * esc(esp, 0.35, 0.85) + lisa)
@@ -125,6 +125,13 @@ def _nacen():
     dist = np.maximum(np.interp(tb, T, _Y) - 0.7 * np.interp(tb, T, _H) - BARCA[1], 25)
     cara = dict(tb=tb, x=BARCA[0] + dist * np.tan(r.uniform(-0.45, 1.25, n)), s=r.uniform(1.0, 8.8, n), vida=r.uniform(0.5, 1.0, n), v=np.stack([r.normal(size=n) * 7, r.uniform(-28, -6, n), r.uniform(-4, 22, n)], 1),
                 lado=r.uniform(0.05, 0.12, n) * dist, f=r.uniform(0.35, 0.85, n))
+    # lo que salta por delante y cae sobre la barca
+    n = 420
+    tb = r.uniform(14.45, 15.6, n)
+    d, a = r.uniform(30, 95, n), P0.GIRO + r.uniform(-0.8, 0.8, n)
+    BARRE = dict(tb=tb, x=BARCA[0] + d * np.sin(a), s=np.zeros(n), vida=r.uniform(0.35, 0.8, n), v=np.stack([-55 * np.sin(a), -55 * np.cos(a), r.uniform(-6, 26, n)], 1),
+                 lado=r.uniform(0.18, 0.42, n) * d, f=r.uniform(0.5, 1.0, n) * np.clip((tb - 14.4) / 0.5, 0.2, 1))
+    en = np.stack([BARCA[0] + d * np.sin(a), BARCA[1] + d * np.cos(a), r.uniform(0, 0.75, n) * d], 1)
     # el choque: por cada letra, chorros que saltan por encima y por los huecos cuando la pared la alcanza
     C = []
     for i, l in enumerate(P0.LETRAS):
@@ -133,13 +140,14 @@ def _nacen():
         xx = P0.sitio(l["x"])[0] + np.where(r.random(m) < 0.55, r.choice([-1, 1], m) * w, r.uniform(-w, w, m))
         C.append(dict(tb=(13.45 if i != 3 else 13.62) + r.uniform(0, 0.75, m), x=xx, s=r.uniform(3, 10, m), vida=r.uniform(0.7, 1.3, m), v=np.stack([r.normal(size=m) * 14, r.uniform(-45, -5, m), r.uniform(15, 62, m)], 1),
                       lado=r.uniform(12, 36, m), f=r.uniform(0.5, 1.0, m)))
-    todo = {k: np.concatenate([c[k] for c in [cres, cara, *C]]) for k in cres}
+    todo = {k: np.concatenate([c[k] for c in [cres, cara, *C, BARRE]]) for k in cres}
     todo["semilla"], todo["giro"] = r.random(len(todo["tb"])), r.uniform(0, 6.28, len(todo["tb"]))
     y, h, _, _ = cresta(todo["x"], todo["tb"])
     p = np.einsum("nk,knj->nj", _base(todo["s"]), puntos(todo["x"], todo["tb"]))
     todo["p"] = np.stack([todo["x"], p[:, 0], p[:, 1]], 1)
     va = (np.interp(todo["tb"] + 0.05, T, _Y) - np.interp(todo["tb"] - 0.05, T, _Y)) / 0.1
     todo["v"][:, 1] += va
+    todo["p"][-n:], todo["v"][-n:] = en, BARRE["v"]
     g = np.random.default_rng(363)
     k = g.integers(len(todo["tb"]), size=9000)
     lado = todo["lado"][k]
@@ -161,6 +169,7 @@ def fichas(cam, t):
     p = N["p"][k] + N["v"][k] * a[:, None]
     p[:, 2] -= 0.5 * 26 * a * a
     f = 1.25 * N["f"][k] * np.minimum(u / 0.15, 1) * np.minimum((1 - u) / 0.5, 1) * np.clip((np.linalg.norm(p - cam, axis=1) - 8) / 25, 0, 1)
+    f = f * np.clip((np.linalg.norm(p - (P0.FARO + [0, 0, P0.LAMPARA_Z]), axis=1) - 14) / 40, 0, 1)      # junto a la linterna quemarían
     return np.concatenate([p, (N["lado"][k] * (0.6 + 0.9 * u))[:, None], (N["giro"][k] + 0.5 * a)[:, None], N["semilla"][k][:, None], f[:, None]], 1)
 
 
@@ -172,13 +181,13 @@ def gotas(cam, t):
     a = a[k]
     p = N["p"][k] + N["v"][k] * a[:, None]
     p[:, 2] -= 0.5 * 26 * a * a
-    q = (p[:, 2] > 0) & (np.linalg.norm(p - cam, axis=1) > 6)
+    q = (p[:, 2] > 0) & (np.linalg.norm(p - cam, axis=1) > 38)
     return np.concatenate([p, N["r"][k][:, None]], 1)[q]
 
 
 def pantalla(t):
     """Espuma sobre la cámara: 0 nada, 1 blanco sin huecos."""
-    return float(esc(t, 15.08, 15.62))
+    return float(np.clip((t - 14.95) / 0.62, 0, 1))
 
 
 # --- mandos: las letras se hunden de fuera adentro y la barca se levanta
@@ -194,7 +203,7 @@ def mandos(m):
     h = float(delante(np.float32(x), np.float32(y), t)[0])
     cabeceo = 2.0 * esc(t, 12.7, 13.8) + 7.0 * esc(t, 14.6, 15.6)
     tiembla = esc(t, 13.4, 15.2) * np.array([math.sin(11 * t) + 0.6 * math.sin(17.3 * t + 1), math.sin(9.1 * t + 2) + 0.6 * math.sin(19 * t)]) * 0.35
-    cerca = float(np.clip((np.interp(t, T, _Y) - 0.7 * np.interp(t, T, _H) - P0.FARO[1]) / 190, 0.03, 1)) ** 1.7
+    cerca = float(np.clip((np.interp(t, T, _Y) - 0.7 * np.interp(t, T, _H) - P0.FARO[1]) / 190, 0.04, 1)) ** 1.2
     m.update(alturas=[*alt, 1 - 88 * (1 - alt[3]) / 112], agua=[max(a, float(esc(t, 13.5, 13.9))) for a in m["agua"]], empuje=[0.0] * 9,
              barca=[x, y, giro + tiembla[1], alza + 0.6 * cabeceo + tiembla[0], bal - 5.0 * esc(t, 14.5, 15.6), z + h, rumbo], proa=cabeceo, templa=cerca, alba=float(1 - 0.92 * esc(t, 12.6, 13.6)))
     return m

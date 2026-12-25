@@ -567,8 +567,8 @@ def ola_mat():
     fino = g.noise(P, 0.55, 8, 0.74)
     foam = g.mul(foam, g.ramp(fino, 0.25, 0.55, g.ramp(esp, 0.5, 1.0, 0.45, 0.95), 1.0))
     deep = g.mix(luz, rgb("#04141d"), rgb("#1b7686"))
-    blanca = g.mix(g.ramp(g.add(hueco, g.mul(g.sub(fino, 0.5), 0.8)), 0.15, 0.65), rgb("#6f8d99"), rgb("#e6eef1"))       # los surcos, en sombra
-    hgt = g.add(g.mul(g.noise(P, 0.10, 6, 0.6, (1, 0.35, 1)), 1.6), g.add(g.mul(foam, 0.9), g.mul(g.mul(fino, foam), 2.2)))
+    blanca = g.mix(g.ramp(g.add(hueco, g.mul(g.sub(fino, 0.5), 0.5)), 0.15, 0.65), rgb("#6f8d99"), rgb("#e6eef1"))       # los surcos, en sombra
+    hgt = g.add(g.mul(g.noise(P, 0.10, 6, 0.6, (1, 0.35, 1)), 1.6), g.add(g.mul(foam, 0.9), g.mul(g.mul(fino, foam), 0.9)))
     # la luz del cielo atraviesa la parte fina de la cresta
     pasa = g.mix(foam, g.mix(luz, (0, 0, 0, 1), rgb("#1f8fa0")), rgb("#8fb0bd", 0.35))
     p = g.node("BsdfPrincipled", None, Base_Color=g.mix(foam, deep, blanca), Roughness=g.ramp(foam, 0, 1, 0.16, 0.9), Normal=g.bump(hgt, 1.0, 0.9), IOR=1.333,
@@ -586,10 +586,10 @@ def velo_mat():
     w = g.node("VectorMath", 0, _set=dict(operation="SCALE"), i0=g.node("TexNoise", "Color", i0=P, Scale=1.6, Detail=5.0), Scale=0.5)
     q = g.vec("ADD", P, w)
     n = g.add(g.mul(g.noise(q, 2.2, 10, 0.68), 0.75), g.mul(g.sub(1.0, v), 0.30))
-    a = g.ramp(g.add(n, g.sub(g.mul(vivo(g, "velo"), 1.75), 1.0)), 0.18, 0.62)
+    a = g.ramp(g.add(n, g.sub(g.mul(vivo(g, "velo"), 1.15), 0.56)), 0.18, 0.62)
     burbuja = [g.ramp(g.node("TexVoronoi", "Distance", dict(feature="DISTANCE_TO_EDGE"), Vector=q, Scale=s), 0.0, 0.22) for s in (5.0, 13.0)]
-    b = g.ramp(g.sub(g.add(g.mul(g.noise(q, 3.0, 12, 0.78), 0.8), 0.32), g.add(g.mul(burbuja[0], 0.10), g.mul(burbuja[1], 0.14))), 0.28, 0.72)
-    luz = g.node("Emission", Color=g.mix(b, rgb("#b4cad4"), rgb("#ffffff")), Strength=g.ramp(b, 0, 1, 1.2, 3.8))
+    b = g.ramp(g.sub(g.add(g.mul(g.noise(q, 5.0, 12, 0.80), 1.5), -0.06), g.add(g.mul(burbuja[0], 0.01), g.mul(burbuja[1], 0.025))), 0.44, 0.88)
+    luz = g.node("Emission", Color=g.mix(b, rgb("#b4cad4"), rgb("#ffffff")), Strength=g.ramp(b, 0, 1, 1.0, 3.6))
     g.L.new(g.node("MixShader", 0, i0=a, i1=g.node("BsdfTransparent"), i2=luz), g.out.inputs[0])
     return g.m
 
@@ -608,7 +608,7 @@ def pon_ola(t):
         lamp("SUN", "relleno", 0.0, (0.70, 0.86, 1.0), aim=(0.35, 0.80, -0.48), angle=math.radians(8), volume_factor=0.0, specular_factor=0.1, use_shadow=False)
     else:
         cambia(OBJ["ola"], mesh("ola", V, Q, OBJ["ola"].data.materials[0], 180, at))
-    LUZ["relleno"].data.energy = E("RELLENO", 0.9) * float(0.25 * ola.esc(t, 12.4, 13.4) + 0.75 * ola.esc(t, 14.2, 15.2))
+    LUZ["relleno"].data.energy = E("RELLENO", 1.8) * float(0.25 * ola.esc(t, 12.4, 13.4) + 0.75 * ola.esc(t, 14.3, 15.0))
     r, u, f = P0.ejes()
     F = ola.fichas(P0.CAM, t)
     F = F[np.argsort(-((F[:, :3] - P0.CAM) @ f), kind="stable")]
