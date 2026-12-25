@@ -111,3 +111,13 @@ Tras el Previo v1. Manda sobre «Historia» donde no coincidan:
 **Cómo lo llevamos a la v2 (propuesta nuestra):** se nota el avance desde el primer segundo, con el faro creciendo en el cuadro y la costa en silueta detrás; el haz
 llega sin avisar; la cámara se aparta de golpe y se asienta despacio en el mar vacío; unos 2 s por letra; giros más suaves después. La pregunta 19 (luz en las letras
 que el haz deja atrás) sigue sin respuesta: se prueba con luz tenue, que es lo recomendado.
+
+## Prueba de la ola (2026-12-25)
+
+En `spike/gvag-36-cine` (f0dbd4a): `ola.py`, una malla aparte que crece, vuelca y se rompe; el mar de antes de 12,2 s no cambia. En la carpeta de salidas, `gvag-36/ola-v1/`:
+`ola-v1.mp4` (4,25 s, 640×360, 12 fotogramas por segundo) y `hoja-ola-v1.png`. **Por ver la persona.**
+
+- **Medido:** 11,9 s por fotograma; 2,6 GB de RAM y 4,2 GB de GPU. Dura 3,5 s (de 12,2 a 15,7), no 2,3.
+- **Vale:** crece tras las letras, las tapa, llega a la barca y el último fotograma es todo espuma, sin huecos.
+- **Flojo:** cerca de 1 s, la pared rota parece hielo o nieve; el agua atraviesa las letras en vez de abrirse; va a unos 150 m/s; el paso a blanco dura unos 3 fotogramas.
+- **Para la v2:** ese tramo se acorta y se tapa con rociones y bruma, que es barato. Simular el agua solo si así no convence a la persona.
