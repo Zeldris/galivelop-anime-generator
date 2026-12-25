@@ -7,8 +7,8 @@ import numpy as np
 
 D = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "contornos.json")))
 K, KZ, BASE, HONDO = 0.04, 0.0465, 12.0, 29.0       # metros por unidad a lo ancho y a lo alto, línea base sobre el agua, grueso
-TRACK, PUNTO_R, FUSTE = 118, 16.5, 61.0           # aire entre letras (unidades), radio del punto, altura del fuste de la I
-AIRE = [0, 0, 0, 10, 170, 25, 15, 5, 45]             # aire de más antes de cada letra: el punto necesita sitio frente a la V
+TRACK, PUNTO_R, FUSTE = 118, 16.0, 52.5           # aire entre letras (unidades), radio del punto, altura del fuste de la I
+AIRE = [0, 0, 0, 10, 215, 25, 15, 5, 45]             # aire de más antes de cada letra: el punto necesita sitio frente a la V
 CURVA = 34.0                                      # el nombre va en bahía: los extremos se adelantan esto
 
 _x, LETRAS = 0.0, []
@@ -38,13 +38,15 @@ def anillos(i):
     return rs
 
 
-PUNTO_Z = BASE + FUSTE + PUNTO_R - 1.2            # centro de la piedra redonda, asentada en el fuste
+PANZA = 1.6                                       # lo que se estrecha la piedra redonda del centro a la cara
+HUECO = 5.4                                       # aire entre el fuste y la piedra: se apoya en dos calzos y el cielo pasa por debajo
+PUNTO_Z = BASE + FUSTE + PUNTO_R + HUECO          # centro de la piedra redonda
 
 # --- logotipo: los tres trazos del SVG, en sus unidades (128 de lado, grueso 12)
 _a0 = math.atan2(45.6 - 64.0, 55.4 - 40.0)
 TRAZOS = [[(40 + 24 * math.cos(t), 64 + 24 * math.sin(t)) for t in np.linspace(_a0, -math.tau, 97)],
           [(50, 64), (80, 64)], [(71, 40), (89.5, 88), (108, 40)]]
-KL = 1.62 * PUNTO_R / 104.0                       # metros por unidad del logotipo: 104 de ancho entre x=10 y x=114
+KL = 1.42 * PUNTO_R / 104.0                       # metros por unidad del logotipo: 104 de ancho entre x=10 y x=114
 
 
 def logo_m(x, y):

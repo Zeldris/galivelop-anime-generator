@@ -140,6 +140,8 @@ def field(p, flat, C, frente, punto=False):
     lado = (0.35 * (v1 - 0.45) + 0.6 * t1 + 0.35 * (v2 - 0.5)) * (1 - raw) + raw * k * (2.0 - 3.2 * v1 + 4.2 * t1 - 1.4 * (v2 - 0.5) + 1.2 * t2 - 0.9 * (bed - 0.3))
     lado = lado + 0.22 * t3 * (0.4 + raw)
     dl = s2 + lado
+    if punto:
+        dl = dl + np.where(y < 0, P.PANZA * np.abs(y / frente) ** 3, 7.0 * np.abs(y / frente) ** 2) + 0.9 * raw * n1       # canto rodado: panza en medio, y por detrás se cierra: así se ve el cielo por debajo
     # cara: grandes planos labrados, con saltos de menos de un metro entre bancos
     cara = 1.0 * v1 * (v1 > 0.45) + 0.7 * t1 + 0.7 * bed + 0.12 * t2 * (v2 > 0.6)
     if punto:
@@ -149,7 +151,7 @@ def field(p, flat, C, frente, punto=False):
     # esquirlas: el canto de la cara, saltado a trozos en planos
     salto = 0.25 + 1.0 * step(0.5, 0.95, v2) + 2.2 * step(0.72, 0.98, v1) * k + 0.5 * step(0.6, 1.0, v3)
     if punto:
-        salto = salto * 0.55 + 0.6
+        salto = salto * 0.45 + 0.7
     q = np.maximum(q, (dl + df) * 0.7071 + salto + 0.6 * t2)
     abre1, abre2 = step(-0.1, 0.45, fbm(o, 19, 2, off=41.0)), step(0.0, 0.5, fbm(o, 12, 2, off=59.0))
     crack = 1.3 * np.exp(-(e1 / 0.030) ** 2) * abre1 * (0.12 + 0.88 * raw) + 0.28 * np.exp(-(e2 / 0.045) ** 2) * abre2 * raw
@@ -245,8 +247,8 @@ def pieza(i):
     if i == 9:
         r = P.PUNTO_R
         g = np.linspace(0, math.tau, 73)[:-1]
-        k = r * (1 + 0.012 * np.sin(3 * g + 1) + 0.010 * np.sin(5 * g + 2))
-        return [list(zip(k * np.cos(g), k * np.sin(g)))], (-r, r, -r, r), 23.0, VOX * 0.6
+        k = r * (1 + 0.028 * np.sin(2 * g + 0.6) + 0.022 * np.sin(3 * g + 1) + 0.014 * np.sin(5 * g + 2) + 0.010 * np.sin(9 * g))
+        return [list(zip(k * np.cos(g), k * np.sin(g)))], (-r, r, -r, r), 27.0, VOX * 0.6
     r = np.random.default_rng(i)
     w, t = 7.0, 9.0
     rs = [[(-w * r.uniform(.7, 1.1), -4), (w * r.uniform(.7, 1.1), -4), (w * r.uniform(.6, 1), t * r.uniform(.5, .8)), (w * r.uniform(-.2, .4), t), (-w * r.uniform(.5, 1), t * r.uniform(.4, .8))]]

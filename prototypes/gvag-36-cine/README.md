@@ -22,3 +22,5 @@ frente) está en el commit 425f5ff.
 3. `GVAG_PROC=3 python3 tallar.py $GVAG_DATOS piedras.npz 0.3`, con el Python que trae Blender (tiene numpy). Se talla una vez; con un cuarto argumento
    (`39`, en hexadecimal) solo se rehacen esas piezas. No a la vez que un Render.
 4. `GVAG_OUT=… GVAG_DATOS=… GVAG_ROCAS=piedras.npz ./blender.sh fija 900 escena.py --scale 100 --samples 128`.
+5. Una letra a medio salir, con el agua cayendo: añade a lo anterior
+   `--alturas 1,1,.55,0,0,0,0,0,0,0 --agua .5,.65,1,0,0,0,0,0,0,0 --mira 2 --todo 0.12 --dia 0.45 --abre 15`. El GV sin color: `--logo piedra`.

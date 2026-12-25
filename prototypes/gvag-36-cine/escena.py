@@ -130,7 +130,7 @@ def marmol():
     c = g.mix(g.mul(g.ramp(borde, 11.0, 6.0), 0.86), c, g.mix(g.noise(P, 0.9, 5, 0.7), rgb("#10160f"), rgb("#3a4226")))
     chorro = g.ramp(g.noise(P, 1.0, 6, 0.60, (0.42, 0.42, 0.022), 0.4), g.sub(0.68, g.mul(agua, 0.22)), g.sub(0.76, g.mul(agua, 0.16)))
     mojado = g.math("MAXIMUM", g.ramp(lengua, 30.0, 14.0), g.math("MAXIMUM", g.mul(chorro, 0.9), g.ramp(agua, 0.6, 1.0)))
-    c = g.mix(g.mul(mojado, 0.52), c, g.mix(1.0, c, rgb("#5d676c"), "MULTIPLY"))
+    c = g.mix(g.mul(mojado, g.ramp(agua, 0.6, 1.0, 0.52, 0.92)), c, g.mix(1.0, c, rgb("#5d676c"), "MULTIPLY"))
     # hilos de agua blanca que se descuelgan, y mantos si la pieza acaba de salir
     f1 = g.ramp(g.noise(P, 1.0, 5, 0.58, (0.75, 0.75, 0.016), 0.35), g.sub(0.71, g.mul(agua, 0.24)), g.sub(0.79, g.mul(agua, 0.18)))
     f1 = g.mul(f1, g.ramp(g.noise(P, 1.0, 6, 0.75, (3.2, 3.2, 0.30)), 0.34, 0.60))
@@ -232,17 +232,18 @@ def orilla(V, mw):
         shoreline.append(np.unique(np.round(s / 1.2), axis=0) * 1.2)
 
 
-def coloca(i, k, x, y, z, a, esc=1.0):
-    mw = Matrix.Translation((x, y, z)) @ Matrix.Rotation(a, 4, "Z") @ Matrix.Scale(esc, 4)
-    if k not in PIEZA:
-        o = mesh(f"pieza{k}", Z[f"v{k}"], Z[f"q{k}"], M["marmol"], 180, {"grieta": Z[f"c{k}"], "bruto": Z[f"r{k}"], "surco": Z[f"s{k}"], "nivel": Z[f"v{k}"][:, 2] + (70 if k == 9 else 0)})
-        PIEZA[k] = o.data
+def coloca(i, k, x, y, z, a, esc=1.0, seco=False):
+    mw = Matrix.Translation((x, y, z)) @ Matrix.Rotation(a, 4, "Z") @ Matrix.Diagonal((*((esc,) * 3 if np.isscalar(esc) else esc), 1))
+    if seco or k not in PIEZA:
+        o = mesh(f"pieza{k}", Z[f"v{k}"], Z[f"q{k}"], M["marmol"], 180, {"grieta": Z[f"c{k}"], "bruto": Z[f"r{k}"], "surco": Z[f"s{k}"], "nivel": Z[f"v{k}"][:, 2] + (70 if k == 9 or seco else 0)})
+        if not seco:
+            PIEZA[k] = o.data
     else:
         o = bpy.data.objects.new(f"pieza{k}", PIEZA[k])
         scene.collection.objects.link(o)
     o.matrix_world = mw
     r = np.random.default_rng(50 + i)
-    o.color = (r.random(), r.random(), r.uniform(0.15, 0.95) if i != 9 else 1.0, AGUA[i] if i < 10 else 0.4)
+    o.color = (r.random(), 0.0 if seco else r.random(), r.uniform(0.15, 0.95) if i != 9 else 1.0, AGUA[i] if i < 10 else 0.4)
     orilla(Z[f"v{k}"], mw)
     return mw
 
@@ -252,6 +253,9 @@ for i, l in enumerate(P0.LETRAS):
     MW[i] = coloca(i, i, x, y, -(1 - ALTURA[i]) * 88.0, a)
     if i == 3:
         MW[9] = coloca(9, 9, x, y, P0.PUNTO_Z - (1 - ALTURA[9]) * 112.0, a + math.radians(-7))    # el punto se vuelve un poco hacia la barca
+        for j, (u, v, e, z) in enumerate(((-0.4, 0.5, (0.20, 0.36, 0.80), 0.0),)):       # calzos: lo que la sostiene
+            ca, sa = math.cos(a), math.sin(a)
+            coloca(60 + j, 10 + j, x + u * ca - v * sa, y + u * sa + v * ca, P0.BASE + P0.FUSTE - 1.0 + z - (1 - ALTURA[3]) * 88.0, 0.25 - 0.6 * j, e, True)
 
 
 def logo():
@@ -259,11 +263,11 @@ def logo():
     g = G("esmalte")
     P = g.obj()
     v = g.ramp(g.noise(P, 0.5, 6, 0.65), 0.25, 0.75, 0.80, 1.12)
-    col = g.mix(1.0, rgb("#008fc4"), g.join(v, v, v), "MULTIPLY")
-    p = g.node("BsdfPrincipled", None, Base_Color=col, Roughness=0.32, Emission_Color=LUZ_AZUL, Emission_Strength=g.mul(v, float(os.environ.get("AZUL", "0.35"))),
+    col = g.mix(1.0, rgb(os.environ.get("ESMALTE", "#000a10")), g.join(v, v, v), "MULTIPLY")
+    p = g.node("BsdfPrincipled", None, Base_Color=col, Roughness=0.45, Specular_IOR_Level=0.04, Emission_Color=LUZ_AZUL, Emission_Strength=g.mul(v, float(os.environ.get("AZUL", "0.8"))),
                Normal=g.bump(g.noise(P, 2.0, 5, 0.6), 0.05, 0.6))
     g.L.new(p.outputs[0], g.out.inputs[0])
-    y0, k = -11.5 + 1.8, 6.12 * P0.KL
+    y0, k = -13.5 + 1.8, 6.12 * P0.KL
     V, Q = [], []
     for t in P0.TRAZOS:
         q = [P0.logo_m(*p_) for p_ in t]
@@ -292,7 +296,7 @@ def logo():
     o.matrix_world = MW[9]
 
 
-LUZ_AZUL = (0.0, 0.36, 1.0, 1)      # lo que AgX devuelve cerca de #1aa6df
+LUZ_AZUL = tuple(float(v) for v in os.environ.get("CELESTE", "0,.48,.95").split(",")) + (1,)      # lo que AgX devuelve cerca de #1aa6df
 if A.logo == "celeste":
     logo()
 
@@ -468,9 +472,13 @@ def rociones():
     isla = pts[np.hypot(pts[:, 0] - FARO.x, pts[:, 1] - FARO.y) < 16]
     dcha = np.array([math.cos(P0.GIRO), -math.sin(P0.GIRO)])
     C, gotas = [], []
-    for j in range(66):
-        lejos = j < 54
+    saliendo = [i for i in range(9) if AGUA[i] >= 0.8 and 0.03 < ALTURA[i] < 0.97]      # la que está saliendo revienta el agua a su pie
+    for j in range(66 + 34 * len(saliendo)):
+        lejos = j < 54 or j >= 66
         F_ = front if lejos else isla
+        if j >= 66:
+            c_ = MW[saliendo[(j - 66) // 34]].translation
+            F_ = front[np.hypot(front[:, 0] - c_.x, front[:, 1] - c_.y) < 26]
         if not len(F_):
             continue
         x, y = F_[rng.integers(len(F_))]
@@ -530,7 +538,7 @@ def cortinas():
         V, N = V.reshape(-1, 3), N.reshape(-1, 3)
         zw = V[:, 2] + mw.translation.z
         delante = (V[:, 1] < -P0.HONDO / 2 + 9) & (zw > 3)
-        for sel, cuantas, hw, fu in (((N[:, 2] < -0.55) & delante, 150, (1.0, 3.6), 0.95), ((N[:, 2] > 0.5) & delante, 110, (0.8, 2.6), 0.75), ((N[:, 1] < -0.7) & delante, 90, (0.4, 1.6), 0.6)):
+        for sel, cuantas, hw, fu in (((N[:, 2] < -0.55) & delante, 150, (1.0, 3.6), 1.5), ((N[:, 2] > 0.5) & delante, 170, (0.6, 2.2), 1.2), ((N[:, 1] < -0.7) & delante, 60, (0.25, 1.1), 0.9)):
             idx = np.flatnonzero(sel)
             for k in rng.choice(idx, min(int(cuantas * ag), len(idx)), replace=False):
                 p = mw @ Vector((V[k, 0], min(V[k, 1], -P0.HONDO / 2 + 6) - 0.7, V[k, 2]))
@@ -618,13 +626,13 @@ elif "," in A.mira:
     DIANA = Vector([float(v) for v in A.mira.split(",")])
 else:
     i = int(A.mira)
-    DIANA = MW[i] @ Vector((0, -P0.HONDO / 2, 0 if i == 9 else 48))
+    DIANA = MW[i] @ Vector((0, -P0.HONDO / 2, 0 if i == 9 else 88 - 44 * ALTURA[i]))         # el centro de lo que ya asoma
 AX = (DIANA - LAMP).normalized()
 az = math.radians(47)       # por dónde amanece
 lamp("SUN", "luna", E("LUNA", 1.8), (0.50, 0.72, 1.0), aim=(0.12, -0.72, -0.66), angle=math.radians(1.2), specular_factor=0.25)
 lamp("SUN", "alba", E("ALBA", 4.0) * A.dia, (1.0, 0.60, 0.34), aim=(-math.sin(az), -math.cos(az), -0.11), angle=math.radians(7), specular_factor=0.05)
-lamp("SPOT", "haz", E("HAZ", 4.8e6), (0.78, 0.92, 1.0), LAMP + AX * 2.6, AX, spot_size=math.radians(A.abre), spot_blend=0.55, shadow_soft_size=0.35, volume_factor=E("HAZ_VOL", 9.0), specular_factor=0.4)
-centro = Vector((10, -30, 34)) - LAMP
+lamp("SPOT", "haz", E("HAZ", 2.4e6), (0.78, 0.92, 1.0), LAMP + AX * 2.6, AX, spot_size=math.radians(A.abre), spot_blend=0.55, shadow_soft_size=0.35, volume_factor=E("HAZ_VOL", 18.0), specular_factor=0.4)
+centro = Vector((-18, -30, 38)) - LAMP
 lamp("SPOT", "falda", E("FALDA", 3.2e6) * A.todo, (0.72, 0.89, 1.0), LAMP + centro.normalized() * 2.6, centro, spot_size=math.radians(94), spot_blend=1.0, shadow_soft_size=0.6,
      volume_factor=0.12, specular_factor=0.15)
 lamp("POINT", "linterna", E("LINTERNA", 9e3), (0.70, 0.90, 1.0), LAMP, shadow_soft_size=0.9, volume_factor=1.0, specular_factor=0.3)
@@ -685,6 +693,10 @@ if "volumen" not in SIN:
     alto = g.math("EXPONENT", g.mul(g.math("MAXIMUM", z, 0.0), -1 / 8.0))
     dens = g.add(dens, g.mul(g.mul(g.mul(t.outputs[0], pl), alto), E("ROCIO", 0.06)))
     cerca = g.ramp(g.vec("DISTANCE", g.pos(), tuple(CAM), "Value"), 8, 90, 0.15, 1.0)
+    # junto a la lámpara la luz es tan densa que el haz saldría macizo: menos bruma allí, y jirones en todo él
+    dl = g.vec("DISTANCE", g.pos(), tuple(LAMP), "Value")
+    jiron = g.ramp(g.noise(P, 0.042, 6, 0.70, (1, 1, 1.7), 0.6), 0.36, 0.66, 0.30, 1.35)
+    dens = g.mul(dens, g.mul(g.mul(g.ramp(dl, 4, 120, E("CERCA", 0.12), 1.0), g.ramp(dl, 140, 225, 1.0, 0.22)), g.mix(g.ramp(z, 14, 34), (1.0,) * 4, g.join(jiron, jiron, jiron))))
     vol = g.node("VolumePrincipled", 0, Color=rgb("#c3dbe8"), Density=g.mul(g.mul(dens, cerca), E("BRUMA", 0.8)), Anisotropy=0.0)
     g.L.new(vol, g.out.inputs["Volume"])
     a, b = Vector((-700, -420, -3)), Vector((700, 620, 170))
