@@ -9,8 +9,8 @@ frente) está en el commit 425f5ff.
 | `plano.py` | las medidas del plano: sitio y giro de cada letra, punto de la I, logotipo, barca y faro; sin argumentos, dice dónde cae cada cosa en pantalla |
 | `tallar.py` | talla en mármol las nueve letras, la piedra redonda con el GV grabado y cuatro bloques sueltos (`.npz`) |
 | `mar.py` | oleaje por FFT en tres tamaños, rompientes y espuma, sobre un abanico centrado en la barca: vale cualquier cámara |
-| `guion.py` | la línea de tiempo: de un segundo, todos los mandos; sin argumentos, comprueba saltos, choque con el islote y encuadre (con el Python de Blender) |
-| `ola.py` | momento 6, de 12,2 a 15,7 s: la ola como una cinta con perfil propio (crece, vuelca, se rompe), sus rociones y gotas, la espuma que tapa la cámara y cómo se hunden las letras; sin argumentos, comprueba distancias y tiempos (con el Python de Blender) |
+| `guion.py` | la línea de tiempo: de un segundo, todos los mandos; sin argumentos, comprueba velocidades, giros, destello, corte escondido, ritmo de las letras y duración, y sale en rojo si algo se pasa de sus límites (con el Python de Blender) |
+| `ola.py` | momento 6, de 12,6 a 16,1 s del vídeo (`RETRASO`; su reloj propio va de 12,2 a 15,7): la ola como una cinta con perfil propio (crece, vuelca, se rompe), sus rociones y gotas, la espuma que tapa la cámara y cómo se hunden las letras; sin argumentos, comprueba distancias y tiempos (con el Python de Blender) |
 | `nodos.py` | atajos para montar materiales |
 | `escena.py` | monta la Escena y la renderiza; los mandos para el vídeo, en su cabecera |
 | `calibra.py` | busca el color que hay que emitir para que AgX devuelva los colores exactos de la marca (versión 1) |
@@ -26,12 +26,20 @@ frente) está en el commit 425f5ff.
 4. `GVAG_OUT=… GVAG_DATOS=… GVAG_ROCAS=piedras.npz ./blender.sh fija 900 escena.py --scale 100 --samples 128`.
 5. Una letra a medio salir, con el agua cayendo: añade a lo anterior
    `--alturas 1,1,.55,0,0,0,0,0,0,0 --agua .5,.65,1,0,0,0,0,0,0,0 --mira 2 --todo 0.12 --dia 0.45 --abre 15`. El GV sin color: `--logo piedra`.
-6. El Previo, momentos 1 a 5, en un solo proceso (los fotogramas que ya estén no se repiten, así que tras un corte basta con lanzarlo otra vez):
-   `./blender.sh previo 5400 escena.py --serie 0,12.2,12 --scale 33.3334 --samples 28`. Un ensayo barato: `--serie 0,12.2,2 --scale 17 --samples 8 --sin volumen,trazado,brillo,foco`;
+6. El Previo entero, del faro a la espuma, en un solo proceso (los fotogramas que ya estén no se repiten, así que tras un corte basta con lanzarlo otra vez):
+   `./blender.sh previo 5400 escena.py --serie 0,16.0834,12 --scale 33.3334 --samples 28`. Un ensayo barato, unos 3,5 s por fotograma: `--serie 0,16,2 --scale 17 --samples 8 --sin trazado,brillo,foco`;
    segundos sueltos: `--guion 1.6,7,12`.
-7. El vídeo: `ffmpeg -framerate 12 -i previo_%04d.png -c:v libx264 -crf 16 -pix_fmt yuv420p previo-v1.mp4`.
-8. La ola: `./blender.sh ola 5400 escena.py --serie 11.5,15.7,12 --scale 33.3334 --samples 28`. Un ensayo de su forma:
-   `--guion 12.5,13,13.5,14,14.5,15,15.3,15.667 --scale 17 --samples 8 --sin volumen,trazado,brillo,foco`. Antes de 12,2 s no cambia nada de lo anterior.
+7. El vídeo: `ffmpeg -framerate 12 -i previo_%04d.png -c:v libx264 -crf 16 -pix_fmt yuv420p previo-v2.mp4`.
+8. La ola: `./blender.sh ola 5400 escena.py --serie 12,16.0834,12 --scale 33.3334 --samples 28`. Un ensayo de su forma:
+   `--guion 13,13.5,14,14.5,15,15.5,16.0834 --scale 17 --samples 8 --sin volumen,trazado,brillo,foco`. Con `OLA_NIEBLA=700`, bruma por delante de la pared: tapa el aspecto de hielo, pero también el relieve; va apagada.
+
+## Cómo está hecho el principio
+
+- La barca va hacia el faro a 5,9 m/s y pasa de 56 a 36 m; la costa (`acantilados()` en `escena.py`) queda detrás y fuera del encuadre final.
+- **Corte escondido:** en mitad del blanco, a 3,4 s, la barca salta de 36 a unos 78 m del faro y la mirada cambia de rumbo, porque el encuadre final necesita el faro entero y más lejos.
+- El destello (`destello()` en `guion.py`) suma luz a todo el cuadro y sube la exposición: la luz se va en seguida y el ojo tarda cerca de 1 s.
+- Las letras que el haz ya ha pasado las alumbra otro foco tenue (`RASTRO`).
+- Hasta 640×360, la bruma se calcula con teselas de 2 y 256 capas (`VOL_TESELA`, `VOL_CAPAS`): sin eso, el haz sale de la lámpara en cuentas.
 
 ## Cómo está hecha la ola
 
