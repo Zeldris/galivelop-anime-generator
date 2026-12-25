@@ -1,14 +1,16 @@
 """La ola del final: una cinta con el perfil de la ola (crece, vuelca y se deshace en espuma) que cruza el nombre y llega a la barca. Sin Blender ni simulación.
 
-Todo sale de un reloj propio, de EMPIEZA a ACABA, que reloj(t) saca del segundo t del vídeo: así se mueve o se aprieta sin tocar la forma. Avanza hacia -y; q = metros por delante de la cresta, en alturas de ola. Sin argumentos, comprueba los números."""
+Todo sale de un reloj propio, de EMPIEZA a ACABA, que reloj(t) saca del segundo t del vídeo: así se mueve entera sin tocar su forma ni su compás. Avanza hacia -y; q = metros por delante de la cresta, en alturas de ola. Sin argumentos, comprueba los números."""
 import math
+import os
 
 import numpy as np
 
 import plano as P0
 
 EMPIEZA, ACABA = 12.2, 15.7
-INICIO, FINAL = 12.6, 15.75                       # los mismos, en segundos del vídeo; de 14,1 a 14,7 el reloj corre más: es la pared rota
+RETRASO = 5 / 12                                  # cuánto más tarde que en la prueba de la ola: fotogramas justos, y el mismo compás
+INICIO, FINAL = EMPIEZA + RETRASO, ACABA + RETRASO
 BARCA = P0.CAM.copy()
 T = np.arange(11.0, 17.0, 1 / 96)
 X_I = P0.sitio(P0.LETRAS[3]["x"])[0]
@@ -25,13 +27,8 @@ _Y = _curva(0.14, (12.2, 330), (13.1, 165), (13.7, 88), (14.2, 28), (14.6, -34),
 _H = _curva(0.12, (12.38, 0), (12.8, 66), (13.3, 116), (13.8, 134), (14.4, 138), (15.1, 158), (15.7, 158))
 
 
-_TV = np.arange(11.0, 18.0, 1 / 96)
-_RELOJ = np.interp(_TV, [11.0, INICIO, 14.1, 14.7, 18.0], [10.6, EMPIEZA, 13.7, 14.75, 18.05])
-_RELOJ = np.convolve(np.pad(_RELOJ, 12, mode="reflect", reflect_type="odd"), np.hanning(27)[1:-1] / np.hanning(27).sum(), "valid")
-
-
 def reloj(t):
-    return float(np.interp(t, _TV, _RELOJ))
+    return t - RETRASO
 
 
 # --- ruido liso y fijo, en una rejilla que se repite
@@ -135,8 +132,8 @@ def _nacen():
     dist = np.maximum(np.interp(tb, T, _Y) - 0.7 * np.interp(tb, T, _H) - BARCA[1], 25)
     cara = dict(tb=tb, x=BARCA[0] + dist * np.tan(r.uniform(-0.45, 1.25, n)), s=r.uniform(1.0, 8.8, n), vida=r.uniform(0.5, 1.0, n), v=np.stack([r.normal(size=n) * 7, r.uniform(-28, -6, n), r.uniform(-4, 22, n)], 1),
                 lado=r.uniform(0.05, 0.12, n) * dist, f=r.uniform(0.35, 0.85, n))
-    # bruma que la pared lleva por delante: tapa lo que parecía hielo
-    q, n = np.random.default_rng(364), 820
+    # bruma por delante de la pared, apagada: con OLA_NIEBLA=700 tapa el aspecto de hielo, pero también el relieve
+    q, n = np.random.default_rng(364), int(os.environ.get("OLA_NIEBLA", 0))
     tb = q.uniform(13.15, 15.2, n)
     dist = np.maximum(np.interp(tb, T, _Y) - 0.9 * np.interp(tb, T, _H) - BARCA[1], 25)
     niebla = dict(tb=tb, x=BARCA[0] + dist * np.tan(q.uniform(-0.45, 1.25, n)), s=q.uniform(1.0, 9.2, n), vida=q.uniform(0.6, 1.1, n), v=np.stack([q.normal(size=n) * 8, q.uniform(-42, -14, n), q.uniform(2, 26, n)], 1),
@@ -157,7 +154,8 @@ def _nacen():
         C.append(dict(tb=(13.45 if i != 3 else 13.62) + r.uniform(0, 0.75, m), x=xx, s=r.uniform(3, 10, m), vida=r.uniform(0.7, 1.3, m), v=np.stack([r.normal(size=m) * 14, r.uniform(-45, -5, m), r.uniform(15, 62, m)], 1),
                       lado=r.uniform(12, 36, m), f=r.uniform(0.5, 1.0, m)))
     todo = {k: np.concatenate([c[k] for c in [cres, cara, niebla, *C, BARRE]]) for k in cres}
-    todo["semilla"], todo["giro"] = r.random(len(todo["tb"])), r.uniform(0, 6.28, len(todo["tb"]))
+    entra, N, nn = len(cres["tb"]) + len(cara["tb"]), len(todo["tb"]) - len(niebla["tb"]), len(niebla["tb"])      # la bruma no cambia los sorteos de lo demás
+    todo["semilla"], todo["giro"] = np.insert(r.random(N), [entra] * nn, q.random(nn)), np.insert(r.uniform(0, 6.28, N), [entra] * nn, q.uniform(0, 6.28, nn))
     y, h, _, _ = cresta(todo["x"], todo["tb"])
     p = np.einsum("nk,knj->nj", _base(todo["s"]), puntos(todo["x"], todo["tb"]))
     todo["p"] = np.stack([todo["x"], p[:, 0], p[:, 1]], 1)
@@ -165,7 +163,8 @@ def _nacen():
     todo["v"][:, 1] += va
     todo["p"][-n:], todo["v"][-n:] = en, BARRE["v"]
     g = np.random.default_rng(363)
-    k = g.integers(len(todo["tb"]), size=9000)
+    k = g.integers(N, size=9000)
+    k = k + (k >= entra) * nn
     lado = todo["lado"][k]
     todo["gotas"] = dict(tb=todo["tb"][k] + g.uniform(-0.05, 0.25, len(k)), p=todo["p"][k] + g.normal(size=(len(k), 3)) * lado[:, None] * 0.35, v=todo["v"][k] * g.uniform(0.7, 1.5, (len(k), 1)) + g.normal(size=(len(k), 3)) * 8,
                          vida=g.uniform(0.5, 1.4, len(k)), r=lado * g.uniform(0.004, 0.016, len(k)))
@@ -203,7 +202,7 @@ def gotas(cam, t):
 
 def pantalla(t):
     """Espuma sobre la cámara: 0 nada, 1 blanco sin huecos."""
-    return float(np.clip((t - 14.80) / 0.70, 0, 1))
+    return float(np.clip((t - 14.95) / 0.62, 0, 1))
 
 
 # --- mandos: las letras se hunden de fuera adentro y la barca se levanta

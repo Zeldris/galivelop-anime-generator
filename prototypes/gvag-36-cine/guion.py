@@ -1,7 +1,7 @@
 """El guion del vídeo: de un segundo t, todos los mandos de escena.py. Sin Blender. Sin argumentos, comprueba los números del plano.
 
 0 a 3,3 la barca va hacia la costa y el faro crece; a 3,3 el haz ciega; a 5,3 la mirada huye al mar vacío y se asienta; de 5,3 a 11,7 emerge el nombre;
-a 11,6 la luz llega al GV; a 12,6 todo iluminado; de 12,6 a 15,75, la ola (ola.py).
+a 11,6 la luz llega al GV; a 12,6 todo iluminado; de 12,6 a 16,1, la ola (ola.py).
 En mitad del blanco hay un corte escondido (CORTE): la barca pasa de 36 a 80 m del faro, porque el encuadre final pide verlo entero."""
 import math
 import sys
@@ -68,7 +68,7 @@ XY = np.where(ANTES[:, None], _ida, _vuelta)
 RUMBO = np.where(ANTES, AL_FARO - 1.0, np.degrees(np.arctan2(_d[:, 0], _d[:, 1])))
 
 # --- hacia dónde mira: al faro, cada vez más arriba; el destello la aparta de golpe hacia el mar, se asienta y sigue a las letras
-_giro = np.where(ANTES, curva(0.30, (0, AL_FARO - 7), (3.3, AL_FARO - 3)), curva(0.10, (3.40, 34), (3.72, 18), (4.2, 7), (5.2, 2.0), (6.2, 3.0), (8.8, 16), (11.7, GIRO)))
+_giro = np.where(ANTES, curva(0.30, (0, AL_FARO - 7), (3.3, AL_FARO - 3)), curva(0.10, (3.36, 33), (3.62, 17), (4.1, 7), (5.2, 2.0), (6.2, 3.0), (8.8, 16), (11.7, GIRO)))
 _alza = np.where(ANTES, curva(0.30, (0, 14), (1.2, 16.5), (3.3, 26.5)), curva(0.10, (3.40, 24), (3.85, 13), (4.4, 6), (5.2, 4.2), (6.2, 5.5), (8.8, 9.5), (11.7, ALZA)))
 
 
@@ -147,7 +147,7 @@ def destello(t):
     """(cuánto ciega, de 0 a 1; luz que vela la imagen; cuánto le cuesta al ojo volver a ver lo oscuro)."""
     d = t - CEGA - BLANCO
     if d > 0:                                              # la luz se va en seguida; lo que tarda es el ojo, que lo ve todo quemado
-        k, v = math.exp(-d / 0.28), 14 * math.exp(-d / 0.03)
+        k, v = math.exp(-d / 0.28), 14 * math.exp(-d / 0.045)
     else:
         k = v = float(np.clip((t - CEGA + 0.04) / 0.05, 0, 1))
         v *= 14

@@ -963,7 +963,7 @@ e.clamp_surface_direct, e.clamp_surface_indirect = 3.0, 3.0
 e.ray_tracing_options.resolution_scale = "2"
 e.use_volumetric_shadows = True
 e.volumetric_start, e.volumetric_end = 4, 900
-e.volumetric_tile_size, e.volumetric_samples, e.volumetric_shadow_samples = os.environ.get("VOL_TESELA", "4"), int(E("VOL_CAPAS", 160)), 32
+e.volumetric_tile_size, e.volumetric_samples, e.volumetric_shadow_samples = os.environ.get("VOL_TESELA", "2" if A.scale <= 40 else "4"), int(E("VOL_CAPAS", 256 if A.scale <= 40 else 160)), 32
 e.shadow_pool_size = "1024"
 scene.world.use_sun_shadow = False
 
