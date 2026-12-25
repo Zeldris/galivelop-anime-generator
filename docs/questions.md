@@ -167,21 +167,27 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-19
 - Refs: GVAG-36
-- Status: open
+- Status: answered
 - Asked: 2026-12-25
 - Question: ¿Las letras que el haz deja atrás se quedan a oscuras, como ahora, o con algo de luz?
 - Recommendation: Dejar una luz tenue en las letras que ya han salido, para que el nombre se lea mientras crece.
+- Answer: ok
+- Answered: 2026-12-26
 
 ## Q-20
 - Refs: GVAG-36
-- Status: open
+- Status: answered
 - Asked: 2026-12-26
 - Question: ¿Te vale el movimiento y el ritmo del Previo v2 (previo-v2.mp4)?
 - Recommendation: Verlo entero un par de veces; si convence, sí, y se pasa al acabado.
+- Answer: no del todo: destello y barrido de la luz sin corte; ola más lenta; gaviotas que huyen; el resto le parece genial (detalle en la ficha)
+- Answered: 2026-12-26
 
 ## Q-21
 - Refs: GVAG-36
-- Status: open
+- Status: answered
 - Asked: 2026-12-26
 - Question: ¿Vale el corte escondido en el destello, aunque la idea era un solo plano?
 - Recommendation: Sí: el salto queda tapado por el blanco y permite un faro enorme al principio y el nombre con el faro entero al final.
+- Answer: no: un solo plano; gira la cabeza y no la barca
+- Answered: 2026-12-26

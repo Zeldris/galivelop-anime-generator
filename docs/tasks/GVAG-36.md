@@ -126,7 +126,7 @@ su forma y su ritmo. Es un sí a la ola, no al movimiento entero, que se decide 
 ## Previo en movimiento, segunda versión (2026-12-26)
 
 En `spike/gvag-36-cine` (9f5ecb3), del faro a la espuma. En la carpeta de salidas, `gvag-36/previo-v2/`: `previo-v2.mp4` (194 fotogramas, 16,17 s, 640×360, 12 por segundo) y
-`hoja-v2.png`. **Por ver la persona** (preguntas 20 y 21); nosotros solo lo hemos revisado en hojas, no en reproducción.
+`hoja-v2.png`. **Vista por la persona** (2026-12-26): pide los cambios de abajo; nosotros solo lo hemos revisado en hojas, no en reproducción.
 
 - **Tiempos:** avance hasta 3,3 s; destello a 3,33; mar vacío de 4,1 a 5,7; letras de 5,3 a 11,7; todo iluminado a 12,1; ola desde 12,6; todo espuma desde 15,7.
 - **Vale:** el faro crece hasta salirse del cuadro; el blanco dura 4 fotogramas (0,33 s) y es uno solo; letras de 2,1 s con luz tenue detrás del haz; el nombre entero se ve unos
@@ -135,3 +135,19 @@ En `spike/gvag-36-cine` (9f5ecb3), del faro a la espuma. En la carpeta de salida
 - **Flojo:** el giro de la mirada queda casi dentro del blanco y se ve poco; al volver, el faro asoma más pequeño por la derecha 2 o 3 fotogramas; la costa se ve poco; franjas
   oscuras en algunas letras con luz tenue; la pared de la ola sigue pareciendo hielo de 14,3 a 15,4 s (se probó bruma por encima, borraba el relieve y quedó apagada).
 - **Medido:** 15,7 s por fotograma, 51 min en total; 2,6 GB de RAM y 4,8 GB de GPU.
+
+## Cambios de la persona para la v3 (2026-12-26)
+
+Mandan sobre todo lo anterior donde no coincidan. Lo que no se nombra aquí «lo ve genial» y se conserva.
+
+1. **Un solo plano, sin corte** ni salto de sitio en el destello.
+2. **La barca sigue apuntando al faro.** Lo que gira hacia el mar es la cabeza de quien mira, no la barca.
+3. **La luz hace el recorrido entero, a la vista:** el foco nos da y ciega, pasa de largo y sigue barriendo hasta el mar del fondo. No puede estar ya en las letras al volver.
+4. **Recuperar la vista:** deslumbrado, ve el faro borroso mientras la luz sigue avanzando; recupera el foco y ve que el haz se ha parado en un punto del mar.
+5. **De ese punto emerge la primera letra**, y así todas.
+6. **La ola, más lenta:** llega poco a poco. Cambia el ritmo aprobado en `ola-v1`; la forma y el tamaño se conservan.
+7. **Las gaviotas gustan mucho;** cuando la ola está llegando, escapan.
+8. Las letras que el haz deja atrás conservan la luz tenue (pregunta 19).
+
+**Cómo lo llevamos (propuesta nuestra):** la barca recorre una sola línea hacia el faro y acaba donde pide el encuadre final, así que empieza más lejos; la proa queda abajo a la
+derecha, bajo el faro, cuando la mirada va al mar. Si un faro enorme al principio y el plano continuo chocan, gana el plano continuo.

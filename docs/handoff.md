@@ -11,7 +11,7 @@
 | **Rama** | `gvag-5-faro` → PR → `v/0.1.0` |
 | **Fase / tarea** | **GVAG-36**, intro de estudio realista con cámara de cine (ficha `docs/tasks/GVAG-36.md`), pedida por la persona al ver el grabado. **GVAG-5, parada**: hechas las partes 1 y 2 de 4; el cierre no se empieza hasta que elija aspecto. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | Parte 2 de GVAG-5 en `gvag-5-faro`; GVAG-3 fusionada en `v/0.1.0` (PR 5) |
-| **Siguiente paso** | GVAG-36: el Previo v2 está hecho (9f5ecb3 en `spike/gvag-36-cine`; «Previo en movimiento, segunda versión» en la ficha) y espera a que la persona lo vea: preguntas 19, 20 y 21. Con su sí, el acabado; con cambios, un Previo v3. Sin Render entero hasta su sí al movimiento. Si vuelve el grabado: parte 3 de GVAG-5 (hallazgos F, G y H) y revisión de bloque desde `5b652ba` (la ola no está revisada) |
+| **Siguiente paso** | GVAG-36: recoger el Previo v3 (encargado en `spike/gvag-36-cine`, worktree `cine`, según «Cambios de la persona para la v3» en la ficha) y enseñárselo a la persona. Sin Render entero hasta su sí al movimiento. Si vuelve el grabado: parte 3 de GVAG-5 (hallazgos F, G y H) y revisión de bloque desde `5b652ba` (la ola no está revisada) |
 | **Check** | `bash .claude/gw/scripts/check.sh`: verde |
 
 ## Para la próxima publicación
