@@ -61,7 +61,7 @@ class Guardas(Arbol):
         tarjeta = self.tmp / "tarjeta"
         tarjeta.mkdir()
         self.config(montaje=str(tarjeta), salida=str(tarjeta / "gvag"))
-        for args in (("previo", "demo/uno"), ("fotograma", "demo/uno", "0"), ("estado",),
+        for args in (("previo", "demo/uno"), ("fotograma", "demo/uno", "0"), ("estado",), ("limpiar",),
                      ("aprobar", "demo/uno", "previo"), ("render", "demo/uno")):
             self.falla("no está montado", *args)
         self.assertEqual(list(tarjeta.iterdir()), [])

@@ -1,4 +1,4 @@
 {
-  "cubo": {"frames": 12, "fps": 12, "size": [640, 360], "background": "opaque", "semilla": 7, "tiempos": {"vuelta": 12}},
-  "cubo-transparente": {"frames": 12, "fps": 12, "size": [640, 360], "background": "transparent", "semilla": 7, "tiempos": {"vuelta": 12}}
+  "cubo": {"frames": 12, "fps": 12, "size": [640, 360], "background": "opaque", "semilla": 7, "tiempos": {"vuelta": 48}},
+  "cubo-transparente": {"frames": 12, "fps": 12, "size": [640, 360], "background": "transparent", "semilla": 7, "tiempos": {"vuelta": 48}}
 }

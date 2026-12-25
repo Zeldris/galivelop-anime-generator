@@ -38,6 +38,7 @@ bin/gvag aprobar prueba/cubo previo          # el sí de la persona
 bin/gvag aprobar prueba/cubo fotograma 6     # el sí de la persona a un fotograma (--nivel estable)
 bin/gvag render prueba/cubo                  # todos y un vídeo (--nivel estable); pide los dos síes
 bin/gvag estado                              # hechos, pendientes, tiempos y síes
+bin/gvag limpiar                             # lo que sobra; borra solo con el código que enseña
 ```
 
 Los Niveles están en [`gvag/niveles.json`](gvag/niveles.json); sin `--nivel` es `alto`. Si una orden se corta, repetirla saca

@@ -2,6 +2,7 @@
 import argparse
 import sys
 
+from . import limpieza
 from . import plano as p
 from . import tandas
 from .config import Fallo, cargar, comprobar_montaje
@@ -106,6 +107,31 @@ def o_estado(cfg, plano, a):
             print(linea)
 
 
+def _mb(peso):
+    return f"{peso / 1e6:.1f} MB"
+
+
+def o_limpiar(cfg, _plano, a):
+    sobran, quedan, ajenos = limpieza.mirar(cfg)
+    codigo = limpieza.codigo(sobran)
+    if a.borrar is not None:
+        if not sobran:
+            raise Fallo("no sobra nada: no hay qué borrar")
+        if a.borrar != codigo:
+            raise Fallo(f"el código {a.borrar} no es el de la lista de ahora: mírala con bin/gvag limpiar")
+        limpieza.borrar(cfg, sobran)
+        return
+    for titulo, lista in (("Sobra", sobran), ("Se queda", quedan), ("Ajeno, no se toca", ajenos)):
+        if lista:
+            print(f"{titulo} ({_mb(sum(uno[1] for uno in lista))}):")
+            for ruta, peso, cuantos, motivo in lista:
+                print(f"  {ruta}: {motivo + ', ' if motivo else ''}{cuantos} archivos, {_mb(peso)}")
+    if sobran:
+        print(f"Para borrar lo que sobra, y solo eso: bin/gvag limpiar --borrar {codigo}")
+    else:
+        print("No sobra nada.")
+
+
 def _segundos(texto):
     valor = float(texto)
     if not 0 <= valor <= 86400:
@@ -136,6 +162,9 @@ def argumentos(argv):
     s.add_argument("n", type=int, nargs="?")
     s.add_argument("--nivel", choices=list(p.niveles()))
     orden("estado", "hechos, pendientes, tiempos y síes", o_estado, plano="?")
+    s = sub.add_parser("limpiar", help="enseña las Series que sobran; las borra con su código")
+    s.add_argument("--borrar", metavar="código")
+    s.set_defaults(funcion=o_limpiar, plano=None)
     return ap.parse_args(argv)
 
 

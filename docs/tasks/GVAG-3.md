@@ -40,7 +40,8 @@
 7. **Configuración local** en `~/.config/galivelop-anime/config.json` (`GVAG_CONFIG` la cambia): `salida`, `montaje`, `blender`, `usuario_blender`. Con `montaje`
    que no está montado, ninguna orden escribe nada: si no, llenaría el disco interno.
 8. **Motor fijado** en `gvag/motor.json` (versión y controlador gráfico); si el instalado es otro, o la GPU real no es la que toca, falla.
-9. **Limpiar toca solo Series propias** (con su `serie.json`), viejas y sin sí de la persona, y nunca una en uso. Lo demás lo enseña como ajeno.
+9. **Limpiar toca solo Series propias** (con su `serie.json`), viejas y sin sí de la persona, y nunca una en uso. Tampoco
+   las de un Plano que no está en la rama: puede vivir en otra, con su sí. Lo demás lo enseña como ajeno.
 
 **Niveles** (`gvag/niveles.json`): `previo`, mitad de tamaño y 8 muestras; `estable`, tamaño entero y 16; `alto`, tamaño entero y 32.
 
