@@ -1,6 +1,6 @@
 # La intro desde una barca, «el nombre es la costa» (GVAG-36)
 
-Prueba para tirar: no se fusiona. Hace imágenes fijas de 1920×1080 con EEVEE. Nada de lo que genera o descarga va en git. La versión 1 (roca oscura, cámara de
+Prueba para tirar: no se fusiona. Hace imágenes fijas de 1920×1080 con EEVEE y un Previo en vídeo. Nada de lo que genera o descarga va en git. La versión 1 (roca oscura, cámara de
 frente) está en el commit 425f5ff.
 
 | Archivo | Qué hace |
@@ -9,6 +9,7 @@ frente) está en el commit 425f5ff.
 | `plano.py` | las medidas del plano: sitio y giro de cada letra, punto de la I, logotipo, barca y faro; sin argumentos, dice dónde cae cada cosa en pantalla |
 | `tallar.py` | talla en mármol las nueve letras, la piedra redonda con el GV grabado y cuatro bloques sueltos (`.npz`) |
 | `mar.py` | oleaje por FFT en tres tamaños, rompientes y espuma, sobre un abanico centrado en la barca: vale cualquier cámara |
+| `guion.py` | la línea de tiempo: de un segundo, todos los mandos; sin argumentos, comprueba saltos, choque con el islote y encuadre (con el Python de Blender) |
 | `nodos.py` | atajos para montar materiales |
 | `escena.py` | monta la Escena y la renderiza; los mandos para el vídeo, en su cabecera |
 | `calibra.py` | busca el color que hay que emitir para que AgX devuelva los colores exactos de la marca (versión 1) |
@@ -24,3 +25,7 @@ frente) está en el commit 425f5ff.
 4. `GVAG_OUT=… GVAG_DATOS=… GVAG_ROCAS=piedras.npz ./blender.sh fija 900 escena.py --scale 100 --samples 128`.
 5. Una letra a medio salir, con el agua cayendo: añade a lo anterior
    `--alturas 1,1,.55,0,0,0,0,0,0,0 --agua .5,.65,1,0,0,0,0,0,0,0 --mira 2 --todo 0.12 --dia 0.45 --abre 15`. El GV sin color: `--logo piedra`.
+6. El Previo, momentos 1 a 5, en un solo proceso (los fotogramas que ya estén no se repiten, así que tras un corte basta con lanzarlo otra vez):
+   `./blender.sh previo 5400 escena.py --serie 0,12.2,12 --scale 33.3334 --samples 12`. Un ensayo barato: `--serie 0,12.2,2 --scale 17 --samples 8 --sin volumen,trazado,brillo,foco`;
+   segundos sueltos: `--guion 1.6,7,12`.
+7. El vídeo: `ffmpeg -framerate 12 -i previo_%04d.png -c:v libx264 -crf 16 -pix_fmt yuv420p previo-v1.mp4`.
