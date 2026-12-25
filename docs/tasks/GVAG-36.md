@@ -74,3 +74,15 @@ el oleaje, y todo en un solo plano.
 
 La pantalla llena de espuma puede servir de paso al vídeo que venga detrás, como la ola de la entrada de P-m0jhh7. La duración (unos 12 a 15 s, sin decidir) sale
 de la prueba de movimiento. Lo más difícil: el agua que cae de cada letra y el choque de la ola.
+
+## Imagen final, segunda versión (2026-12-25)
+
+En `spike/gvag-36-cine` (a575f8e); en la carpeta de salidas, `gvag-36/`: `imagen-final-v2.png`, `prueba-emergiendo.png` (una letra a medio salir) y `piedras-v2.npz` (la
+talla, para no repetirla). La persona vio un borrador casi igual y dijo «me gusta lo que veo, sigue así»; la definitiva está por enseñar.
+
+- **Medido, con el equipo cargado:** 124 a 187 s a 1920×1080 con 128 muestras; 28 s a 960×540 con 48. 2,9 GB de RAM y 4,9 GB de GPU: un solo Blender a la vez.
+- **Estimado, sin medir:** 35 a 50 s por fotograma con 32 muestras; la ola, 50 a 80 s.
+- **Flojo:** el celeste del GV queda en `#5fa5c7` y no en `#1aa6df`; la piedra del punto casi toca la V; vetas oscuras en la segunda L y la O; las letras casi no se
+  reflejan; brillos con grano en el mar; el agua que cae se confunde con el mármol.
+- **Ya son parámetros:** altura y agua de cada letra, haz (también hacia la cámara), barca y tiempo. Sin construir: la ola final.
+- **Sigue:** Previo a baja calidad de los seis momentos, para juzgar ritmo y movimiento, con la ola probada aparte.
