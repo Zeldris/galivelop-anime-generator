@@ -59,3 +59,15 @@ labrada y limpia, cantos rotos en bruto, base mojada y más oscura. El faro, tam
 
 **El logotipo, idea de la persona (2026-12-25):** es el **punto de la I**: una roca redonda de mármol blanco con el GV grabado en la piedra. Sustituye al bloque
 celeste de la corrección 2. Se prueba el surco relleno de celeste y en piedra desnuda, y el haz del faro lo señala.
+
+## Historia, idea de la persona (2026-12-25)
+
+Sustituye a los cinco tiempos de «Dirección» y a las correcciones 1 y 3. **El faro busca y el nombre emerge:**
+
+1. Mar de noche. El faro, **en primer plano**, enciende y pasa la luz por el agua, buscando.
+2. La luz encuentra algo: la primera letra sale del mar, chorreando. Las demás suben **una a una** y el haz las va enfocando.
+3. Sube la última. La roca redonda con el GV queda como punto de la I y la luz llega a ella.
+4. El nombre completo, quieto para leerse, con la primera luz del día.
+
+La imagen final es el último fotograma. Son nueve letras: la duración (unos 10 a 12 s, sin decidir) sale de la prueba de movimiento. Lo más difícil: el agua que
+cae de cada letra y la espuma que deja al salir.
