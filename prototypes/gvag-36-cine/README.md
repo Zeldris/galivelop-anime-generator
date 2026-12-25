@@ -48,3 +48,7 @@ rodea las letras ni se conserva. Va a unos 150 m/s, mucho más que una ola de es
 
 Medido a 640×360 con 28 muestras: 11,9 s por fotograma, 10,5 min los 51; 2,6 GB de RAM y 4,2 GB de GPU. Flojo: de 14 a 15 s la pared rota parece hielo o nieve más que agua, con
 motas oscuras en los pliegues; de cerca no tiene detalle; el agua no se abre al chocar con las letras.
+
+## Medidas del Previo v2
+
+194 fotogramas, 16,17 s, a 640×360 con 28 muestras: 15,7 s por fotograma de media (23,1 el peor) y 51 min en total; 2,6 GB de RAM y 4,8 GB de GPU. Es más lento que el v1 (9,9 s) por la bruma fina.
