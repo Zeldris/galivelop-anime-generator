@@ -137,3 +137,31 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí, solo en vídeo y con reglas: tintas de la marca, línea grabada y sin brillos de plástico
 - Answer: ok
 - Answered: 2026-12-25
+
+## Q-16
+- Refs: GVAG-36
+- Status: open
+- Asked: 2026-12-25
+- Question: ¿Acercamos la barca al faro al principio, para que imponga más?
+- Recommendation: Sí: cámara más cerca y más baja, y que la linterna salga por arriba del cuadro antes del destello.
+
+## Q-17
+- Refs: GVAG-36
+- Status: open
+- Asked: 2026-12-25
+- Question: ¿El destello del haz debe cegar del todo a la cámara?
+- Recommendation: Sí: blanco casi total durante unos 0,25 s.
+
+## Q-18
+- Refs: GVAG-36
+- Status: open
+- Asked: 2026-12-25
+- Question: ¿Hacemos más lenta y pesada la salida de las letras?
+- Recommendation: Sí, unos 2 s por letra, aunque la intro crezca alrededor de 1 s.
+
+## Q-19
+- Refs: GVAG-36
+- Status: open
+- Asked: 2026-12-25
+- Question: ¿Las letras que el haz deja atrás se quedan a oscuras, como ahora, o con algo de luz?
+- Recommendation: Dejar una luz tenue en las letras que ya han salido, para que el nombre se lea mientras crece.

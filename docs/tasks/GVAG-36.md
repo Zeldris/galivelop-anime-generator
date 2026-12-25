@@ -86,3 +86,14 @@ talla, para no repetirla). La persona vio un borrador casi igual y dijo «me gus
   reflejan; brillos con grano en el mar; el agua que cae se confunde con el mármol.
 - **Ya son parámetros:** altura y agua de cada letra, haz (también hacia la cámara), barca y tiempo. Sin construir: la ola final.
 - **Sigue:** Previo a baja calidad de los seis momentos, para juzgar ritmo y movimiento, con la ola probada aparte.
+
+## Previo en movimiento, primera versión (2026-12-25)
+
+En `spike/gvag-36-cine` (7d34b08): `guion.py` lleva la línea de tiempo y `escena.py --serie` renderiza en un solo proceso y retoma si se corta. En la carpeta de
+salidas, `gvag-36/previo-v1/`: `previo-v1.mp4` (momentos 1 a 5, 12,25 s, 640×360, 12 fotogramas por segundo) y `hoja-v1.png`. **Por ver la persona.**
+
+- **Medido:** 9,9 s por fotograma con 28 muestras, 24,6 min en total; 2,6 GB de RAM y 3,8 GB de GPU, sin crecer. El brillo no parpadea.
+- **Tiempos:** destello a 1,6 s; letras de 4,6 a 9,4; la luz llega al GV a 10,15; todo iluminado desde 11,3. De 12,2 a 14,5, sitio para la ola.
+- **La piedra del GV sube encima de la I**, como un solo bloque, y su celeste se enciende cuando llega el haz.
+- **Flojo:** el faro no impone (cabe entero, a 45 m o más); el destello es un velo azul que no ciega; las letras suben demasiado rápido para su tamaño y el agua las
+  tapa cerca de 1 s; las que el haz deja atrás quedan apagadas; la barca vira deprisa; el haz sale de la lámpara en cuentas; brillos con grano en el mar.
