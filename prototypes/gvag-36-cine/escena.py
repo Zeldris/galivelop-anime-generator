@@ -471,6 +471,33 @@ for z, da in ((14, -.25), (20.5, .15), (27, -.25), (33, .15)):
 arch(5.2, 8.6, 0.95, 4.25, 0.16, hacia + .1, M["torre"])
 arch(5.2, 8.3, 0.66, 4.25, 0.20, hacia + .1, M["hierro"])
 
+
+
+# --- la costa: acantilados lejanos detrás del faro cuando la barca llega; desde el encuadre final quedan fuera, a la derecha
+def acantilados():
+    n, r = 520, ola.ruido
+    u = np.linspace(0, 1, n)
+    k = [(0, .12, .3, .55, .8, 1), (760, 560, 400, 330, 270, 190), (6, -100, -190, -290, -420, -640), (8, 46, 72, 96, 112, 90)]        # de la punta que se pierde a la izquierda al macizo de la derecha
+    x, y, h = (np.interp(u, k[0], v) for v in k[1:])
+    s = np.cumsum(np.hypot(np.gradient(x), np.gradient(y)))
+    h = h * (0.62 + 0.55 * r(s / 90, 0 * s + 2.2) + 0.28 * r(s / 27, 0 * s + 6.1, 1) + 0.10 * r(s / 8, 0 * s + 1.7, 2))
+    fx, fy = -np.gradient(y), np.gradient(x)
+    l = np.hypot(fx, fy)
+    fx, fy = -np.abs(fx / l), np.where(fx > 0, -1, 1) * fy / l                       # hacia el mar
+    P = np.array([(-6, -.08), (0, .02), (5, .20), (9, .40), (13, .58), (19, .74), (30, .88), (48, .97), (80, 1.02), (130, .9), (200, .5)])
+    j = np.linspace(0, 10, 44)
+    at, al = np.interp(j, range(11), P[:, 0]), np.interp(j, range(11), P[:, 1])
+    S, J = np.meshgrid(s, j)
+    at = at[:, None] + 26 * (r(S / 60, J / 9, 3) - .5) + 13 * (r(S / 17, J / 2.5, 1) - .5) + 5 * (r(S / 6, J / 1.1, 2) - .5)
+    zz = al[:, None] * h + 5 * (r(S / 11, J / 1.4, 0) - .5) * (al[:, None] > 0.1)
+    V = np.stack([x - fx * at, y - fy * at, zz], -1).reshape(-1, 3)
+    i = np.arange(44 * n).reshape(44, n)
+    o = mesh("costa", V, np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4), M["roca"], 40)
+    o.visible_shadow = False
+
+
+acantilados()
+
 # --- mar
 gx, gy = np.arange(-260, 262, 2.0), np.arange(-330, 122, 2.0)
 LEJOS = 60.0                                      # más allá, la orilla ya no cuenta
@@ -843,6 +870,7 @@ lamp("SPOT", "haz", E("HAZ", 2.4e6), (0.78, 0.92, 1.0), LAMP, (0, 0, -1), spot_s
 centro = Vector((-18, -30, 38)) - LAMP
 lamp("SPOT", "falda", E("FALDA", 3.2e6), (0.72, 0.89, 1.0), LAMP + centro.normalized() * 2.6, centro, spot_size=math.radians(94), spot_blend=1.0, shadow_soft_size=0.6,
      volume_factor=0.12, specular_factor=0.15)
+lamp("SPOT", "rastro", 0.0, (0.72, 0.89, 1.0), LAMP, (0, 1, 0), spot_size=0.5, spot_blend=0.35, shadow_soft_size=0.6, volume_factor=0.0, specular_factor=0.1)
 lamp("POINT", "linterna", E("LINTERNA", 9e3), (0.70, 0.90, 1.0), LAMP, shadow_soft_size=0.9, volume_factor=1.0, specular_factor=0.3)
 # la luz que se derrama de la linterna sobre su propia torre y las rocas
 lamp("POINT", "derrame", E("DERRAME", 9e4), (0.60, 0.82, 1.0), LAMP + Vector((-9, -9, 3)), shadow_soft_size=3.0, volume_factor=0.0, specular_factor=0.2)
@@ -935,21 +963,30 @@ e.clamp_surface_direct, e.clamp_surface_indirect = 3.0, 3.0
 e.ray_tracing_options.resolution_scale = "2"
 e.use_volumetric_shadows = True
 e.volumetric_start, e.volumetric_end = 4, 900
-e.volumetric_tile_size, e.volumetric_samples, e.volumetric_shadow_samples = "4", 160, 32
+e.volumetric_tile_size, e.volumetric_samples, e.volumetric_shadow_samples = os.environ.get("VOL_TESELA", "4"), int(E("VOL_CAPAS", 160)), 32
 e.shadow_pool_size = "1024"
 scene.world.use_sun_shadow = False
 
 BRILLO = None
-if "brillo" not in SIN:
+if True:
     t = bpy.data.node_groups.new("comp", "CompositorNodeTree")
     t.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
     scene.compositing_node_group = t
-    rl, gl, out = t.nodes.new("CompositorNodeRLayers"), t.nodes.new("CompositorNodeGlare"), t.nodes.new("NodeGroupOutput")
+    rl, gl, out, su = t.nodes.new("CompositorNodeRLayers"), t.nodes.new("CompositorNodeGlare"), t.nodes.new("NodeGroupOutput"), t.nodes.new("ShaderNodeMix")
+    su.data_type, su.blend_type = "RGBA", "ADD"            # el velo del destello: luz blanca sumada a todo el cuadro
+    su.inputs[0].default_value = 1.0
+    VELA = su.inputs[7]
     for k, v in (("Type", "Bloom"), ("Threshold", 1.3), ("Strength", 0.22), ("Size", 0.42), ("Quality", "High")):
         gl.inputs[k].default_value = v
     BRILLO = gl.inputs["Strength"]
-    t.links.new(rl.outputs[0], gl.inputs[0])
-    t.links.new(gl.outputs[0], out.inputs[0])
+    if "brillo" in SIN:
+        BRILLO = None
+        t.nodes.remove(gl)
+        t.links.new(rl.outputs[0], su.inputs[6])
+    else:
+        t.links.new(rl.outputs[0], gl.inputs[0])
+        t.links.new(gl.outputs[0], su.inputs[6])
+    t.links.new(su.outputs[2], out.inputs[0])
 
 
 def pon(m):
@@ -963,8 +1000,8 @@ def pon(m):
         rociones(t, alt, m["empuje"])
     cortinas(alt, m["agua"])
     gaviotas(t)
-    if t > ola.EMPIEZA:
-        pon_ola(t)
+    if t > ola.INICIO:
+        pon_ola(ola.reloj(t))
     for k, v in (("t", t), ("dia", m["dia"]), ("cielo", 0.4 + 0.6 * m["dia"]), ("tinte", 0.2 + 0.8 * m["dia"]), ("logo", m["logo"]), ("camx", CAM.x), ("camy", CAM.y), ("camz", CAM.z)):
         pon_vivo(k, v)
     if "orilla" in OBJ:
@@ -988,9 +1025,14 @@ def pon(m):
     # de cerca el haz quema: se templa según lo lejos que cae. Y al que le da de lleno en los ojos, lo deslumbra
     cae = min(LAMP.z / max(-ax.z, 1e-3), 230) / 230
     o.data.energy = E("HAZ", 2.4e6) * max(cae ** 1.3, 0.12)
-    ciega = math.exp(-(math.degrees(ax.angle(CAM - LAMP)) / 6.5) ** 2)
+    ciega = m["ciega"] if "ciega" in m else math.exp(-(math.degrees(ax.angle(CAM - LAMP)) / 6.5) ** 2)
+    VELA.default_value = (m.get("vela", 0.0),) * 3 + (1,)
     LENTE.default_value = 90.0 * (1 + 60 * ciega)
-    scene.view_settings.exposure = E("EXPO", 0.0) + 2.8 * ciega
+    scene.view_settings.exposure = E("EXPO", 0.0) + (3.2 if "ciega" in m else 2.8) * ciega - 0.8 * m.get("pupila", 0.0)
+    izq, der, k = m.get("rastro", (0, 1, 0))
+    o, q = LUZ["rastro"], math.radians((izq + der) / 2)
+    o.rotation_euler = Vector((math.sin(q), math.cos(q), -0.02)).to_track_quat("-Z", "Y").to_euler()
+    o.data.spot_size, o.data.energy = math.radians(max(der - izq, 2.0)), E("RASTRO", 1.1e6) * k
     if BRILLO:
         BRILLO.default_value = 0.22 + 1.2 * ciega
     LUZ["alba"].data.energy, LUZ["falda"].data.energy = E("ALBA", 4.0) * m["dia"], E("FALDA", 3.2e6) * m["todo"]
@@ -999,7 +1041,7 @@ def pon(m):
         pon_vivo("dia", m["dia"] * m["alba"])
         pon_vivo("tinte", m["alba"])
     if "templa" in m:                                      # la ola se echa encima de la linterna: de cerca quemaría
-        for k, w in (("haz", None), ("falda", None), ("linterna", E("LINTERNA", 9e3)), ("derrame", E("DERRAME", 9e4))):
+        for k, w in (("haz", None), ("falda", None), ("rastro", None), ("linterna", E("LINTERNA", 9e3)), ("derrame", E("DERRAME", 9e4))):
             LUZ[k].data.energy = (LUZ[k].data.energy if w is None else w) * m["templa"]
     r, u, f = (Vector(v) for v in P0.ejes())
     co.matrix_world = Matrix.Translation(CAM) @ Matrix((r, u, -f)).transposed().to_4x4()

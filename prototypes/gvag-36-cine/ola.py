@@ -1,6 +1,6 @@
 """La ola del final: una cinta con el perfil de la ola (crece, vuelca y se deshace en espuma) que cruza el nombre y llega a la barca. Sin Blender ni simulación.
 
-Todo sale del segundo t: nada existe hasta EMPIEZA. Avanza hacia -y; q = metros por delante de la cresta, en alturas de ola. Sin argumentos, comprueba los números."""
+Todo sale de un reloj propio, de EMPIEZA a ACABA, que reloj(t) saca del segundo t del vídeo: así se mueve o se aprieta sin tocar la forma. Avanza hacia -y; q = metros por delante de la cresta, en alturas de ola. Sin argumentos, comprueba los números."""
 import math
 
 import numpy as np
@@ -8,6 +8,7 @@ import numpy as np
 import plano as P0
 
 EMPIEZA, ACABA = 12.2, 15.7
+INICIO, FINAL = 12.6, 15.75                       # los mismos, en segundos del vídeo; de 14,1 a 14,7 el reloj corre más: es la pared rota
 BARCA = P0.CAM.copy()
 T = np.arange(11.0, 17.0, 1 / 96)
 X_I = P0.sitio(P0.LETRAS[3]["x"])[0]
@@ -22,6 +23,15 @@ def _curva(s, *kv):
 esc = lambda t, a, b: np.clip((t - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((t - a) / (b - a), 0, 1))
 _Y = _curva(0.14, (12.2, 330), (13.1, 165), (13.7, 88), (14.2, 28), (14.6, -34), (15.0, -96), (15.35, -140), (15.7, -170), (16.5, -200))
 _H = _curva(0.12, (12.38, 0), (12.8, 66), (13.3, 116), (13.8, 134), (14.4, 138), (15.1, 158), (15.7, 158))
+
+
+_TV = np.arange(11.0, 18.0, 1 / 96)
+_RELOJ = np.interp(_TV, [11.0, INICIO, 14.1, 14.7, 18.0], [10.6, EMPIEZA, 13.7, 14.75, 18.05])
+_RELOJ = np.convolve(np.pad(_RELOJ, 12, mode="reflect", reflect_type="odd"), np.hanning(27)[1:-1] / np.hanning(27).sum(), "valid")
+
+
+def reloj(t):
+    return float(np.interp(t, _TV, _RELOJ))
 
 
 # --- ruido liso y fijo, en una rejilla que se repite
@@ -125,6 +135,12 @@ def _nacen():
     dist = np.maximum(np.interp(tb, T, _Y) - 0.7 * np.interp(tb, T, _H) - BARCA[1], 25)
     cara = dict(tb=tb, x=BARCA[0] + dist * np.tan(r.uniform(-0.45, 1.25, n)), s=r.uniform(1.0, 8.8, n), vida=r.uniform(0.5, 1.0, n), v=np.stack([r.normal(size=n) * 7, r.uniform(-28, -6, n), r.uniform(-4, 22, n)], 1),
                 lado=r.uniform(0.05, 0.12, n) * dist, f=r.uniform(0.35, 0.85, n))
+    # bruma que la pared lleva por delante: tapa lo que parecía hielo
+    q, n = np.random.default_rng(364), 820
+    tb = q.uniform(13.15, 15.2, n)
+    dist = np.maximum(np.interp(tb, T, _Y) - 0.9 * np.interp(tb, T, _H) - BARCA[1], 25)
+    niebla = dict(tb=tb, x=BARCA[0] + dist * np.tan(q.uniform(-0.45, 1.25, n)), s=q.uniform(1.0, 9.2, n), vida=q.uniform(0.6, 1.1, n), v=np.stack([q.normal(size=n) * 8, q.uniform(-42, -14, n), q.uniform(2, 26, n)], 1),
+                  lado=q.uniform(0.15, 0.32, n) * dist, f=q.uniform(0.55, 1.0, n))
     # lo que salta por delante y cae sobre la barca
     n = 420
     tb = r.uniform(14.45, 15.6, n)
@@ -140,7 +156,7 @@ def _nacen():
         xx = P0.sitio(l["x"])[0] + np.where(r.random(m) < 0.55, r.choice([-1, 1], m) * w, r.uniform(-w, w, m))
         C.append(dict(tb=(13.45 if i != 3 else 13.62) + r.uniform(0, 0.75, m), x=xx, s=r.uniform(3, 10, m), vida=r.uniform(0.7, 1.3, m), v=np.stack([r.normal(size=m) * 14, r.uniform(-45, -5, m), r.uniform(15, 62, m)], 1),
                       lado=r.uniform(12, 36, m), f=r.uniform(0.5, 1.0, m)))
-    todo = {k: np.concatenate([c[k] for c in [cres, cara, *C, BARRE]]) for k in cres}
+    todo = {k: np.concatenate([c[k] for c in [cres, cara, niebla, *C, BARRE]]) for k in cres}
     todo["semilla"], todo["giro"] = r.random(len(todo["tb"])), r.uniform(0, 6.28, len(todo["tb"]))
     y, h, _, _ = cresta(todo["x"], todo["tb"])
     p = np.einsum("nk,knj->nj", _base(todo["s"]), puntos(todo["x"], todo["tb"]))
@@ -187,7 +203,7 @@ def gotas(cam, t):
 
 def pantalla(t):
     """Espuma sobre la cámara: 0 nada, 1 blanco sin huecos."""
-    return float(np.clip((t - 14.95) / 0.62, 0, 1))
+    return float(np.clip((t - 14.80) / 0.70, 0, 1))
 
 
 # --- mandos: las letras se hunden de fuera adentro y la barca se levanta
@@ -196,7 +212,7 @@ HUNDE = np.array([13.22, 13.28, 13.36, 13.50, 13.40, 13.34, 13.28, 13.22, 13.16]
 
 def mandos(m):
     """Lleva los mandos quietos del final a la ola."""
-    t = m["t"]
+    t = reloj(m["t"])
     baja = np.clip(t - HUNDE, 0, None) ** 1.6 * 0.72
     alt = np.maximum(np.array(m["alturas"][:9]) - baja, -0.12)
     x, y, giro, alza, bal, z, rumbo = m["barca"]
@@ -211,11 +227,11 @@ def mandos(m):
 
 if __name__ == "__main__":
     import guion
-    print("t     cresta y  alto  m/s | pared a la barca | ojos sobre el mar | letras")
-    for t in np.arange(EMPIEZA, ACABA + 1e-6, 0.25):
-        m = guion.mandos(t)
+    print("t     reloj cresta y  alto  m/s | pared a la barca | ojos sobre el mar | letras")
+    for tv in np.arange(INICIO, FINAL + 1e-6, 0.25):
+        m, t = guion.mandos(tv), reloj(tv)
         guion.pon(m)
         V = malla(P0.CAM, P0.GIRO, t)[0]
         d = np.linalg.norm(V - P0.CAM, axis=1).min()
         v = (np.interp(t + .02, T, _Y) - np.interp(t - .02, T, _Y)) / .04
-        print(f"{t:5.2f} {np.interp(t, T, _Y):7.0f} {np.interp(t, T, _H):6.0f} {v:5.0f} | {d:6.0f} | {P0.CAM[2] - delante(P0.CAM[0], P0.CAM[1], t)[0]:5.1f} | {np.round(m['alturas'], 2)} fichas {len(fichas(P0.CAM, t))} gotas {len(gotas(P0.CAM, t))} pantalla {pantalla(t):.2f}")
+        print(f"{tv:5.2f} {t:5.2f} {np.interp(t, T, _Y):7.0f} {np.interp(t, T, _H):6.0f} {v:5.0f} | {d:6.0f} | {P0.CAM[2] - delante(P0.CAM[0], P0.CAM[1], t)[0]:5.1f} | {np.round(m['alturas'], 2)} fichas {len(fichas(P0.CAM, t))} gotas {len(gotas(P0.CAM, t))} pantalla {pantalla(t):.2f}")
