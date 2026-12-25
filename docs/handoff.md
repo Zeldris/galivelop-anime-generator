@@ -11,7 +11,7 @@
 | **Rama** | `gvag-3-ordenes` → PR → `v/0.1.0` |
 | **Fase / tarea** | **GVAG-3**, órdenes propias: contrato en `docs/tasks/GVAG-3.md`, código en marcha. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | GVAG-4 fusionada en `v/0.1.0` (PR 4) |
-| **Siguiente paso** | 1) `gvag/` con `fotograma`, `previo`, `render`, `aprobar` y `estado`. 2) `limpiar`. 3) Prueba con Blender de verdad y cifras por Nivel. 4) Revisión y PR a `v/0.1.0` |
+| **Siguiente paso** | Hechas `fotograma`, `previo`, `render`, `aprobar` y `estado`, con tests. Falta: 1) prueba con Blender de verdad y cifras por Nivel. 2) `limpiar`. 3) Revisión y PR a `v/0.1.0` |
 | **Check** | `bash .claude/gw/scripts/check.sh`: verde |
 
 ## Para la próxima publicación

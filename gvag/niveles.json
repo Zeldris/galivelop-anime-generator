@@ -1,0 +1,5 @@
+{
+  "previo": {"porcentaje": 50, "muestras": 8},
+  "estable": {"porcentaje": 100, "muestras": 16},
+  "alto": {"porcentaje": 100, "muestras": 32}
+}

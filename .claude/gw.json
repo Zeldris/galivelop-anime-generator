@@ -67,7 +67,8 @@
   "setup": [],
   "check": [
     "python3 .claude/gw/scripts/config.py validate",
-    "python3 .claude/gw/scripts/ci-local.py --validate"
+    "python3 .claude/gw/scripts/ci-local.py --validate",
+    "python3 -m unittest discover -s tests"
   ],
   "checkWrapper": "",
   "checkLockWait": 0,

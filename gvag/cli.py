@@ -1,0 +1,158 @@
+"""Las órdenes."""
+import argparse
+import sys
+
+from . import plano as p
+from . import tandas
+from .config import Fallo, cargar, comprobar_montaje
+from .serie import Serie
+
+SEGUNDOS_POR_TANDA = 300
+NIVEL = "alto"  # sin --nivel
+
+
+def _pedir(serie, numeros, tanda, video=False):
+    """Saca los fotogramas que falten (y el vídeo) con la Serie en exclusiva."""
+    pendientes = len(set(numeros) - serie.hechos())
+    comprobar_montaje(serie.cfg)
+    serie.comprobar_sitio(pendientes)
+    with serie.en_uso() as cerrojo:
+        serie.preparar()
+        tandas.renderizar(serie, numeros, tanda, cerrojo)
+        if video:
+            tandas.hacer_video(serie, cerrojo)
+
+
+def _en_rango(plano, numeros):
+    for n in numeros:
+        if not 0 <= n < plano.frames:
+            raise Fallo(f"fotograma {n} fuera de rango: {plano.id} va de 0 a {plano.frames - 1}")
+
+
+def o_fotograma(cfg, plano, a):
+    _en_rango(plano, a.n)
+    serie = Serie(cfg, plano, a.nivel)
+    _pedir(serie, a.n, a.tanda)
+    for n in sorted(set(a.n)):
+        print(serie.fotograma(n))
+
+
+def o_previo(cfg, plano, a):
+    serie = Serie(cfg, plano, "previo")
+    _pedir(serie, range(plano.frames), a.tanda, video=True)
+    print(f"Previo de {plano.id}: {serie.video}")
+
+
+def o_render(cfg, plano, a):
+    if a.nivel == "previo":
+        raise Fallo(f"`render` no hace el Nivel previo: usa bin/gvag previo {plano.id}")
+    opcion = "" if a.nivel == NIVEL else f" --nivel {a.nivel}"
+    faltan = []
+    estado = p.si_previo(plano)
+    if estado != "válido":
+        faltan.append(f"el sí del Previo ({estado}): bin/gvag previo {plano.id} y, con el sí de la persona, "
+                      f"bin/gvag aprobar {plano.id} previo")
+    estado = p.si_fotograma(plano, a.nivel)
+    if estado != "válido":
+        faltan.append(f"el sí del fotograma en {a.nivel} ({estado}): bin/gvag fotograma {plano.id} <n>{opcion} y, con "
+                      f"el sí de la persona, bin/gvag aprobar {plano.id} fotograma <n>{opcion}")
+    if faltan:
+        raise Fallo("no se hace el Render; falta:\n" + "\n".join("- " + f for f in faltan))
+    serie = Serie(cfg, plano, a.nivel)
+    _pedir(serie, range(plano.frames), a.tanda, video=True)
+    print(f"Render de {plano.id} en {a.nivel}: {serie.ruta}\nVídeo: {serie.video}")
+
+
+def o_aprobar(cfg, plano, a):
+    if a.que == "previo":
+        if a.n is not None or a.nivel is not None:
+            raise Fallo("`aprobar <plano> previo` no lleva número ni --nivel")
+        serie = Serie(cfg, plano, "previo")
+        faltan = plano.frames - len(serie.hechos())
+        if faltan:
+            raise Fallo(f"el Previo de esta versión no está entero (faltan {faltan} en {serie.ruta}): "
+                        f"bin/gvag previo {plano.id}")
+        ruta = p.apuntar_si(plano, "previo", serie.huella)
+    else:
+        if a.n is None:
+            raise Fallo("falta el número: aprobar <plano> fotograma <n>")
+        _en_rango(plano, [a.n])
+        nivel = a.nivel or NIVEL
+        if nivel == "previo":
+            raise Fallo("el sí del fotograma es de `estable` o `alto`")
+        serie = Serie(cfg, plano, nivel)
+        if a.n not in serie.hechos():
+            raise Fallo(f"no existe {serie.fotograma(a.n)}: bin/gvag fotograma {plano.id} {a.n} --nivel {nivel}")
+        ruta = p.apuntar_si(plano, "fotograma", serie.huella, n=a.n, nivel=nivel)
+    print(f"apuntado el sí en {ruta}")
+
+
+def o_estado(cfg, plano, a):
+    for nombre in [plano.id] if plano else p.todos():
+        uno = plano or p.cargar(nombre)
+        print(f"{uno.id}: {uno.frames} fotogramas; sí del Previo: {p.si_previo(uno)}")
+        for nivel in p.niveles():
+            serie = Serie(cfg, uno, nivel)
+            hechos = len(serie.hechos())
+            quedan = uno.frames - hechos
+            s = serie.segundos()
+            linea = f"  {nivel}: {hechos} hechos, {quedan} pendientes"
+            if s is not None:
+                linea += f"; {s:.2f} s por fotograma, faltan {s * quedan:.0f} s"
+            if nivel != "previo":
+                linea += f"; sí del fotograma: {p.si_fotograma(uno, nivel)}"
+            if hechos:
+                linea += f"; {serie.ruta}"
+            print(linea)
+
+
+def _segundos(texto):
+    valor = float(texto)
+    if not 0 <= valor <= 86400:
+        raise argparse.ArgumentTypeError("entre 0 y 86400")
+    return valor
+
+
+def argumentos(argv):
+    ap = argparse.ArgumentParser(prog="gvag", description="Planos de galivelop-anime-generator.")
+    sub = ap.add_subparsers(dest="orden", required=True, metavar="orden")
+
+    def orden(nombre, ayuda, funcion, tanda=False, plano=None):
+        s = sub.add_parser(nombre, help=ayuda)
+        s.add_argument("plano", help="<escena>/<plano>", nargs=plano)
+        if tanda:
+            s.add_argument("--tanda", type=_segundos, default=SEGUNDOS_POR_TANDA, help="segundos por tanda")
+        s.set_defaults(funcion=funcion)
+        return s
+
+    s = orden("fotograma", "saca fotogramas sueltos", o_fotograma, tanda=True)
+    s.add_argument("n", type=int, nargs="+")
+    s.add_argument("--nivel", choices=list(p.niveles()), default=NIVEL)
+    orden("previo", "todos los fotogramas en previo y un vídeo", o_previo, tanda=True)
+    s = orden("render", "todos los fotogramas y un vídeo", o_render, tanda=True)
+    s.add_argument("--nivel", choices=list(p.niveles()), default=NIVEL)
+    s = orden("aprobar", "apunta el sí de la persona", o_aprobar)
+    s.add_argument("que", choices=["previo", "fotograma"])
+    s.add_argument("n", type=int, nargs="?")
+    s.add_argument("--nivel", choices=list(p.niveles()))
+    orden("estado", "hechos, pendientes, tiempos y síes", o_estado, plano="?")
+    return ap.parse_args(argv)
+
+
+def main(argv=None):
+    a = argumentos(argv)
+    tandas.atender_senales()
+    try:
+        cfg = cargar()
+        comprobar_montaje(cfg)
+        a.funcion(cfg, p.cargar(a.plano) if a.plano else None, a)
+    except Fallo as e:
+        print(f"gvag: {e}", file=sys.stderr)
+        return e.codigo
+    except OSError as e:
+        print(f"gvag: {e}", file=sys.stderr)
+        return 1
+    except tandas.Cortado as e:
+        print("gvag: cortado; los fotogramas acabados se quedan", file=sys.stderr)
+        return 128 + e.sig
+    return 0

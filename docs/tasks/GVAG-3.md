@@ -6,14 +6,14 @@
 
 ## Órdenes
 
-`bin/gvag <orden>`; el Plano se nombra `<escena>/<plano>`, por ejemplo `faro/entrada`. Python 3 sin dependencias.
+`bin/gvag <orden>`; el Plano se nombra `<escena>/<plano>`, por ejemplo `faro/entrada`. Python 3 sin dependencias. Sin `--nivel`, es `alto`.
 
 | Orden | Qué hace |
 |---|---|
-| `fotograma <plano> <n>... [--nivel alto]` | Saca los fotogramas `n` en ese Nivel |
+| `fotograma <plano> <n>... [--nivel estable]` | Saca los fotogramas `n` en ese Nivel |
 | `previo <plano>` | Todos los fotogramas en Nivel `previo` y un vídeo ligero |
-| `render <plano> [--nivel alto]` | Todos los fotogramas en `estable` o `alto`, y un vídeo ligero. Se niega sin los dos síes |
-| `aprobar <plano> previo` · `aprobar <plano> fotograma <n> [--nivel alto]` | Apunta el sí **de la persona**; el agente no lo escribe por ella |
+| `render <plano> [--nivel estable]` | Todos los fotogramas y un vídeo ligero. Se niega sin los dos síes |
+| `aprobar <plano> previo` · `aprobar <plano> fotograma <n> [--nivel estable]` | Apunta el sí **de la persona**; el agente no lo escribe por ella |
 | `estado [<plano>]` | Hechos y pendientes, segundos por fotograma, tiempo que falta y síes |
 | `limpiar [--borrar <código>]` | Enseña lo que sobra y cuánto ocupa; solo borra con el código de esa misma lista |
 
