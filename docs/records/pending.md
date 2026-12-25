@@ -11,3 +11,4 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - Aviso A-7s1jej (`galivelop-social-manage`): su primer uso sería un bucle de 4 a 6 s a 1920×1080, sin personajes (farol o fragua de noche, viento y ascuas); después, un gesto corto de un personaje. Al cerrar la 0.1.0, contestar en el hilo con tiempos y licencia para que manden la Petición.
 - Dos `aprobar` a la vez en la misma Escena pueden perder un sí: `aprobado.json` se lee y se reescribe sin cerrojo.
 - El tiempo que falta en `estado` se queda corto: no cuenta el arranque de Blender ni la cola de `gvrun`.
+- GVAG-25: los tiempos de cada sonido ya existen (P-59774g, comprobada y cerrada el 2026-12-25). Los da `gvoice timings` de `galivelop-voice-generator`, formato `gvoice.timings/1` (su `docs/api.md`), commit 0680ed0 en `v/marketplace-product`, aún sin llegar a su `main`. El texto tiene que ser justo el que se dice, y los tiempos solo valen para el audio de su huella.
