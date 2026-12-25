@@ -83,3 +83,7 @@
 {"agent":"gw-reviewer","branch":"gvag-3-ordenes","cacheRead":174722,"cacheWrite":7061,"date":"2026-12-25","input":4,"model":"claude-opus-5-6","output":6775,"recorded":"2026-12-25T02:14:37Z","refs":[],"session":"4d11dd0b"}
 {"agent":"gw-worker","branch":"gvag-3-ordenes","cacheRead":0,"cacheWrite":14261,"date":"2026-12-25","input":2,"model":"claude-opus-5-6","output":573,"recorded":"2026-12-25T02:14:37Z","refs":[],"session":"4d11dd0b"}
 {"agent":"main","branch":"gvag-3-ordenes","cacheRead":335109,"cacheWrite":54503,"date":"2026-12-25","input":8,"model":"claude-opus-5-6","output":2709,"recorded":"2026-12-25T02:14:37Z","refs":[],"session":"4d11dd0b"}
+{"agent":"gw-reviewer","branch":"gvag-3-ordenes","cacheRead":116712,"cacheWrite":46103,"date":"2026-12-25","input":6,"model":"claude-opus-5-6","output":12938,"recorded":"2026-12-25T02:22:34Z","refs":[],"session":"4d11dd0b"}
+{"agent":"gw-worker","branch":"gvag-3-ordenes","cacheRead":455674,"cacheWrite":71567,"date":"2026-12-25","input":16,"model":"claude-opus-5-6","output":25451,"recorded":"2026-12-25T02:22:34Z","refs":[],"session":"4d11dd0b"}
+{"agent":"main","branch":"gvag-3-ordenes","cacheRead":481786,"cacheWrite":24659,"date":"2026-12-25","input":12,"model":"claude-opus-5-6","output":3295,"recorded":"2026-12-25T02:22:34Z","refs":[],"session":"4d11dd0b"}
+{"agent":"main","branch":"gvag-3-ordenes","cacheRead":181134,"cacheWrite":1748,"date":"2026-12-25","input":6,"model":"claude-opus-5-6","output":310,"recorded":"2026-12-25T02:23:41Z","refs":[],"session":"4d11dd0b"}

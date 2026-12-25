@@ -84,20 +84,31 @@ def o_render(cfg, plano, a):
     print(f"Render de {plano.id} en {a.nivel}: {serie.ruta}\nVídeo: {serie.video}")
 
 
+def _apuntar(serie, comprobar, que, **si):
+    comprobar()  # antes del cerrojo, que crearía la carpeta
+    with serie.en_uso():
+        comprobar()
+        serie.marcar_si(que)
+        return p.apuntar_si(serie.plano, que, serie.huella, **si)
+
+
 def o_aprobar(cfg, plano, a):
     if a.que == "previo":
         if a.n is not None or a.nivel is not None:
             raise Fallo("`aprobar <plano> previo` no lleva número ni --nivel")
         serie = Serie(cfg, plano, "previo")
-        faltan = plano.frames - len(serie.hechos())
-        if faltan:
-            raise Fallo(f"el Previo de esta versión no está entero (faltan {faltan} en {serie.ruta}): "
-                        f"bin/gvag previo {plano.id}")
-        if not serie.video.is_file():
-            raise Fallo(f"falta el vídeo del Previo, que es donde se juzga el movimiento ({serie.video}): "
-                        f"bin/gvag previo {plano.id}")
+
+        def comprobar():
+            faltan = plano.frames - len(serie.hechos())
+            if faltan:
+                raise Fallo(f"el Previo de esta versión no está entero (faltan {faltan} en {serie.ruta}): "
+                            f"bin/gvag previo {plano.id}")
+            if not serie.video.is_file():
+                raise Fallo(f"falta el vídeo del Previo, que es donde se juzga el movimiento ({serie.video}): "
+                            f"bin/gvag previo {plano.id}")
+
         aprobado = serie.video
-        ruta = p.apuntar_si(plano, "previo", serie.huella)
+        ruta = _apuntar(serie, comprobar, "previo")
     else:
         if a.n is None:
             raise Fallo("falta el número: aprobar <plano> fotograma <n>")
@@ -106,10 +117,13 @@ def o_aprobar(cfg, plano, a):
         if nivel == "previo":
             raise Fallo("el sí del fotograma es de `estable` o `alto`")
         serie = Serie(cfg, plano, nivel)
-        if a.n not in serie.hechos():
-            raise Fallo(f"no existe {serie.fotograma(a.n)}: bin/gvag fotograma {plano.id} {a.n} --nivel {nivel}")
         aprobado = serie.fotograma(a.n)
-        ruta = p.apuntar_si(plano, "fotograma", serie.huella, n=a.n, nivel=nivel)
+
+        def comprobar():
+            if a.n not in serie.hechos():
+                raise Fallo(f"no existe {aprobado}: bin/gvag fotograma {plano.id} {a.n} --nivel {nivel}")
+
+        ruta = _apuntar(serie, comprobar, "fotograma", n=a.n, nivel=nivel)
     print(f"apuntado en {ruta} el sí a {aprobado}")
 
 
@@ -207,6 +221,7 @@ def main(argv=None):
         print(f"gvag: {e}", file=sys.stderr)
         return 1
     except tandas.Cortado as e:
-        print("gvag: cortado; los fotogramas acabados se quedan", file=sys.stderr)
+        print("gvag: cortado; " + ("si una Serie quedó a medio borrar, se termina repitiendo bin/gvag limpiar"
+                                   if a.orden == "limpiar" else "los fotogramas acabados se quedan"), file=sys.stderr)
         return 128 + e.sig
     return 0

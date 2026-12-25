@@ -11,6 +11,13 @@ from .config import Fallo, comprobar_montaje
 from .dentro import asegurar, png_completo
 
 
+def mismo_archivo(fd, ruta):
+    try:
+        return os.path.samestat(os.fstat(fd), os.lstat(ruta))
+    except FileNotFoundError:
+        return False
+
+
 class Serie:
     def __init__(self, cfg, plano, nivel):
         self.cfg, self.plano, self.nivel = cfg, plano, nivel
@@ -64,9 +71,20 @@ class Serie:
                 fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
                 raise Fallo(f"la Serie {self.ruta} está en uso por otra orden")
+            # `limpiar` pudo borrarla entre el `open` y el `flock`: ese cerrojo ya no protege nada.
+            if not mismo_archivo(fd, self.ruta / "cerrojo"):
+                raise Fallo(f"`limpiar` acaba de borrar {self.ruta}: repite la orden")
             yield fd
         finally:
             os.close(fd)
+
+    def marcar_si(self, que):
+        """El sí también en la Serie: `aprobado.json` es de una rama, y la salida, de todas. Se llama con el cerrojo."""
+        parcial = self.ruta / "si.parcial.json"
+        parcial.write_text(json.dumps({"que": que, "fecha": datetime.date.today().isoformat()}) + "\n", encoding="utf-8")
+        asegurar(parcial)
+        os.replace(parcial, self.ruta / "si.json")
+        asegurar(self.ruta)
 
     def _ficha(self):
         return {"escena": self.plano.escena, "plano": self.plano.nombre, "nivel": self.nivel, "huella": self.huella,

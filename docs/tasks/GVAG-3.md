@@ -43,7 +43,9 @@
    que no está montado, ninguna orden escribe nada: si no, llenaría el disco interno.
 8. **Motor fijado** en `gvag/motor.json` (versión y controlador gráfico); si el instalado es otro, o la GPU real no es la que toca, falla.
 9. **Limpiar toca solo Series propias** (con su `serie.json`), viejas y sin sí de la persona, y nunca una en uso. Tampoco
-   las de un Plano que no está en la rama: puede vivir en otra, con su sí. Lo demás lo enseña como ajeno.
+   las de un Plano que no está en la rama, ni las que tengan dentro algo que `gvag` no escribe. Lo demás lo enseña como ajeno.
+   `aprobar` deja el sí también en la Serie (`si.json`), porque `aprobado.json` es de una rama y la salida es de todas. Esa marca no
+   caduca: una Serie que tuvo el sí no la borra ninguna orden; si ya no hace falta, la borra la persona a mano.
 
 **Niveles** (`gvag/niveles.json`): `previo`, mitad de tamaño y 8 muestras; `estable`, tamaño entero y 16; `alto`, tamaño entero y 32.
 
@@ -53,9 +55,27 @@ Capas, Ficha y comprobación de repetidos (GVAG-7); Medidas (GVAG-10); cola que 
 
 ## Aceptación
 
-- [ ] Cortar un Render a la mitad y repetir la orden da los mismos píxeles que hacerlo de un tirón, con Blender de verdad.
-- [ ] `render` sin los síes, o con uno caducado, se niega y dice cuál falta.
-- [ ] Sin la tarjeta montada no se crea ni una carpeta.
-- [ ] `limpiar` sin código no borra; con un código de otra lista, tampoco; no toca lo ajeno, lo aprobado ni lo que está en uso.
-- [ ] Segundos por fotograma de cada Nivel, medidos.
-- [ ] Los tests corren en el check y en el CI sin Blender ni GPU; lo que piden Blender y la GPU se comprueba en la máquina y se apunta aquí.
+- [x] Cortar un Render a la mitad y repetir la orden da los mismos píxeles que hacerlo de un tirón, con Blender de verdad.
+- [x] `render` sin los síes, o con uno caducado, se niega y dice cuál falta.
+- [x] Sin la tarjeta montada no se crea ni una carpeta.
+- [x] `limpiar` sin código no borra; con un código de otra lista, tampoco; no toca lo ajeno, lo aprobado ni lo que está en uso.
+- [x] Segundos por fotograma de cada Nivel, medidos.
+- [x] Los tests corren en el check y en el CI sin Blender ni GPU; lo que piden Blender y la GPU se comprueba en la máquina y se apunta aquí.
+
+## Comprobado en la máquina (2026-12-25)
+
+Con Blender 5.2.6, EEVEE y Vulkan, sobre `prueba/cubo` (12 fotogramas, 640×360, las 12 imágenes distintas):
+
+- Un Render en `alto` cortado con SIGTERM a los 5 fotogramas y repetido da los mismos píxeles que otro hecho de un tirón. Cada fotograma se
+  renderizó una vez y tras el corte no quedó ningún Blender en marcha.
+- Segundos por fotograma, media (mínimo a máximo), sin contar el arranque de Blender y con la máquina ocupada en otras cosas:
+
+| Nivel | Fotogramas | Segundos |
+|---|---|---|
+| `previo` | 12 | 0,27 (0,07 a 0,53) |
+| `estable` | 3 | 0,41 (0,25 a 0,51) |
+| `alto` | 12 | 0,48 (0,28 a 0,71) |
+
+Es un cubo a 640×360: no sirven para prever un Plano a 1080p. Esas cifras saldrán con el faro (GVAG-5).
+
+La revisión encontró 16 fallos (uno grave: `limpiar` borraba lo aprobado en otra rama); arreglados los 16.
