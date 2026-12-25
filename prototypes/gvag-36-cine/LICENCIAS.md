@@ -35,7 +35,8 @@ Nada de esto está en git: se descarga a la carpeta de datos del equipo. Todo es
 | namaqualand_cliff_02 | https://polyhaven.com/a/namaqualand_cliff_02 | `textures/namaqualand_cliff_02_diff_1k.jpg` | `872afb18d20b90da0fb24946f2fe6b55a09fffae3fe803ae86bb153fcd3aacd7` |
 | namaqualand_cliff_02 | https://polyhaven.com/a/namaqualand_cliff_02 | `textures/namaqualand_cliff_02_nor_gl_1k.jpg` | `bb4ead8fcfea7063d64df2cb08d655498d6730d46ea7381f5a55bf510cb10f74` |
 
-- Los `*_disp_2k.png` son los `*_disp_4k.png` reducidos a la mitad con ffmpeg.
-- **Big Shoulders Display** (peso 800): `contornos.json` son los contornos de siete letras sacados con `contornos.py`. SIL Open Font License 1.1, en
+- `coastal_cliff_02` y `kloppenheim_06_puresky` se descargaron para comparar y **no salen en la imagen**.
+- Los `*_2k.png` y `*_2k.jpg` son los de 4k reducidos a la mitad con ffmpeg.
+- **Big Shoulders Display** (peso 800): `contornos.json` son los contornos de las ocho letras distintas del nombre sacados con `contornos.py`. SIL Open Font License 1.1, en
   `OFL-BigShoulders.txt`.
 - **Logotipo GV:** propio de Galivelop; `escena.py` repite la geometría de su SVG.

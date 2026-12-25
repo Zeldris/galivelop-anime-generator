@@ -15,7 +15,7 @@ Prueba para tirar: no se fusiona. Hace una imagen fija de 1920×1080 con EEVEE. 
 ## Cómo se repite
 
 1. Descarga lo que lista `LICENCIAS.md` en una carpeta, `GVAG_DATOS`, con un directorio por nombre.
-2. Reduce cada `*_disp_4k.png` a `*_disp_2k.png`, y `cliff_side` también a datos crudos:
+2. Reduce cada textura `*_4k` a `*_2k` (ffmpeg), y `cliff_side` también a datos crudos:
    `ffmpeg -i cliff_side_disp_4k.png -vf scale=2048:2048 -f rawvideo -pix_fmt gray16le alturas.raw`.
 3. `python3 rocas.py contornos.json alturas.raw rocas.npz 0.28`, con el Python que trae Blender (tiene numpy). Unos 5 minutos y 2 procesos; no a la vez que
    un Render: entre los dos agotan la memoria.

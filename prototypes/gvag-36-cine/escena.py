@@ -82,7 +82,7 @@ def mesh(name, V, Q, mat, smooth=None, attrs=None):
 
 # --- materiales
 def tex(a, kind):
-    return f"{DAT}/{a}/{a}_{'disp_2k.png' if kind == 'disp' else kind + '_4k.jpg'}"   # el relieve, reducido a 2k: en 16 bits pesa mucho
+    return f"{DAT}/{a}/{a}_{kind}_2k.{'png' if kind == 'disp' else 'jpg'}"   # a 2k: a esta distancia sobra, y la GPU comparte la memoria del equipo
 
 
 def roca(name="roca", local=False, wet=1.0):
@@ -139,18 +139,19 @@ def mar_mat():
     big = g.noise(P2, 0.035, 5, 0.6, (1, 1.7, 1))
     amount = g.math("MAXIMUM", g.ramp(g.add(shore, g.mul(g.sub(big, 0.5), 46)), 24, -6, 0, 0.98),
                     g.math("MAXIMUM", g.mul(brk, 0.86), g.add(g.mul(g.ramp(fold, 0.24, 0.62), 0.72), g.mul(g.ramp(big, 0.5, 0.75), 0.30))))
-    foam = g.mul(g.ramp(g.sub(amount, pat), -0.02, 0.24), g.ramp(g.noise(P2, 0.9, 7, 0.75), 0.25, 0.62, 0.45, 1.0))
+    foam = g.mul(g.ramp(g.sub(amount, pat), -0.04, 0.42), g.ramp(g.noise(P2, 1.3, 8, 0.8, (1, 1.6, 1)), 0.34, 0.60, 0.22, 1.0))
     film = g.mul(g.ramp(g.sub(amount, g.mul(pat, 0.6)), 0.0, 0.5), 0.35)
     foam = g.math("MAXIMUM", foam, film)
     if "espuma" in SIN:
         foam = 0.0
-    near = g.ramp(far, 900, 60)
-    rip = g.add(g.noise(P2, 1.0, 5, 0.6, (1.1, 2.0, 1)), g.mul(g.noise(P2, 4.5, 4, 0.6, (1, 1.7, 1)), 0.25))
+    near = g.ramp(far, 420, 30, 0.12, 1.0)
+    # el rizo no baja del tamaño de un píxel: más fino, sus brillos salen como grano
+    rip = g.add(g.noise(P2, 0.55, 2, 0.5, (1.0, 2.0, 1)), g.mul(g.noise(P2, 4.5, 3, 0.6, (1, 1.7, 1)), g.ramp(far, 70, 15, 0.0, 0.2)))
     hgt = g.add(rip, g.mul(foam, 0.5) if foam else 0.0)
     nrm = g.bump(hgt, 0.42, g.mul(near, 0.8))
     deep = g.mix(g.ramp(crest, 0.2, 2.2), rgb("#04141c"), rgb("#0b3a4a"))
     c = g.mix(foam, deep, rgb("#c9d6da"))
-    rough = g.math("MAXIMUM", g.ramp(far, 100, 1500, 0.13, 0.34), g.mul(foam, 0.85))
+    rough = g.math("MAXIMUM", g.ramp(far, 30, 500, 0.13, 0.32), g.mul(foam, 0.85))
     return g.pbr(c, rough, nrm, IOR=1.333)
 
 
@@ -251,6 +252,10 @@ def put(k, x, y, z, size, rot, shore=True, sz=1.0):
 for x, dy, z, size, rot, k in ((-158, -17, -3.2, 26, 12, 1), (-112, -19, -3.6, 19, -20, 2), (-66, -18, -3.4, 15, 8, 1), (-14, -20, -4.0, 17, 190, 2),
                                (30, -18, -3.2, 14, -14, 1), (90, -19, -3.4, 18, 15, 2), (126, -20, -3.6, 15, 170, 1), (160, -14, -3.2, 27, -10, 2)):
     put(f"namaqualand_cliff_0{k}", x, arco(x)[1] + dy, z, size, rot)
+# la costa que une las letras: un arrecife bajo, detrás y entre ellas
+for i, x in enumerate(np.linspace(-168, 168, 13)):
+    put(f"namaqualand_cliff_0{1 + i % 2}", x + rng.uniform(-5, 5), arco(x)[1] + rng.uniform(3, 14), -3.5, rng.uniform(26, 38), rng.uniform(-35, 35) + 180 * (i % 3 == 0),
+        shore=False, sz=rng.uniform(0.55, 0.95))
 put("namaqualand_cliff_02", -47, -218, -0.9, 21, 24)
 put("namaqualand_cliff_01", -36, -214, -1.9, 8, -30)
 put("namaqualand_cliff_01", 68, -184, -1.2, 13, 160)
@@ -435,7 +440,7 @@ def rociones():
     o = mesh("rociones", V, Q, g.m, None, {"semilla": sem, "fuerza": fue})
     o.data.uv_layers.new(name="UVMap").data.foreach_set("uv", np.array(UV, np.float32).ravel())
     o.visible_shadow = False
-    p = np.concatenate(gotas)
+    p = np.concatenate(gotas)[::2]
     k = rng.uniform(0.035, 0.11, len(p))[:, None]
     d = np.array([(-1, 0, 0), (0, 0, -1), (1, 0, 0), (0, 0, 1)])
     W = (p[:, None, :] + d[None] * k[:, None]).reshape(-1, 3)
@@ -480,13 +485,16 @@ def lamp(kind, name, energy, color, loc=(0, 0, 0), aim=None, **kw):
 
 
 AX = (HIT - LAMP).normalized()
-lamp("SUN", "luna", 10.0, (0.52, 0.77, 1.0), aim=(0.86, 0.38, -0.44), angle=math.radians(1.5), specular_factor=0.8)
-lamp("SUN", "alba", 9.0, (1.0, 0.58, 0.30), aim=(-0.45, -0.92, -0.14), angle=math.radians(3), specular_factor=0.0)
-lamp("SPOT", "haz", 3.5e7, (0.62, 0.87, 1.0), LAMP + AX * 7.5, AX, spot_size=math.radians(9), spot_blend=0.6, shadow_soft_size=0.4, volume_factor=0.3, specular_factor=0.4)
+lamp("SUN", "luna", 12.5, (0.52, 0.77, 1.0), aim=(0.86, 0.38, -0.44), angle=math.radians(1.5), specular_factor=0.8)
+lamp("SUN", "alba", 9.0, (1.0, 0.58, 0.30), aim=(-0.30, -0.94, -0.13), angle=math.radians(9), specular_factor=0.045)
+lamp("SPOT", "haz", 6.0e7, (0.62, 0.87, 1.0), LAMP + AX * 7.5, AX, spot_size=math.radians(9), spot_blend=0.6, shadow_soft_size=0.4, volume_factor=0.17, specular_factor=0.5)
 # la falda del haz: luz perdida de la óptica, que roza las caras de roca
 lamp("SPOT", "falda", 1.3e6, (0.45, 0.80, 1.0), LAMP + Vector((3, -7.5, 0)), AX + Vector((0.1, 0.33, 0.10)), spot_size=math.radians(75), spot_blend=1.0, shadow_soft_size=0.8,
      volume_factor=0.1, specular_factor=0.03)
-lamp("POINT", "linterna", 2.6e5, (0.66, 0.88, 1.0), LAMP + Vector((0, -8.0, 0)), shadow_soft_size=1.5, volume_factor=0.5, specular_factor=0.08)
+lamp("POINT", "linterna", 2.6e5, (0.66, 0.88, 1.0), LAMP + Vector((0, -8.0, 0)), shadow_soft_size=5.0, volume_factor=0.5, specular_factor=0.0)
+# el reflejo de la linterna en el agua va aparte: una luz grande y sin sombra, porque el brillo de un punto en el rizo sale como grano
+lamp("POINT", "reflejo", 1.6e5, (0.66, 0.88, 1.0), LAMP + Vector((0, -8.0, 0)), shadow_soft_size=12.0, use_shadow=False, volume_factor=0.0,
+     diffuse_factor=0.0, specular_factor=1.0)
 lamp("AREA", "logo", 3.0e4, (0.10, 0.55, 1.0), BALIZA + Vector((0, -12, 94)), aim=(0, -1, -0.35), size=26)
 
 
@@ -538,7 +546,7 @@ dark = g.ramp(dz, 0.08, 0.50, 1.0, 0.42)
 el2 = g.math("DIVIDE", dz, 0.045)
 az2 = g.math("DIVIDE", g.sub(dx, 0.10), 0.30)
 glow = g.mul(g.math("EXPONENT", g.mul(g.mul(el2, el2), -1.0)), g.math("EXPONENT", g.mul(g.mul(az2, az2), -1.0)))
-g.put(bg.inputs[0], g.vec("ADD", g.vec("MULTIPLY", sky, g.join(dark, dark, dark)), g.vec("MULTIPLY", g.join(glow, glow, glow), (1.9, 0.72, 0.20))))
+g.put(bg.inputs[0], g.vec("ADD", g.vec("MULTIPLY", sky, g.join(dark, dark, dark)), g.vec("MULTIPLY", g.join(glow, glow, glow), (2.8, 1.10, 0.28))))
 bg.inputs[1].default_value = float(os.environ.get("CIELO_EV", "0.25"))
 
 # --- bruma: volumen con el haz dentro
@@ -581,8 +589,14 @@ else:
     e = scene.eevee
     e.taa_render_samples = A.samples
     e.use_raytracing = True
-    e.clamp_surface_direct, e.clamp_surface_indirect = 6.0, 6.0
+    e.clamp_surface_direct, e.clamp_surface_indirect = 3.0, 3.0
     e.ray_tracing_options.resolution_scale = "2"
+    if "trazado" in SIN:
+        e.use_raytracing = False
+    if "destellos" in SIN:
+        for o in bpy.data.objects:
+            if o.type == "LIGHT":
+                o.data.specular_factor = 0.0
     e.use_volumetric_shadows = True
     e.volumetric_start, e.volumetric_end = 20, 1200
     e.volumetric_tile_size, e.volumetric_samples, e.volumetric_shadow_samples = "4", 128, 32
