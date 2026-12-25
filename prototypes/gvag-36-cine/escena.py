@@ -36,6 +36,7 @@ ap.add_argument("--barca", default="")
 ap.add_argument("--serie", default="", help="de,a,fotogramas por segundo; los mandos, de guion.py")
 ap.add_argument("--guion", default="", help="segundos sueltos de guion.py, separados por comas")
 ap.add_argument("--logo", default="celeste", help="celeste o piedra")
+ap.add_argument("--bruma", default="", help="con --guion: repite cada segundo con estos ajustes de bruma, tesela:capas:sombras separados por comas")
 ap.add_argument("--guarda", default="", help="guarda la Escena en este .blend y no renderiza")
 A = ap.parse_args(sys.argv[sys.argv.index("--") + 1:])
 SIN = set(A.sin.split(","))
@@ -43,6 +44,7 @@ OUT, DAT = os.environ["GVAG_OUT"], os.environ["GVAG_DATOS"]
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
+import aves
 import mar
 import ola
 import plano as P0
@@ -797,14 +799,14 @@ def cortinas(altura, agua):
 
 
 def proa():
-    """La punta de la barca, abajo y fuera de foco: solo dice desde dónde se mira."""
+    """La punta y las bordas de la barca, abajo y fuera de foco: dicen desde dónde se mira y hacia dónde va."""
     g = G("madera")
     P = g.obj()
     veta = g.noise(P, 1.0, 6, 0.6, (14, 1.2, 14))
     c = g.mix(veta, rgb("#16110d"), rgb("#4a3626"))
     m = g.pbr(c, g.ramp(veta, 0.2, 0.8, 0.16, 0.5), g.bump(veta, 0.02, 0.8))
-    ts = np.linspace(0, 1, 15)
-    linea = lambda t, s, out=0.0: Vector((s * (0.05 + out + 1.05 * t ** 0.62), 3.9 - 3.0 * t, -0.62 - 0.40 * t ** 0.8))
+    ts = np.concatenate([np.linspace(0, 1, 15), [1.3, 1.7, 2.1]])          # la borda sigue hasta detrás de quien mira, que va un poco a estribor
+    linea = lambda t, s, out=0.0: Vector((-0.30 + s * (0.05 + out + 1.10 * min(t, 1.0) ** 0.62), 5.0 - 4.0 * t, -0.66 - 0.26 * min(t, 1.0) ** 0.8))
     V, Q = [], []
     for s in (-1, 1):
         for t in ts:                                       # regala: sección de tabla redondeada, y casco por debajo
@@ -814,27 +816,23 @@ def proa():
         for j in range(len(ts) - 1):
             Q += [(b + 7 * j + k, b + 7 * j + k + 1, b + 7 * j + k + 8, b + 7 * j + k + 7) for k in range(6)]
     n = len(V)                                             # la roda, que asoma sobre la regala
-    for z in (-1.4, -0.54):
-        V += [(-0.05, 3.80, z), (0.05, 3.80, z), (0.03, 4.02, z), (-0.03, 4.02, z)]
+    for z in (-1.4, -0.57):
+        V += [(-0.35, 4.90, z), (-0.25, 4.90, z), (-0.27, 5.12, z), (-0.33, 5.12, z)]
     Q += [(n, n + 1, n + 5, n + 4), (n + 1, n + 2, n + 6, n + 5), (n + 2, n + 3, n + 7, n + 6), (n + 3, n, n + 4, n + 7), (n + 4, n + 5, n + 6, n + 7)]
     OBJ["proa"] = mesh("proa", V, Q, m, 40)
 
 
 def gaviotas(t):
-    """Cada una planea en su círculo, a su paso."""
-    r, V, F_ = np.random.default_rng(37), [], []
-    for j in range(15):
-        c = Vector((r.uniform(-120, 60), r.uniform(-90, -20), r.uniform(70, 135)))
-        s, yaw, R_, w_ = r.uniform(1.3, 1.9), r.uniform(0, 6.28), r.uniform(14, 40), r.uniform(8, 12) * (1 if r.random() < 0.5 else -1)
-        a = yaw + t * w_ / R_
-        flap = 0.2 + 0.35 * math.sin(7 * t + j * 2.1) * (0.4 + 0.6 * math.sin(0.9 * t + j) ** 2)
+    """La malla de todas; dónde está cada una y cómo aletea lo dice aves.py."""
+    V, F_ = [], []
+    for j in range(len(aves.BANDADA)):
+        p, rumbo, sube, alabeo, flap, s = aves.ave(j, t)
         half = [(0, .35, 0), (.55, .25, flap * .55), (1.25, -.05, flap * .75), (.55, -.12, flap * .55), (0, -.2, 0)]
         v = [(x * sx, y, z) for sx in (1, -1) for x, y, z in half] + [(0, .62, 0), (.1, .1, -.12), (-.1, .1, -.12), (0, -.62, 0.02), (0, .1, .1)]
         f = [(0, 1, 3, 4), (1, 2, 3), (5, 9, 8, 6), (6, 8, 7), (10, 11, 14), (10, 14, 12), (11, 13, 14), (12, 14, 13), (10, 12, 11), (11, 12, 13)]
-        mira = a + (0 if w_ > 0 else math.pi)              # el morro, en la tangente del círculo
-        mw = Matrix.Translation(c + Vector((R_ * math.cos(a), R_ * math.sin(a), 2 * math.sin(0.7 * t + j)))) @ Matrix.Rotation(mira, 4, "Z") @ Matrix.Rotation(-0.35 * math.copysign(1, w_), 4, "Y") @ Matrix.Scale(s, 4)
+        mw = Matrix.Translation(Vector(p)) @ Matrix.Rotation(rumbo, 4, "Z") @ Matrix.Rotation(sube, 4, "X") @ Matrix.Rotation(alabeo, 4, "Y") @ Matrix.Scale(s, 4)
         F_ += [tuple(k + len(V) for k in q) for q in f]
-        V += [tuple(mw @ Vector(p)) for p in v]
+        V += [tuple(mw @ Vector(q)) for q in v]
     if "gaviotas" not in OBJ:
         OBJ["gaviotas"] = mesh("gaviotas", V, F_, G("gaviota").pbr(rgb("#cfd6d9"), 0.8))
     else:
@@ -967,7 +965,7 @@ e.volumetric_tile_size, e.volumetric_samples, e.volumetric_shadow_samples = os.e
 e.shadow_pool_size = "1024"
 scene.world.use_sun_shadow = False
 
-BRILLO = None
+BRILLO, E_BORRA = None, os.environ.get("BORRA_TIPO", "Gaussian")
 if True:
     t = bpy.data.node_groups.new("comp", "CompositorNodeTree")
     t.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
@@ -987,6 +985,10 @@ if True:
         t.links.new(rl.outputs[0], gl.inputs[0])
         t.links.new(gl.outputs[0], su.inputs[6])
     t.links.new(su.outputs[2], out.inputs[0])
+    BORRA = t.nodes.new("CompositorNodeBlur")              # el ojo deslumbrado: desenfoca la imagen entera, antes del velo
+    BORRA.inputs["Type"].default_value = E_BORRA
+    t.links.new(su.inputs[6].links[0].from_socket, BORRA.inputs["Image"])
+    t.links.new(BORRA.outputs[0], su.inputs[6])
 
 
 def pon(m):
@@ -1027,6 +1029,7 @@ def pon(m):
     o.data.energy = E("HAZ", 2.4e6) * max(cae ** 1.3, 0.12)
     ciega = m["ciega"] if "ciega" in m else math.exp(-(math.degrees(ax.angle(CAM - LAMP)) / 6.5) ** 2)
     VELA.default_value = (m.get("vela", 0.0),) * 3 + (1,)
+    BORRA.inputs["Size"].default_value = (E("BORRA", 0.022) * R.resolution_x * R.resolution_percentage / 100 * m.get("borra", 0.0),) * 2
     LENTE.default_value = 90.0 * (1 + 60 * ciega)
     scene.view_settings.exposure = E("EXPO", 0.0) + (3.2 if "ciega" in m else 2.8) * ciega - 0.8 * m.get("pupila", 0.0)
     izq, der, k = m.get("rastro", (0, 1, 0))
@@ -1058,13 +1061,16 @@ if A.serie or A.guion:
         de, a, fps = (float(v) for v in A.serie.split(","))
         TOMAS = [(f"{A.name}_{n:04d}", n / fps) for n in range(math.ceil(de * fps - 1e-6), math.floor(a * fps + 1e-6) + 1)]
     else:
-        TOMAS = [(f"{A.name}_{float(v):05.2f}", float(v)) for v in A.guion.split(",")]
+        TOMAS = [(f"{A.name}_{float(v):05.2f}{b and '_' + b.replace(':', '-')}", float(v)) for v in A.guion.split(",") for b in A.bruma.split(",")]
     print(f"MONTAJE {time.perf_counter() - T0:.2f}", flush=True)
     for nombre, t in TOMAS:
         if os.path.exists(f"{OUT}/{nombre}.png"):
             continue
         t1 = time.perf_counter()
         pon(guion.mandos(t))
+        if A.bruma:
+            a, b, c = nombre.rsplit("_", 1)[1].split("-")
+            e.volumetric_tile_size, e.volumetric_samples, e.volumetric_shadow_samples = a, int(b), int(c)
         t2 = time.perf_counter()
         R.filepath = f"{OUT}/{nombre}.parte.png"           # con su nombre solo cuando está entero: uno cortado no cuenta como hecho
         bpy.ops.render.render(write_still=True)

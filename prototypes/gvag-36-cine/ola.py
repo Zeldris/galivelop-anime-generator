@@ -1,6 +1,6 @@
 """La ola del final: una cinta con el perfil de la ola (crece, vuelca y se deshace en espuma) que cruza el nombre y llega a la barca. Sin Blender ni simulación.
 
-Todo sale de un reloj propio, de EMPIEZA a ACABA, que reloj(t) saca del segundo t del vídeo: así se mueve entera sin tocar su forma ni su compás. Avanza hacia -y; q = metros por delante de la cresta, en alturas de ola. Sin argumentos, comprueba los números."""
+Todo sale de un reloj propio, de EMPIEZA a ACABA, que reloj(t) saca del segundo t del vídeo: así cambia su ritmo (COMPAS) sin tocar su forma. Avanza hacia -y; q = metros por delante de la cresta, en alturas de ola. Sin argumentos, comprueba los números."""
 import math
 import os
 
@@ -9,8 +9,10 @@ import numpy as np
 import plano as P0
 
 EMPIEZA, ACABA = 12.2, 15.7
-RETRASO = 5 / 12                                  # cuánto más tarde que en la prueba de la ola: fotogramas justos, y el mismo compás
-INICIO, FINAL = EMPIEZA + RETRASO, ACABA + RETRASO
+INICIO = 14.25                                    # cuándo empieza en el vídeo
+# el compás: (segundos de vídeo desde INICIO, reloj). La llegada, a menos de la mitad de velocidad que en ola-v1; la pared rota y el golpe, solo algo más lentos
+COMPAS = [(0, 12.2), (1.3, 12.85), (2.6, 13.35), (3.8, 13.85), (5.2, 15.0), (5.6, 15.33), (73 / 12, ACABA)]
+FINAL = INICIO + COMPAS[-1][0]
 BARCA = P0.CAM.copy()
 T = np.arange(11.0, 17.0, 1 / 96)
 X_I = P0.sitio(P0.LETRAS[3]["x"])[0]
@@ -27,8 +29,28 @@ _Y = _curva(0.14, (12.2, 330), (13.1, 165), (13.7, 88), (14.2, 28), (14.6, -34),
 _H = _curva(0.12, (12.38, 0), (12.8, 66), (13.3, 116), (13.8, 134), (14.4, 138), (15.1, 158), (15.7, 158))
 
 
+def pchip(tk, vk, t):
+    """Curva por los puntos dados, sin pasarse de ninguno y sin saltos de velocidad; quieta fuera de ellos."""
+    tk, vk = np.asarray(tk, float), np.asarray(vk, float)
+    h, d = np.diff(tk), np.diff(vk) / np.diff(tk)
+    m = np.zeros(len(tk))
+    for i in range(1, len(tk) - 1):
+        if d[i - 1] * d[i] > 0:
+            a, b = 2 * h[i] + h[i - 1], h[i] + 2 * h[i - 1]
+            m[i] = (a + b) / (a / d[i - 1] + b / d[i])
+    t = np.clip(t, tk[0], tk[-1])
+    i = np.clip(np.searchsorted(tk, t, "right") - 1, 0, len(h) - 1)
+    u = (t - tk[i]) / h[i]
+    return vk[i] * (1 + 2 * u) * (1 - u) ** 2 + h[i] * m[i] * u * (1 - u) ** 2 + vk[i + 1] * u * u * (3 - 2 * u) + h[i] * m[i + 1] * u * u * (u - 1)
+
+
+# un punto de más a cada lado, para que el reloj no arranque ni acabe parado
+_TK, _VK = zip((-1.3, 11.55), *COMPAS, (COMPAS[-1][0] + 0.5, ACABA + 0.4))
+
+
 def reloj(t):
-    return t - RETRASO
+    """El reloj de la ola en el segundo t del vídeo."""
+    return float(pchip(_TK, _VK, t - INICIO))
 
 
 # --- ruido liso y fijo, en una rejilla que se repite
@@ -217,7 +239,7 @@ def mandos(m):
     x, y, giro, alza, bal, z, rumbo = m["barca"]
     h = float(delante(np.float32(x), np.float32(y), t)[0])
     cabeceo = 2.0 * esc(t, 12.7, 13.8) + 7.0 * esc(t, 14.6, 15.6)
-    tiembla = esc(t, 13.4, 15.2) * np.array([math.sin(11 * t) + 0.6 * math.sin(17.3 * t + 1), math.sin(9.1 * t + 2) + 0.6 * math.sin(19 * t)]) * 0.35
+    tiembla = esc(t, 13.4, 15.2) * np.array([math.sin(11 * m["t"]) + 0.6 * math.sin(17.3 * m["t"] + 1), math.sin(9.1 * m["t"] + 2) + 0.6 * math.sin(19 * m["t"])]) * 0.35
     cerca = float(np.clip((np.interp(t, T, _Y) - 0.7 * np.interp(t, T, _H) - P0.FARO[1]) / 190, 0.04, 1)) ** 1.2
     m.update(alturas=[*alt, 1 - 88 * (1 - alt[3]) / 112], agua=[max(a, float(esc(t, 13.5, 13.9))) for a in m["agua"]], empuje=[0.0] * 9,
              barca=[x, y, giro + tiembla[1], alza + 0.6 * cabeceo + tiembla[0], bal - 5.0 * esc(t, 14.5, 15.6), z + h, rumbo], proa=cabeceo, templa=cerca, alba=float(1 - 0.92 * esc(t, 12.6, 13.6)))
@@ -232,5 +254,5 @@ if __name__ == "__main__":
         guion.pon(m)
         V = malla(P0.CAM, P0.GIRO, t)[0]
         d = np.linalg.norm(V - P0.CAM, axis=1).min()
-        v = (np.interp(t + .02, T, _Y) - np.interp(t - .02, T, _Y)) / .04
+        v = (np.interp(reloj(tv + .02), T, _Y) - np.interp(reloj(tv - .02), T, _Y)) / .04
         print(f"{tv:5.2f} {t:5.2f} {np.interp(t, T, _Y):7.0f} {np.interp(t, T, _H):6.0f} {v:5.0f} | {d:6.0f} | {P0.CAM[2] - delante(P0.CAM[0], P0.CAM[1], t)[0]:5.1f} | {np.round(m['alturas'], 2)} fichas {len(fichas(P0.CAM, t))} gotas {len(gotas(P0.CAM, t))} pantalla {pantalla(t):.2f}")
