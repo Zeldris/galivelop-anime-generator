@@ -62,12 +62,15 @@ celeste de la corrección 2. Se prueba el surco relleno de celeste y en piedra d
 
 ## Historia, idea de la persona (2026-12-25)
 
-Sustituye a los cinco tiempos de «Dirección» y a las correcciones 1 y 3. **El faro busca y el nombre emerge:**
+Sustituye a los cinco tiempos de «Dirección» y a las correcciones 1 y 3. **La cámara es alguien que navega en un barco**: a la altura de los ojos, meciéndose con
+el oleaje, y todo en un solo plano.
 
-1. Mar de noche. El faro, **en primer plano**, enciende y pasa la luz por el agua, buscando.
-2. La luz encuentra algo: la primera letra sale del mar, chorreando. Las demás suben **una a una** y el haz las va enfocando.
-3. Sube la última. La roca redonda con el GV queda como punto de la I y la luz llega a ella.
-4. El nombre completo, quieto para leerse, con la primera luz del día.
+1. **El faro nos ve.** De noche, desde el barco, pasamos cerca del faro, en primer plano. El haz gira y deslumbra a la cámara.
+2. **Busca.** La luz se va hacia el horizonte y recorre el agua.
+3. **Emerge el nombre.** Las letras de mármol salen del mar una a una, chorreando, y el haz las va enfocando.
+4. **El logotipo.** La roca redonda con el GV queda como punto de la I y la luz llega a ella.
+5. **Todo iluminado.** El nombre completo, quieto lo justo para leerse. Es la imagen final que se está haciendo.
+6. **La ola.** Choca con las letras, las hunde otra vez y alcanza el barco: agua y espuma llenan la pantalla.
 
-La imagen final es el último fotograma. Son nueve letras: la duración (unos 10 a 12 s, sin decidir) sale de la prueba de movimiento. Lo más difícil: el agua que
-cae de cada letra y la espuma que deja al salir.
+La pantalla llena de espuma puede servir de paso al vídeo que venga detrás, como la ola de la entrada de P-m0jhh7. La duración (unos 12 a 15 s, sin decidir) sale
+de la prueba de movimiento. Lo más difícil: el agua que cae de cada letra y el choque de la ola.
