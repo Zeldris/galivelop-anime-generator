@@ -1,0 +1,93 @@
+"""El mar: tres espectros de oleaje (FFT, Tessendorf) muestreados sobre una malla repartida según la pantalla."""
+import math
+
+import numpy as np
+
+G9 = 9.81
+
+
+class Cascada:
+    def __init__(self, size, lo, hi, n=512, seed=1, wind=(-0.35, -1.0), hs=1.0, spread=4):
+        self.size, self.n = size, n
+        r = np.random.default_rng(seed)
+        k = 2 * math.pi * np.fft.fftfreq(n, size / n)
+        self.kx, self.ky = np.meshgrid(k, k)
+        self.k = np.hypot(self.kx, self.ky)
+        self.k[0, 0] = 1
+        lam = 2 * math.pi / self.k
+        band = np.clip((lam - lo * 0.8) / (lo * 0.4), 0, 1) * np.clip((hi * 1.2 - lam) / (hi * 0.4), 0, 1)
+        w = np.array(wind) / np.hypot(*wind)
+        cos = (self.kx * w[0] + self.ky * w[1]) / self.k
+        kp = 2 * math.pi / 62.0
+        P = np.exp(-1.25 * (kp / self.k) ** 2) / self.k ** 4 * (0.12 + np.abs(cos) ** spread) * np.where(cos < 0, 0.25, 1) * band
+        P[0, 0] = 0
+        self.a = np.sqrt(P) * (r.normal(size=P.shape) + 1j * r.normal(size=P.shape))
+        h = self.height(0)
+        self.a *= hs / (4 * h.std())
+
+    def spec(self, t):
+        w = np.sqrt(G9 * self.k)
+        neg = np.roll(self.a[::-1, ::-1], (1, 1), (0, 1))
+        return self.a * np.exp(1j * w * t) + np.conj(neg) * np.exp(-1j * w * t)
+
+    def height(self, t):
+        return np.fft.ifft2(self.spec(t)).real * self.n ** 2
+
+    def fields(self, t, chop=1.1):
+        """Altura, desplazamiento horizontal y pliegue (lo que rompe en espuma)."""
+        H = self.spec(t) * self.n ** 2
+        ix, iy = 1j * self.kx / self.k, 1j * self.ky / self.k
+        inv = lambda s: np.fft.ifft2(s).real.astype(np.float32)
+        h, dx, dy = inv(H), chop * inv(ix * H), chop * inv(iy * H)
+        jxx = 1 + chop * inv(ix * 1j * self.kx * H)
+        jyy = 1 + chop * inv(iy * 1j * self.ky * H)
+        jxy = chop * inv(ix * 1j * self.ky * H)
+        return h, dx, dy, (jxx * jyy - jxy ** 2).astype(np.float32)
+
+    def sample(self, img, X, Y):
+        u, v = X / self.size * self.n, Y / self.size * self.n
+        i, j = np.floor(u).astype(np.int32), np.floor(v).astype(np.int32)
+        a, b = (u - i).astype(np.float32), (v - j).astype(np.float32)
+        n = self.n - 1
+        return ((img[j & n, i & n] * (1 - a) + img[j & n, (i + 1) & n] * a) * (1 - b)
+                + (img[(j + 1) & n, i & n] * (1 - a) + img[(j + 1) & n, (i + 1) & n] * a) * b)
+
+
+SEA = [Cascada(430, 14, 150, seed=4, hs=3.0), Cascada(101, 3.0, 14, seed=5, hs=0.8), Cascada(23, 0.35, 3.0, seed=6, hs=0.17, spread=2)]
+
+
+def malla(cam, f_px, hor, shore, t, rows=760, cols=1150, below=430, half=1120):
+    """cam = (x, y, z); f_px = focal en píxeles; hor = fila del horizonte; shore(X, Y) = metros hasta la roca."""
+    sy = np.concatenate([np.linspace(below, 1.0, rows - 14), np.geomspace(0.9, 0.04, 14)])
+    d = f_px * cam[2] / sy
+    sx = np.linspace(-half, half, cols)
+    X = (cam[0] + sx[None, :] * d[:, None] / f_px).astype(np.float32)
+    Y = np.repeat((cam[1] + d)[:, None], cols, 1).astype(np.float32)
+    cell = np.maximum(np.abs(np.gradient(d)) * 0.35, (sx[1] - sx[0]) * d / f_px)[:, None]
+    s = shore(X, Y)
+    H = np.zeros_like(X)
+    DX, DY, fold = np.zeros_like(X), np.zeros_like(X), np.zeros_like(X)
+    for c, lam in zip(SEA, (14, 3.0, 0.5)):
+        att = np.clip(1.5 * lam / cell - 0.35, 0, 1).astype(np.float32)
+        h, dx, dy, j = c.fields(t)
+        H += att * c.sample(h, X, Y)
+        DX += att * c.sample(dx, X, Y)
+        DY += att * c.sample(dy, X, Y)
+        fold += att * np.clip(1 - c.sample(j, X, Y), -1, 2) * (1.0 if lam > 1 else 0.3)
+    # rompientes: líneas de ola que corren hacia la roca y dejan espuma detrás
+    r = np.random.default_rng(11)
+    wav = lambda sc: sum(np.sin(X / (sc * q) + r.uniform(0, 6.28)) / (i + 1.5) for i, q in enumerate((1.0, 0.47, 0.21, 0.09))).astype(np.float32)
+    rompe = np.zeros_like(X)
+    for y0, amp in ((-52, 1.5), (-84, 2.1), (-128, 2.0), (-178, 1.3)):
+        u = Y - (y0 + 7 * wav(34.0))
+        p = np.clip(0.9 * wav(26.0) + 0.1, 0, 1)
+        H += amp * (0.45 + 0.55 * p) * np.exp(-np.where(u > 0, u / 2.2, u / 8.0) ** 2)
+        rompe = np.maximum(rompe, p * np.where(u > 0, np.exp(-(u / 1.5) ** 2), np.exp(u / 9.0)))
+    near = np.exp(-np.maximum(s, 0) / 5.0)
+    H = H * (1 + 0.35 * near) + 0.7 * near ** 2
+    calm = np.clip(s / 6, 0, 1)
+    V = np.stack([X + DX * calm, Y + DY * calm, H], -1).reshape(-1, 3)
+    i = np.arange(rows * cols).reshape(rows, cols)
+    Q = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4)
+    far = np.repeat(d[:, None], cols, 1)
+    return V.astype(np.float32), Q.astype(np.int32), {"orilla": s.ravel(), "rompe": rompe.ravel(), "pliegue": fold.ravel(), "cresta": H.ravel(), "lejos": far.ravel()}
