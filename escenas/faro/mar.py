@@ -61,7 +61,7 @@ def construir(m, coleccion, focal, distancia_camara, lados, semilla):
     _sitios = np.stack([x, y, np.zeros_like(x)], -1).reshape(-1, 3).astype(np.float32)
 
     # sen(a - wt) = sen a · cos wt - cos a · sen wt: por fotograma queda una suma con pesos.
-    azar = np.random.default_rng(semilla)
+    azar = np.random.default_rng([semilla, 6])  # con otro número, otro mar; las rocas usan la semilla sola
     celda = np.abs(np.gradient(d))[:, None]
     largos = np.geomspace(0.45, 11, 46)
     _ritmos = CALMA * np.sqrt(9.8 * math.tau / largos)

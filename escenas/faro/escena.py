@@ -7,6 +7,7 @@ from mathutils import Vector
 
 import haz
 import mar
+import ola
 import tiempos
 import tinta
 import torre
@@ -54,14 +55,17 @@ def montar(plano, nivel):
     tiempos.comprobar(plano)
     _plano, _materiales = plano, tinta.materiales()
     escena = bpy.context.scene
-    capas = {nombre: bpy.data.collections.new(nombre) for nombre in ("fondo", "haz")}
+    capas = {nombre: bpy.data.collections.new(nombre) for nombre in ("fondo", "haz", "ola")}
     for capa in capas.values():
         escena.collection.children.link(capa)
     torre.construir(_materiales, capas["fondo"], plano["semilla"])
     mar.construir(_materiales, capas["fondo"], FOCAL, DISTANCIA, _agua_a_la_vista, plano["semilla"])
     haz.construir(_materiales, capas["haz"])
+    ola.construir(_materiales, capas["ola"], plano["semilla"])
     _luna(capas["fondo"])
     escena.camera = _camara = _nueva_camara(capas["fondo"])
+    for objeto in capas["ola"].objects:
+        objeto.parent = _camara
     escena.world = bpy.data.worlds.new("cielo")
     escena.world.use_nodes = True
     escena.world.node_tree.nodes["Background"].inputs["Color"].default_value = tinta.rgb(tinta.NOCHE)
@@ -80,6 +84,10 @@ def fotograma(n):
     def rayo(px, py):
         return Vector((px - ANCHO / 2 + desvio, FOCAL, torre.HORIZONTE - py))
 
+    def en_camara(px, py, lejos):
+        return (px - ANCHO / 2 + desvio) * lejos / FOCAL, (torre.HORIZONTE - py) * lejos / FOCAL, -lejos
+
     torre.encender(_materiales, v.linterna)
     haz.apuntar(_materiales, ojo, rayo, tiempos.LINTERNA[toma], v)
     mar.mover(_materiales, n / _plano["fps"])
+    ola.mover(_materiales, en_camara, v, (n - _plano["tiempos"]["ola"][0]) / _plano["fps"], toma == "cierre")

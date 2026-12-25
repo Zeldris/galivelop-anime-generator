@@ -15,8 +15,9 @@ ARRANQUE = 15  # fotogramas que tarda, más o menos, en llegar a esa deriva
 OLA_LLENA = (0.45, 0.55)  # parte del tramo de la ola en que llena el cuadro ella sola
 OLA_MINIMA = 10  # más corta, puede no haber fotograma de cuadro lleno
 
-# De 0 a 1 todos, menos `angulo` y `medio`, en grados. `ola_delante` y `ola_detras`: camino hecho por cada borde.
-Valores = namedtuple("Valores", "linterna haz angulo medio noche ola_delante ola_detras camara")
+# De 0 a 1 todos, menos `angulo` y `medio`, en grados. `ola`: parte hecha de su tramo, o None fuera de él;
+# `ola_delante` y `ola_detras`: camino hecho por cada borde.
+Valores = namedtuple("Valores", "linterna haz angulo medio noche ola ola_delante ola_detras camara")
 
 
 def suave(x):
@@ -71,6 +72,7 @@ def valores(plano, n):
         angulo=haz["desde"] + giro * suave(avance(t["barrido"], n)) + (deriva if giro > 0 else -deriva),
         medio=haz["medio"],
         noche=suave(avance(t["anochece"], n)) if "anochece" in t else 1.0,
+        ola=ola if 0 <= ola <= 1 else None,
         ola_delante=suave(ola / OLA_LLENA[0]),
         ola_detras=suave((ola - OLA_LLENA[1]) / (1 - OLA_LLENA[1])),
         camara=n / (plano["frames"] - 1),

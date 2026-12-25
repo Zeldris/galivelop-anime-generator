@@ -9,6 +9,15 @@ import bpy
 NOCHE, PAPEL, HONDO, CIELO = "#0d171e", "#fbfcfd", "#0072a8", "#1aa6df"
 GRIS = "#c9d3d9"
 
+# La ola de la transición. Para teñirla de otro proyecto se cambia `canto`, y solo eso.
+OLA = {
+    "canto": CIELO,
+    "espuma": PAPEL, "sombra": "#9fb9c6",  # la espuma y sus trazos
+    "hondo": "#0a1c28", "agua": "#0d3a55",  # el cuerpo, en sombra y a la luz
+    "linea": "#1f6f97", "brillo": "#dceef6",  # las líneas grabadas, en sombra y a la luz
+    "video": "#cfd8dd",  # provisional: hace de vídeo hasta que GVAG-7 saque la máscara
+}
+
 
 def _lineal(c):
     return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
@@ -162,6 +171,24 @@ class Nodos:
         self.enlaces.new(suma.outputs[0], self.salida.inputs[0])
         return self.material
 
+    def calado(self, color, hay):
+        """Liso, y solo donde `hay` es 1. Con 0 o 1 y nada en medio, el canto sale limpio y sin ruido."""
+        emision, claro, mezcla = self.nuevo("Emission"), self.nuevo("BsdfTransparent"), self.nuevo("MixShader")
+        self.conectar(emision.inputs[0], color)
+        self.conectar(mezcla.inputs[0], hay)
+        self.enlaces.new(claro.outputs[0], mezcla.inputs[1])
+        self.enlaces.new(emision.outputs[0], mezcla.inputs[2])
+        self.enlaces.new(mezcla.outputs[0], self.salida.inputs[0])
+        return self.material
+
+    def grietas(self, v, escala):
+        """Distancia a la pared más cercana de un panal irregular."""
+        nodo = self.nuevo("TexVoronoi")
+        nodo.voronoi_dimensions, nodo.feature = "2D", "DISTANCE_TO_EDGE"
+        self.conectar(nodo.inputs["Vector"], v)
+        nodo.inputs["Scale"].default_value = escala
+        return nodo.outputs["Distance"]
+
     def grabado(self, s, fuerza, fondo, grano, papel=PAPEL, junta=None):
         """`s` cruza las líneas; `fuerza` y `fondo` ajustan la luz; `grano` la rompe; `junta` corta la línea."""
         color, luz = self.luz()
@@ -285,10 +312,71 @@ def _contorno():
     return g.liso(rgb("#c4d0d7"))
 
 
+def _ola():
+    """En px de la lámina: `s` cruza las líneas y `q` baja por ellas desde el canto."""
+    g = Nodos("ola")
+    s, q, luz, orilla, resta = (g.atributo(x) for x in ("s", "q", "luz", "orilla", "resta"))
+    tiempo = g.mat("MULTIPLY", g.valor("segundos"), 60.0)
+    agua = g.junta(s, q, 0.0)
+
+    def paso(x, ancho):
+        """De 0 a 1 en `ancho` px alrededor de 0."""
+        return g.mat("MULTIPLY_ADD", x, 1 / ancho, 0.5, tope=True)
+
+    def centrado(v, escala, estira, detalle=2.0):
+        return g.mat("SUBTRACT", g.ruido(v, escala, detalle, 0.55, estira), 0.5)
+
+    def curvado(v, escala, px):
+        """El mismo sitio, corrido unos px: las celdas dejan de tener lados rectos."""
+        otro = g.vec("ADD", v, (531.0, 217.0, 0.0))
+        corre = g.junta(centrado(v, escala, (1, 1, 1)), centrado(otro, escala, (1, 1, 1)), 0.0)
+        return g.vec("ADD", v, g.vec("MULTIPLY", corre, (px, px, 0.0)))
+
+    # El cuerpo: líneas que engordan con la luz.
+    temblor = g.mat("MULTIPLY", centrado(agua, 0.01, (1, 0.45, 1)), 5.0)
+    luz = g.mat("ADD", luz, g.mat("MULTIPLY", centrado(agua, 0.02, (1, 0.25, 1), 3.0), 0.55))
+    onda = g.onda(g.mat("ADD", g.mat("DIVIDE", s, 13.0), temblor))
+    linea = g.mat("MULTIPLY_ADD", g.mat("SUBTRACT", luz, onda), 5.0, 0.5, tope=True)
+    clara = g.mezcla(g.mat("MULTIPLY_ADD", luz, 1.7, -0.45, tope=True), rgb(OLA["linea"]), rgb(OLA["brillo"]))
+    cuerpo = g.mezcla(linea, g.mezcla(g.mat("MAXIMUM", luz, 0.0, tope=True), rgb(OLA["hondo"]), rgb(OLA["agua"])), clara)
+
+    # La espuma de la cresta: maciza en el canto, con dedos que bajan por la cara y encaje que se rompe.
+    canto = g.mat("MULTIPLY_ADD", centrado(agua, 0.035, (1, 1, 1), 3.0), 46.0, orilla)
+    dedos = g.mat("MULTIPLY_ADD", centrado(agua, 0.03, (1, 0.22, 1), 3.0), 3.6, 0.75)
+    hasta = g.mat("SUBTRACT", g.mat("MULTIPLY", g.atributo("espuma"), dedos), canto)
+    movida = g.junta(s, g.mat("SUBTRACT", q, tiempo), 0.0)
+    red = g.mat("MULTIPLY", g.grietas(curvado(movida, 0.03, 60.0), 0.03), 33.0)
+    encaje = g.mat("SUBTRACT", g.mat("MULTIPLY_ADD", hasta, 0.09, 5.5), red)
+    encaje = g.mat("MINIMUM", encaje, g.mat("MULTIPLY_ADD", hasta, 0.1, 5.0))
+
+    # El borde de abajo: el agua se abre en un encaje que se deshace en flecos.
+    bajo = g.junta(s, resta, 0.0)
+    abre = g.mat("MULTIPLY_ADD", centrado(bajo, 0.008, (1, 0.5, 1), 3.0), 330.0, resta)
+    celda = g.mat("MULTIPLY", g.grietas(curvado(bajo, 0.016, 110.0), 0.021), 48.0)
+    fleco = g.mat("SUBTRACT", g.mat("MULTIPLY_ADD", abre, 0.10, 12.0), celda)
+    # Las hebras se cortan, más cuanto más lejos.
+    corte = g.mat("MULTIPLY_ADD", centrado(bajo, 0.03, (1, 1, 1)), 60.0, g.mat("MULTIPLY_ADD", abre, 0.22, 17.0))
+    fleco = g.mat("MINIMUM", fleco, corte)
+    solida = g.mat("SUBTRACT", abre, 40.0)
+    queda = g.mat("MAXIMUM", fleco, solida)
+    sube = g.mat("MULTIPLY_ADD", centrado(agua, 0.03, (1, 0.16, 1), 3.0), 420.0, g.mat("SUBTRACT", 120.0, abre))
+    blanco = g.mat("MULTIPLY", paso(g.mat("SUBTRACT", fleco, 3.0), 1.5), paso(sube, 2.0))
+
+    espuma = g.mat("MAXIMUM", g.mat("MAXIMUM", paso(hasta, 2.0), paso(encaje, 1.5)), blanco)
+    trazo = g.mat("MULTIPLY", g.mat("SUBTRACT", g.mat("SUBTRACT", 0.42, luz), onda), 5.0, tope=True)
+    color = g.mezcla(espuma, cuerpo, g.mezcla(trazo, rgb(OLA["espuma"]), rgb(OLA["sombra"])))
+    filo = g.mat("MAXIMUM", paso(g.mat("SUBTRACT", 7.0, canto), 1.5), paso(g.mat("SUBTRACT", 3.0, queda), 1.5))
+    color = g.mezcla(filo, color, rgb(OLA["canto"]))
+    hay = g.mat("MULTIPLY", g.mat("GREATER_THAN", canto, 0.0), g.mat("GREATER_THAN", queda, 0.0))
+    return g.calado(color, hay)
+
+
 def materiales():
     return {
         "torre": _torre(), "piedra": _piedra(), "roca": _roca(), "mar": _mar(),
         "hierro": _alrededor("hierro", 70, 0.75, -0.03), "cupula": _alrededor("cupula", 64, 0.6, 0.0),
         "hueco": Nodos("hueco").liso(rgb("#081015")), "marco": Nodos("marco").liso(rgb("#a9b8c0")),
         "lente": _lente(), "cristal": _cristal(), "haz": _haz(), "halo": _halo(), "contorno": _contorno(),
+        "ola": _ola(), "gota": Nodos("gota").liso(rgb(OLA["espuma"])), "canto": Nodos("canto").liso(rgb(OLA["canto"])),
+        "video": Nodos("video").liso(rgb(OLA["video"])),
     }

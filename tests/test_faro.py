@@ -8,6 +8,7 @@ from pathlib import Path
 
 FARO = Path(__file__).resolve().parent.parent / "escenas" / "faro"
 sys.path.insert(0, str(FARO))
+import borde  # noqa: E402
 import tiempos  # noqa: E402
 
 ENTRADA = json.loads((FARO / "planos.json").read_text(encoding="utf-8"))["entrada"]
@@ -113,12 +114,90 @@ class Tramos(unittest.TestCase):
         for nombre, plano in PLANOS.items():
             vs = todos(plano)
             for campo in tiempos.Valores._fields:
-                serie = [getattr(v, campo) for v in vs]
+                serie = [x for x in (getattr(v, campo) for v in vs) if x is not None]
                 pasos = [b - a for a, b in zip(serie, serie[1:])]
                 tirones = [b - a for a, b in zip(pasos, pasos[1:])]
                 paso, tiron = topes.get(campo, (0.2, 0.07))
                 self.assertLessEqual(max(map(abs, pasos)), paso, f"{nombre}, {campo}")
                 self.assertLessEqual(max(map(abs, tirones)), tiron, f"{nombre}, {campo}")
+
+
+class Ola(unittest.TestCase):
+    """Los bordes, en píxeles: la Escena por encima de la cresta, el vídeo por debajo del encaje."""
+
+    X = range(-100, borde.ANCHO + 101, 20)
+
+    def bordes(self):
+        for nombre, plano in PLANOS.items():
+            a, b = plano["tiempos"]["ola"]
+            baja = plano["tiempos"]["toma"] == "cierre"
+            lista = []
+            for n in range(a, b + 1):
+                ola, s = tiempos.valores(plano, n).ola, (n - a) / 30
+                filas = [[borde.cresta(x, ola, s, i, baja) for x in self.X] for i in range(len(borde.FILAS))]
+                lista.append((n, filas, [borde.encaje(x, ola, s, baja) for x in self.X]))
+            yield nombre, baja, lista
+
+    def test_solo_hay_ola_en_su_tramo(self):
+        for nombre, plano in PLANOS.items():
+            a, b = plano["tiempos"]["ola"]
+            con = [n for n, v in enumerate(todos(plano)) if v.ola is not None]
+            self.assertEqual(con, list(range(a, b + 1)), nombre)
+
+    def test_empieza_y_acaba_fuera_del_cuadro(self):
+        for nombre, baja, lista in self.bordes():
+            abajo, arriba = (lista[-1], lista[0]) if baja else (lista[0], lista[-1])
+            for i, fila in enumerate(abajo[1]):
+                self.assertGreater(min(fila) - borde.GARRA[i], borde.ALTO, f"{nombre}: asoma la fila {i}")
+            self.assertGreater(min(abajo[2]), borde.ALTO, f"{nombre}: asoma el encaje")
+            self.assertLess(max(arriba[2]) + borde.FLECOS, 0, f"{nombre}: quedan flecos con el vídeo entero")
+
+    def test_en_algun_fotograma_llena_el_cuadro_ella_sola(self):
+        for nombre, _, lista in self.bordes():
+            llenos = [n for n, filas, encaje in lista
+                      if max(filas[0]) < 0 and min(encaje) - borde.TAPADO > borde.ALTO]
+            self.assertTrue(llenos, nombre)
+
+    def test_el_agua_tapa_el_borde_del_video_y_las_filas_van_en_orden(self):
+        for nombre, _, lista in self.bordes():
+            for n, filas, encaje in lista:
+                for alta, baja in zip(filas, filas[1:]):
+                    self.assertTrue(all(a < b + borde.FALDA for a, b in zip(alta, baja)), f"{nombre}, fotograma {n}")
+                for pie, fin in zip(filas[-1], encaje):
+                    alto = fin - borde.TAPADO  # desde aquí está pintado el vídeo
+                    donde = f"{nombre}, fotograma {n}: {pie:.0f} y {fin:.0f}"
+                    self.assertTrue(pie < alto or alto > borde.ALTO or pie < 0, f"el vídeo asoma sobre el agua, {donde}")
+                    self.assertTrue(pie + borde.FALDA < max(alto, 0) or alto > borde.ALTO, f"la falda asoma entre los flecos, {donde}")
+
+    def test_los_dos_bordes_ondulan(self):
+        for turno in (borde.FILAS[0], borde.ENCAJE):
+            quieta = [borde.linea(x, 0, turno) for x in self.X]
+            self.assertGreater(max(quieta) - min(quieta), borde.VAIVEN)
+            self.assertLessEqual(max(map(abs, quieta)), borde.VAIVEN)
+            pasos = [abs(borde.linea(x, 0.1, turno) - y) for x, y in zip(self.X, quieta)]
+            self.assertGreater(max(pasos), 3)
+
+    def test_la_bajada_es_la_subida_al_reves(self):
+        for turno in (*borde.FILAS, borde.ENCAJE):
+            for k in range(11):
+                self.assertAlmostEqual(borde.pasada(k / 10, turno, True), borde.pasada(1 - k / 10, turno))
+        for n in range(72, 96):
+            v = tiempos.valores(ENTRADA, n)
+            self.assertAlmostEqual(borde.pasada(v.ola, 0), v.ola_delante)
+            self.assertAlmostEqual(borde.pasada(v.ola, 1), v.ola_detras)
+
+    def test_las_garras_van_seguidas_de_lado_a_lado_y_salen_de_la_semilla(self):
+        for i in range(len(borde.FILAS)):
+            lista = borde.garras(7, i)
+            self.assertEqual(lista, borde.garras(7, i))
+            self.assertNotEqual(lista, borde.garras(8, i))
+            self.assertLess(lista[0].x - lista[0].sube, -borde.LADOS + 1)
+            self.assertGreater(lista[-1].x + lista[-1].baja, borde.ANCHO + borde.LADOS)
+            for una, otra in zip(lista, lista[1:]):
+                self.assertAlmostEqual(una.x + una.baja, otra.x - otra.sube)
+                self.assertGreater(borde.alzada(una.x, una), 0.94)
+                self.assertEqual(borde.alzada(una.x + una.baja, una), 0)
+                self.assertLessEqual(una.largo, borde.GARRA[i])
 
 
 class Datos(unittest.TestCase):
