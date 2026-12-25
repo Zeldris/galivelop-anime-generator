@@ -33,7 +33,7 @@ Fotogramas, los dos extremos incluidos. Los ángulos, en pantalla: 0° es la der
 | `toma` | `"entrada"` | `"cierre"` |
 | `linterna` (se enciende) | [0, 8] | [78, 96] |
 | `barrido` | [9, 49] | [87, 128] |
-| `haz` | de -62 a 69, `medio` 6,5 | de 205 a 124, `medio` 6 |
+| `haz` | de -62 a 72, `medio` 8,5 | de 205 a 124, `medio` 6 |
 | `apaga` (el haz) | no tiene | [147, 168] |
 | `ola` | [72, 95] | [0, 23] |
 | `anochece` | no tiene | [78, 110] |
@@ -42,7 +42,7 @@ Un cierre de 8 s tiene que salir cambiando solo `frames` y estas cifras.
 
 ## Decisiones
 
-1. **El haz acaba más abajo que en la pieza 2D** (69° y 124°): así en el fotograma 49 y en el 128 ya ha salido entero de la zona del texto. Tras el barrido, deriva
+1. **El haz sale entero de la zona del texto** al acabar el barrido (72° en `entrada`, como en la pieza 2D, y 124° en `cierre`, más abajo que en ella): así en el fotograma 49 y en el 128 ya ha salido entero de la zona del texto. Tras el barrido, deriva
    muy despacio y sin volver a entrar.
 2. **El haz es una luz de verdad:** su eje en 3D sale del ángulo en pantalla, con la cámara de ese fotograma, inclinado hacia quien mira para que al bajar toque agua, roca y espuma.
 3. **La linterna se queda fija en pantalla,** en (321, 270) y (1446, 236): los rótulos no se mueven. La cámara se desplaza despacio de lado y el volumen se nota en
@@ -79,6 +79,6 @@ Capas en PNG, máscara de la ola y Ficha (GVAG-7); vertical, cuadrado y cierre d
 - Los fotogramas 37 y 60 en `previo`, sacados sueltos y en la tanda de 96: los mismos píxeles (los PNG difieren en la fecha que guarda Blender).
 - Segundos por fotograma, mediana (mínimo a máximo), con la máquina ocupada y sin el primero de cada tanda: `previo` 0,92 (0,59 a 1,33) en 95;
   `estable` 1,96 (1,65 a 2,95) en 3; `alto` 2,78 (2,71 a 2,78) en 2. El primero con los sombreadores sin preparar tarda unos 9 s.
-- `medio` es la mitad de la abertura **en pantalla**, así que el haz sale más estrecho que en la fija de GVAG-4, donde 6,5° era la del cono en 3D
-  (unos 8,7° en pantalla).
+- `medio` es la mitad de la abertura **en pantalla**. En la fija de GVAG-4 los 6,5° eran del cono en 3D, unos 8,7° en pantalla; por eso `entrada` lleva 8,5 y no 6,5.
+  Las cifras de arriba son de antes de ensancharlo.
 - A lo lejos el mar es un tono liso: allí los trazos miden menos de un píxel y chispeaban.
