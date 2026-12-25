@@ -11,7 +11,7 @@
 | **Rama** | `gvag-5-faro` → PR → `v/0.1.0` |
 | **Fase / tarea** | **GVAG-36**, intro de estudio realista con cámara de cine (ficha `docs/tasks/GVAG-36.md`), pedida por la persona al ver el grabado. **GVAG-5, parada**: hechas las partes 1 y 2 de 4; el cierre no se empieza hasta que elija aspecto. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | Parte 2 de GVAG-5 en `gvag-5-faro`; GVAG-3 fusionada en `v/0.1.0` (PR 5) |
-| **Siguiente paso** | Prototipo de la intro en `spike/gvag-36-cine` y enseñárselo en vídeo a la persona, que decide aspecto y duración. Si sigue el grabado: parte 3 de GVAG-5 (hallazgos F, G y H) y revisión de bloque desde `5b652ba` (la ola no está revisada) |
+| **Siguiente paso** | Prototipo de la intro en `spike/gvag-36-cine`, con la dirección de la ficha («el nombre es la costa»): primero la imagen final, luego el vídeo; enseñárselo a la persona, que decide aspecto y duración. Si sigue el grabado: parte 3 de GVAG-5 (hallazgos F, G y H) y revisión de bloque desde `5b652ba` (la ola no está revisada) |
 | **Check** | `bash .claude/gw/scripts/check.sh`: verde |
 
 ## Para la próxima publicación

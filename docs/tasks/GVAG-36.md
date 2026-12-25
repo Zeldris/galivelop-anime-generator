@@ -21,3 +21,19 @@ Un prototipo en su propia rama (`spike/gvag-36-cine`, no se fusiona): un plano c
 
 1. Si este aspecto sustituye al grabado, y dónde: solo en la intro o en todo.
 2. Si la intro sustituye a la entrada de 3,2 s o es una pieza aparte, más larga.
+
+## Dirección (la persona la deja en nuestras manos, 2026-12-25)
+
+«Quédate con la idea, pero quiero calidad tipo Century Fox (mejor)». Del referente se toma el nivel (escala, luz, un plano que impone), nunca su diseño: ni
+focos cruzados, ni monumento dorado, ni su fanfarria.
+
+**Idea: el nombre es la costa.** Un solo plano, sin cortes:
+
+1. **Mar de noche, a ras de agua.** La cámara avanza entre olas grandes y bruma. Al fondo, un punto de luz que gira.
+2. **Paredes de roca mojada.** El haz pasa y descubre, a trozos y muy cerca, unos acantilados enormes. Todavía no se sabe qué son. La espuma rompe en ellos.
+3. **El haz cruza la cámara:** destello y bruma encendida.
+4. **La cámara sube y se aleja.** Los acantilados son las letras del nombre, tan altas como el faro que se levanta entre ellas. Empieza a clarear.
+5. **Imagen final:** el nombre, el faro y el logotipo, con el haz abierto sobre el mar y el reflejo en el agua. Se queda quieta para leerse.
+
+La escala se consigue con lo pequeño: gaviotas, espuma fina, ventanas encendidas y bruma que separa los planos. Rocas, texturas y cielos ajenos, solo CC0 y con su
+licencia apuntada.
