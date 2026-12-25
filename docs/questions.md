@@ -140,24 +140,30 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-16
 - Refs: GVAG-36
-- Status: open
+- Status: answered
 - Asked: 2026-12-25
 - Question: ¿Acercamos la barca al faro al principio, para que imponga más?
 - Recommendation: Sí: cámara más cerca y más baja, y que la linterna salga por arriba del cuadro antes del destello.
+- Answer: La barca avanza hacia la costa; de repente el faro la ciega y le hace mirar al horizonte del mar
+- Answered: 2026-12-25
 
 ## Q-17
 - Refs: GVAG-36
-- Status: open
+- Status: answered
 - Asked: 2026-12-25
 - Question: ¿El destello del haz debe cegar del todo a la cámara?
 - Recommendation: Sí: blanco casi total durante unos 0,25 s.
+- Answer: sí
+- Answered: 2026-12-25
 
 ## Q-18
 - Refs: GVAG-36
-- Status: open
+- Status: answered
 - Asked: 2026-12-25
 - Question: ¿Hacemos más lenta y pesada la salida de las letras?
 - Recommendation: Sí, unos 2 s por letra, aunque la intro crezca alrededor de 1 s.
+- Answer: sí
+- Answered: 2026-12-25
 
 ## Q-19
 - Refs: GVAG-36

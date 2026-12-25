@@ -97,3 +97,17 @@ salidas, `gvag-36/previo-v1/`: `previo-v1.mp4` (momentos 1 a 5, 12,25 s, 640×36
 - **La piedra del GV sube encima de la I**, como un solo bloque, y su celeste se enciende cuando llega el haz.
 - **Flojo:** el faro no impone (cabe entero, a 45 m o más); el destello es un velo azul que no ciega; las letras suben demasiado rápido para su tamaño y el agua las
   tapa cerca de 1 s; las que el haz deja atrás quedan apagadas; la barca vira deprisa; el haz sale de la lámpara en cuentas; brillos con grano en el mar.
+
+## Historia, segunda vuelta de la persona (2026-12-25)
+
+Tras el Previo v1. Manda sobre «Historia» donde no coincidan:
+
+1. **La barca avanza hacia la costa**, con el faro delante.
+2. **De repente el faro la ciega**, casi blanco total (pregunta 17), y ese destello le hace apartar la mirada hacia el horizonte del mar.
+3. **Allí ve salir las letras** mientras el faro las va iluminando, más lentas y pesadas que en la v1 (pregunta 18).
+4. **Se iluminan todas.**
+5. **Un tsunami cubre las letras y arremete contra la barca**; el plano acaba lleno de agua y espuma.
+
+**Cómo lo llevamos a la v2 (propuesta nuestra):** se nota el avance desde el primer segundo, con el faro creciendo en el cuadro y la costa en silueta detrás; el haz
+llega sin avisar; la cámara se aparta de golpe y se asienta despacio en el mar vacío; unos 2 s por letra; giros más suaves después. La pregunta 19 (luz en las letras
+que el haz deja atrás) sigue sin respuesta: se prueba con luz tenue, que es lo recomendado.
