@@ -27,7 +27,8 @@
 | GVAG-1 | Prueba del Motor: el mismo faro plano, en grabado y realista con EEVEE, más Three.js y un fijo en Cycles. Segundos, memoria y si dos Renders salen iguales. Confirmar antes la suma del paquete de Blender | hecha |
 | GVAG-3 | Órdenes propias: fotograma suelto, Previo y Render por tandas cortas que se reanudan, con turno de `gvrun`. Carpeta de salida configurable, en la tarjeta SD, y orden de limpieza que enseña lo que va a borrar | hecha |
 | GVAG-4 | Dos fijas de la entrada (grabado y realista): la persona elige el aspecto de Galivelop y si el 3D cabe en su marca | hecha |
-| GVAG-5 | Escena del faro: torre, rocas, mar que se mueve, haz que ilumina y ola, con los tiempos como datos | en marcha |
+| GVAG-5 | Escena del faro: torre, rocas, mar que se mueve, haz que ilumina y ola, con los tiempos como datos | parada |
+| GVAG-36 | Intro de estudio: faro realista, cámara de cine, luz en el aire, letras y logotipo en 3D. Prueba en vídeo para que la persona elija | en marcha |
 | GVAG-6 | Previo de los dos Planos y Visionado con los textos y el sonido de vídeo | pendiente |
 | GVAG-7 | Render por capas (`fondo`, `haz`, `ola`), Ficha y comprobación de número, tamaño y repetidos; Entrega de P-m0jhh7 | pendiente |
 | GVAG-8 | Taller: guiones propios con tests a partir de lo que sirva de `scenario-labs/skills` y `EL4CTEO/blender-skills` (revisión por hojas de imágenes, encuadre, tandas), leído entero, con el commit fijado y su licencia. Skill `gvag-` solo si queda algo que pida criterio | pendiente |

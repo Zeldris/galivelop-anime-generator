@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `gvag-5-faro` → PR → `v/0.1.0` |
-| **Fase / tarea** | **GVAG-5**, la Escena del faro (ficha `docs/tasks/GVAG-5.md`): hechas las partes 1 y 2 de 4 (`faro/entrada` entera, con la ola), sigue la 3. Presupuesto de compactaciones: 1 |
+| **Fase / tarea** | **GVAG-36**, intro de estudio realista con cámara de cine (ficha `docs/tasks/GVAG-36.md`), pedida por la persona al ver el grabado. **GVAG-5, parada**: hechas las partes 1 y 2 de 4; el cierre no se empieza hasta que elija aspecto. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | Parte 2 de GVAG-5 en `gvag-5-faro`; GVAG-3 fusionada en `v/0.1.0` (PR 5) |
-| **Siguiente paso** | Parte 3 de la ficha: `faro/cierre`, empezando por los hallazgos F, G y H, apuntados en ella (la ola ya baja sola con `toma` `"cierre"`). Luego medir; revisión de bloque desde `5b652ba` (la ola aún no está revisada) y PR a `v/0.1.0`. En la ola: la bajada es la subida al revés (cresta derecha), y si marea en el vídeo se bajan las filas de crestas (`FILAS`); saltarse la Escena cuando la ola llena el cuadro se decide en GVAG-7 |
+| **Siguiente paso** | Prototipo de la intro en `spike/gvag-36-cine` y enseñárselo en vídeo a la persona, que decide aspecto y duración. Si sigue el grabado: parte 3 de GVAG-5 (hallazgos F, G y H) y revisión de bloque desde `5b652ba` (la ola no está revisada) |
 | **Check** | `bash .claude/gw/scripts/check.sh`: verde |
 
 ## Para la próxima publicación
