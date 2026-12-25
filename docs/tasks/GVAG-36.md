@@ -53,3 +53,6 @@ Vale el camino (roca, cielo, mar, escala). **Aún no tiene el nivel pedido.** A 
 5. **Acabado:** roca distinta en cada letra y con agua que escurre, espuma con volumen y letras reflejadas en el mar.
 
 Para el vídeo, además: malla del mar para cualquier cámara, roca más fina para el primer plano, haz sin conos falsos y rociado que se mueva.
+
+**La persona, al verla (2026-12-25):** las letras, de **roca blanca, tipo mármol**. Se hace así: acantilados de mármol blanco con vetas grises, cara del nombre
+labrada y limpia, cantos rotos en bruto, base mojada y más oscura. El faro, también claro, se separa de ellas por distancia, luz y zócalo de piedra oscura.
