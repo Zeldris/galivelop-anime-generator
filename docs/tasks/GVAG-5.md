@@ -3,7 +3,7 @@
 **Objetivo:** una sola Escena, `escenas/faro/`, de la que salen los dos Planos de P-m0jhh7 (`gvsd show P-m0jhh7`), con el aspecto de grabado que eligió la
 persona (D-18) y los tiempos como datos. Aquí se construye y se mide; el Visionado de la persona es GVAG-6, y las capas en PNG, GVAG-7.
 
-**Estado:** en marcha.
+**Estado:** en marcha; hecha la parte 1.
 
 ## Partes, en este orden
 
@@ -69,3 +69,16 @@ Capas en PNG, máscara de la ola y Ficha (GVAG-7); vertical, cuadrado y cierre d
 - [ ] El faro se reconoce como el de GVAG-4 en los dos Planos; el haz aclara roca, agua y espuma; el mar se mueve en calma y sin parpadeo.
 - [ ] El fotograma 0 de `entrada` se entiende. Sin texto, logotipos ni marcas, tampoco en la consola.
 - [ ] Segundos por fotograma a 1080p de cada Nivel y Plano.
+
+## Medido
+
+**Parte 1, `entrada` sin ola** (2026-12-25; las casillas de arriba esperan a los dos Planos):
+
+- Zona del texto, fotogramas 50 a 71 en `previo`: luz máxima 22 y media 21, de 255.
+- El borde del haz cae en su píxel: fotograma 60 en `alto`, fila 700, columna 543, la calculada con 69,14° ± 6,5°.
+- Los fotogramas 37 y 60 en `previo`, sacados sueltos y en la tanda de 96: los mismos píxeles (los PNG difieren en la fecha que guarda Blender).
+- Segundos por fotograma, mediana (mínimo a máximo), con la máquina ocupada y sin el primero de cada tanda: `previo` 0,92 (0,59 a 1,33) en 95;
+  `estable` 1,96 (1,65 a 2,95) en 3; `alto` 2,78 (2,71 a 2,78) en 2. El primero con los sombreadores sin preparar tarda unos 9 s.
+- `medio` es la mitad de la abertura **en pantalla**, así que el haz sale más estrecho que en la fija de GVAG-4, donde 6,5° era la del cono en 3D
+  (unos 8,7° en pantalla).
+- A lo lejos el mar es un tono liso: allí los trazos miden menos de un píxel y chispeaban.

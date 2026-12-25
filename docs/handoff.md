@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `gvag-5-faro` → PR → `v/0.1.0` |
-| **Fase / tarea** | **GVAG-5**, la Escena del faro (ficha `docs/tasks/GVAG-5.md`): en marcha, por la parte 1 de 4. Presupuesto de compactaciones: 1 |
-| **Último punto estable** | GVAG-3 fusionada en `v/0.1.0` (PR 5) |
-| **Siguiente paso** | Parte 1 de la ficha: `faro/entrada` sin ola. Luego la ola, el cierre y medir; revisión y PR a `v/0.1.0` |
+| **Fase / tarea** | **GVAG-5**, la Escena del faro (ficha `docs/tasks/GVAG-5.md`): hecha la parte 1 de 4 (`faro/entrada` sin ola), sigue la 2. Presupuesto de compactaciones: 1 |
+| **Último punto estable** | Parte 1 de GVAG-5 en `gvag-5-faro`; GVAG-3 fusionada en `v/0.1.0` (PR 5) |
+| **Siguiente paso** | Parte 2 de la ficha: la ola (`ola.py`), con `ola_delante` y `ola_detras` de `tiempos.py`. Luego el cierre y medir; revisión y PR a `v/0.1.0` |
 | **Check** | `bash .claude/gw/scripts/check.sh`: verde |
 
 ## Para la próxima publicación
