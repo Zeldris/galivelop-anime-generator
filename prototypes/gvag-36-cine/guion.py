@@ -1,14 +1,15 @@
 """El guion del vídeo: de un segundo t, todos los mandos de escena.py. Sin Blender. Sin argumentos, comprueba los números del plano.
 
-0 a 2,6 el faro nos ve; a 4,6 el haz busca; a 9,4 emerge el nombre; a 10,2 el logotipo; a 12,2 todo iluminado. De 12,2 a 14,5, reservado para la ola."""
+0 a 2,6 el faro nos ve; a 4,6 el haz busca; a 9,4 emerge el nombre; a 10,2 el logotipo; a 12,2 todo iluminado; de 12,2 a 15,7, la ola (ola.py)."""
 import math
 
 import numpy as np
 
 import mar
+import ola
 import plano as P0
 
-FIN, OLA = 12.2, 14.5
+FIN, OLA = ola.EMPIEZA, ola.ACABA
 AGUA_FIN = np.array([.35, .3, .4, .3, .35, .4, .3, .35, .4, .25])
 CAM, FARO = P0.CAM.copy(), P0.FARO.copy()
 GIRO, ALZA, BAL = (math.degrees(v) for v in (P0.GIRO, P0.ALZA, P0.BALANCEO))
@@ -145,8 +146,9 @@ def mandos(t):
     d = np.array([math.sin(a) * math.cos(e), math.cos(a) * math.cos(e), math.sin(e)])
     lejos = min(LAMP[2] / max(-d[2], 1e-3), 260.0)
     mira = PUNTO if t >= 11 else LAMP + d * lejos
-    return dict(t=t, barca=[en(XY[:, 0]), en(XY[:, 1]), en(G_), en(A_), en(B_), en(Z), en(RUMBO)], alturas=[*alt, punto], agua=list(agua), empuje=list(empuje), mira=[float(v) for v in mira],
+    m = dict(t=t, barca=[en(XY[:, 0]), en(XY[:, 1]), en(G_), en(A_), en(B_), en(Z), en(RUMBO)], alturas=[*alt, punto], agua=list(agua), empuje=list(empuje), mira=[float(v) for v in mira],
                 abre=en(_abre), todo=en(_todo), dia=en(_dia), logo=float(esc(t, 9.45, 10.25)))
+    return ola.mandos(m) if t > FIN else m
 
 
 def pon(m):

@@ -44,6 +44,7 @@ OUT, DAT = os.environ["GVAG_OUT"], os.environ["GVAG_DATOS"]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 import mar
+import ola
 import plano as P0
 from nodos import G, rgb
 
@@ -553,6 +554,79 @@ def pon_mar(t, empuje):
     return at
 
 
+# --- la ola del final (ola.py): la cinta, sus rociones y la espuma que tapa la cámara. Nada de esto existe antes de su hora
+def ola_mat():
+    g = G("ola")
+    esp, luz, hueco = g.attr("espuma"), g.attr("luz"), g.attr("hueco")
+    P = g.join(g.attr("du"), g.attr("dw"), 0.0)
+    w = g.node("VectorMath", 0, _set=dict(operation="SCALE"), i0=g.node("TexNoise", "Color", i0=P, Scale=0.05, Detail=4.0), Scale=16.0)
+    q = g.vec("MULTIPLY", g.vec("ADD", P, w), (1.0, 0.42, 1.0))                # la espuma se estira al subir por la pared
+    lace = [g.ramp(g.node("TexVoronoi", "Distance", dict(feature="DISTANCE_TO_EDGE"), Vector=q, Scale=s), 0.0, 0.30) for s in (0.07, 0.21, 0.75)]
+    pat = g.add(g.mul(g.mul(lace[0], g.add(0.35, g.mul(lace[1], 0.65))), g.add(0.45, g.mul(lace[2], 0.35))), g.mul(g.noise(q, 0.16, 8, 0.72), 0.55))
+    foam = g.ramp(g.sub(g.mul(esp, 1.25), pat), -0.04, 0.34)
+    fino = g.noise(P, 0.55, 8, 0.74)
+    foam = g.mul(foam, g.ramp(fino, 0.25, 0.55, g.ramp(esp, 0.5, 1.0, 0.45, 0.95), 1.0))
+    deep = g.mix(luz, rgb("#04141d"), rgb("#1b7686"))
+    blanca = g.mix(g.ramp(g.add(hueco, g.mul(g.sub(fino, 0.5), 0.8)), 0.15, 0.65), rgb("#6f8d99"), rgb("#e6eef1"))       # los surcos, en sombra
+    hgt = g.add(g.mul(g.noise(P, 0.10, 6, 0.6, (1, 0.35, 1)), 1.6), g.add(g.mul(foam, 0.9), g.mul(g.mul(fino, foam), 2.2)))
+    # la luz del cielo atraviesa la parte fina de la cresta
+    pasa = g.mix(foam, g.mix(luz, (0, 0, 0, 1), rgb("#1f8fa0")), rgb("#8fb0bd", 0.35))
+    p = g.node("BsdfPrincipled", None, Base_Color=g.mix(foam, deep, blanca), Roughness=g.ramp(foam, 0, 1, 0.16, 0.9), Normal=g.bump(hgt, 1.0, 0.9), IOR=1.333,
+               Emission_Color=pasa, Emission_Strength=E("OLA_LUZ", 0.10))
+    g.L.new(p.outputs[0], g.out.inputs[0])
+    return g.m
+
+
+def velo_mat():
+    """La espuma sobre la cámara: crece por manchas hasta no dejar huecos."""
+    g = G("velo", blended=True)
+    u, v, _ = g.xyz(g.node("UVMap", 0))
+    z = vivo(g, "velo_zoom")
+    P = g.join(g.mul(g.mul(g.sub(u, 0.5), 1.78), z), g.mul(g.sub(v, 0.35), z), vivo(g, "t", 0.5))
+    w = g.node("VectorMath", 0, _set=dict(operation="SCALE"), i0=g.node("TexNoise", "Color", i0=P, Scale=1.6, Detail=5.0), Scale=0.5)
+    q = g.vec("ADD", P, w)
+    n = g.add(g.mul(g.noise(q, 2.2, 10, 0.68), 0.75), g.mul(g.sub(1.0, v), 0.30))
+    a = g.ramp(g.add(n, g.sub(g.mul(vivo(g, "velo"), 1.75), 1.0)), 0.18, 0.62)
+    burbuja = [g.ramp(g.node("TexVoronoi", "Distance", dict(feature="DISTANCE_TO_EDGE"), Vector=q, Scale=s), 0.0, 0.22) for s in (5.0, 13.0)]
+    b = g.ramp(g.sub(g.add(g.mul(g.noise(q, 3.0, 12, 0.78), 0.8), 0.32), g.add(g.mul(burbuja[0], 0.10), g.mul(burbuja[1], 0.14))), 0.28, 0.72)
+    luz = g.node("Emission", Color=g.mix(b, rgb("#b4cad4"), rgb("#ffffff")), Strength=g.ramp(b, 0, 1, 1.2, 3.8))
+    g.L.new(g.node("MixShader", 0, i0=a, i1=g.node("BsdfTransparent"), i2=luz), g.out.inputs[0])
+    return g.m
+
+
+def pon_ola(t):
+    V, Q, at = ola.malla(P0.CAM, P0.GIRO, t)
+    vacia = [(0, 0, -50), (1, 0, -50), (0, 1, -50)], [(0, 1, 2)]
+    if "ola" not in OBJ:
+        OBJ["ola"] = mesh("ola", V, Q, ola_mat(), 180, at)
+        for k, m in (("ola_fichas", bpy.data.materials["rocion"]), ("ola_gotas", bpy.data.materials["gota"])):
+            OBJ[k] = mesh(k, *vacia, m)
+            OBJ[k].visible_shadow = False
+        OBJ["velo"] = mesh("velo", np.array([(-.95, -.55, 0), (.95, -.55, 0), (.95, .55, 0), (-.95, .55, 0)]), np.array([[0, 1, 2, 3]]), velo_mat())
+        OBJ["velo"].data.uv_layers.new(name="UVMap").data.foreach_set("uv", np.array([0, 0, 1, 0, 1, 1, 0, 1], np.float32))
+        OBJ["velo"].visible_shadow = False
+        lamp("SUN", "relleno", 0.0, (0.70, 0.86, 1.0), aim=(0.35, 0.80, -0.48), angle=math.radians(8), volume_factor=0.0, specular_factor=0.1, use_shadow=False)
+    else:
+        cambia(OBJ["ola"], mesh("ola", V, Q, OBJ["ola"].data.materials[0], 180, at))
+    LUZ["relleno"].data.energy = E("RELLENO", 0.9) * float(0.25 * ola.esc(t, 12.4, 13.4) + 0.75 * ola.esc(t, 14.2, 15.2))
+    r, u, f = P0.ejes()
+    F = ola.fichas(P0.CAM, t)
+    F = F[np.argsort(-((F[:, :3] - P0.CAM) @ f), kind="stable")]
+    c, s = np.cos(F[:, 4]) * F[:, 3] * 0.6, np.sin(F[:, 4]) * F[:, 3] * 0.6
+    esq = [(-c + s, -s - c), (c + s, s - c), (c - s, s + c), (-c - s, -s + c)]
+    V = np.stack([F[:, :3] + a[:, None] * r + b[:, None] * u for a, b in esq], 1).reshape(-1, 3)
+    if len(F):
+        cuadros("ola_fichas", V, len(F), {"semilla": np.repeat(F[:, 5], 4), "fuerza": np.repeat(F[:, 6], 4)})
+    D = ola.gotas(P0.CAM, t)
+    if len(D):
+        cuadros("ola_gotas", (D[:, None, :3] + np.stack([-r, -u, r, u])[None] * D[:, 3, None, None]).reshape(-1, 3), len(D), {})
+    k = ola.pantalla(t)
+    OBJ["velo"].hide_render = k <= 0
+    OBJ["velo"].matrix_world = Matrix.Translation(CAM + 0.5 * Vector(f)) @ Matrix((Vector(r), Vector(u), -Vector(f))).transposed().to_4x4() @ Matrix.Scale(0.55, 4)
+    pon_vivo("velo", k)
+    pon_vivo("velo_zoom", 2.6 * math.exp(-1.5 * max(t - 15.0, 0)))
+
+
 # --- rompiente: rociones de espuma al pie de la piedra
 def rocion_mat():
     g = G("rocion", blended=True)
@@ -889,6 +963,8 @@ def pon(m):
         rociones(t, alt, m["empuje"])
     cortinas(alt, m["agua"])
     gaviotas(t)
+    if t > ola.EMPIEZA:
+        pon_ola(t)
     for k, v in (("t", t), ("dia", m["dia"]), ("cielo", 0.4 + 0.6 * m["dia"]), ("tinte", 0.2 + 0.8 * m["dia"]), ("logo", m["logo"]), ("camx", CAM.x), ("camy", CAM.y), ("camz", CAM.z)):
         pon_vivo(k, v)
     if "orilla" in OBJ:
@@ -918,11 +994,18 @@ def pon(m):
     if BRILLO:
         BRILLO.default_value = 0.22 + 1.2 * ciega
     LUZ["alba"].data.energy, LUZ["falda"].data.energy = E("ALBA", 4.0) * m["dia"], E("FALDA", 3.2e6) * m["todo"]
+    if "alba" in m:                                        # la pared tapa el alba
+        LUZ["alba"].data.energy *= m["alba"]
+        pon_vivo("dia", m["dia"] * m["alba"])
+        pon_vivo("tinte", m["alba"])
+    if "templa" in m:                                      # la ola se echa encima de la linterna: de cerca quemaría
+        for k, w in (("haz", None), ("falda", None), ("linterna", E("LINTERNA", 9e3)), ("derrame", E("DERRAME", 9e4))):
+            LUZ[k].data.energy = (LUZ[k].data.energy if w is None else w) * m["templa"]
     r, u, f = (Vector(v) for v in P0.ejes())
     co.matrix_world = Matrix.Translation(CAM) @ Matrix((r, u, -f)).transposed().to_4x4()
     if "proa" in OBJ:
         rumbo = math.radians(m["barca"][6]) if len(m["barca"]) > 6 else P0.GIRO - math.radians(E("RUMBO", 9))
-        OBJ["proa"].matrix_world = Matrix.Translation(CAM) @ Matrix.Rotation(-rumbo, 4, "Z") @ Matrix.Rotation(-P0.BALANCEO * 2, 4, "Y")
+        OBJ["proa"].matrix_world = Matrix.Translation(CAM) @ Matrix.Rotation(-rumbo, 4, "Z") @ Matrix.Rotation(math.radians(m.get("proa", 0.0)), 4, "X") @ Matrix.Rotation(-P0.BALANCEO * 2, 4, "Y")
     return at
 
 

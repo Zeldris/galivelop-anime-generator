@@ -3,6 +3,8 @@ import math
 
 import numpy as np
 
+import ola
+
 G9 = 9.81
 
 
@@ -84,7 +86,11 @@ def campo(X, Y, cell, t, shore, frente):
     near = np.exp(-np.maximum(s, 0) / 4.5)
     # al pie de la piedra el agua se amontona y la espuma tiene bulto
     bulto = near ** 1.5 * (0.5 + 0.6 * np.clip(_ruido(X + 0.7 * Y, 3.1, 51) * _ruido(X - 1.3 * Y, 2.3, 52) * 2 + 0.4, 0, 1))
-    return H * (1 + 0.3 * near) + 0.9 * bulto, DX, DY, fold, rompe, s
+    H = H * (1 + 0.3 * near) + 0.9 * bulto
+    if t > ola.EMPIEZA:
+        sube, blanca = ola.delante(X, Y, t)
+        H, rompe = H + sube, np.maximum(rompe, blanca)
+    return H, DX, DY, fold, rompe, s
 
 
 def malla(cam, giro, t, shore, frente, rows=1150, cols=900, medio=math.radians(43), cerca=2.5):
@@ -100,4 +106,6 @@ def malla(cam, giro, t, shore, frente, rows=1150, cols=900, medio=math.radians(4
     i = np.arange(rows * cols).reshape(rows, cols)
     Q = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4)
     far = np.repeat(d[:, None], cols, 1)
+    if t > ola.EMPIEZA:                                    # el color va con la ola de cada sitio, no con lo que la grande levanta
+        H = H - ola.delante(X, Y, t)[0]
     return V.astype(np.float32), Q.astype(np.int32), {"orilla": s.ravel(), "rompe": rompe.ravel(), "pliegue": fold.ravel(), "cresta": H.ravel(), "lejos": far.ravel()}

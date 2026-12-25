@@ -10,6 +10,7 @@ frente) está en el commit 425f5ff.
 | `tallar.py` | talla en mármol las nueve letras, la piedra redonda con el GV grabado y cuatro bloques sueltos (`.npz`) |
 | `mar.py` | oleaje por FFT en tres tamaños, rompientes y espuma, sobre un abanico centrado en la barca: vale cualquier cámara |
 | `guion.py` | la línea de tiempo: de un segundo, todos los mandos; sin argumentos, comprueba saltos, choque con el islote y encuadre (con el Python de Blender) |
+| `ola.py` | momento 6, de 12,2 a 15,7 s: la ola como una cinta con perfil propio (crece, vuelca, se rompe), sus rociones y gotas, la espuma que tapa la cámara y cómo se hunden las letras; sin argumentos, comprueba distancias y tiempos (con el Python de Blender) |
 | `nodos.py` | atajos para montar materiales |
 | `escena.py` | monta la Escena y la renderiza; los mandos para el vídeo, en su cabecera |
 | `calibra.py` | busca el color que hay que emitir para que AgX devuelva los colores exactos de la marca (versión 1) |
@@ -29,3 +30,10 @@ frente) está en el commit 425f5ff.
    `./blender.sh previo 5400 escena.py --serie 0,12.2,12 --scale 33.3334 --samples 28`. Un ensayo barato: `--serie 0,12.2,2 --scale 17 --samples 8 --sin volumen,trazado,brillo,foco`;
    segundos sueltos: `--guion 1.6,7,12`.
 7. El vídeo: `ffmpeg -framerate 12 -i previo_%04d.png -c:v libx264 -crf 16 -pix_fmt yuv420p previo-v1.mp4`.
+8. La ola: `./blender.sh ola 5400 escena.py --serie 11.5,15.7,12 --scale 33.3334 --samples 28`. Un ensayo de su forma:
+   `--guion 12.5,13,13.5,14,14.5,15,15.3,15.667 --scale 17 --samples 8 --sin volumen,trazado,brillo,foco`. Antes de 12,2 s no cambia nada de lo anterior.
+
+## Cómo está hecha la ola
+
+Es una malla aparte, no el mar: su perfil sale de trece puntos y pasa de lomo a pared que vuelca y a espuma rota, con cada tramo a su compás. No es agua simulada: no
+rodea las letras ni se conserva. Va a unos 150 m/s, mucho más que una ola de ese alto, porque tiene que salvar 300 m en segundo y medio.
