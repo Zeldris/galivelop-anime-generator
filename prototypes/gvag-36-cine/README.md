@@ -19,4 +19,4 @@ Prueba para tirar: no se fusiona. Hace una imagen fija de 1920×1080 con EEVEE. 
    `ffmpeg -i cliff_side_disp_4k.png -vf scale=2048:2048 -f rawvideo -pix_fmt gray16le alturas.raw`.
 3. `python3 rocas.py contornos.json alturas.raw rocas.npz 0.28`, con el Python que trae Blender (tiene numpy). Unos 5 minutos y 2 procesos; no a la vez que
    un Render: entre los dos agotan la memoria.
-4. `GVAG_OUT=… GVAG_DATOS=… GVAG_ROCAS=rocas.npz ./blender.sh fija 900 escena.py --scale 100 --samples 96`.
+4. `GVAG_OUT=… GVAG_DATOS=… GVAG_ROCAS=rocas.npz ./blender.sh fija 900 escena.py --scale 100 --samples 128`.

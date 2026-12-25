@@ -176,7 +176,7 @@ def piedra_mat():
     P = g.pos()
     x, y, z = g.xyz(P)
     a = g.math("MULTIPLY", g.math("ARCTAN2", g.sub(x, FARO.x), g.mul(g.sub(y, FARO.y), -1.0)), 8.0)
-    br = g.node("TexBrick", None, dict(offset=0.5), Vector=g.join(a, z, 0.0), Color1=rgb("#a9aeac"), Color2=rgb("#868d8d"), Mortar=rgb("#3b4143"),
+    br = g.node("TexBrick", None, dict(offset=0.5), Vector=g.join(a, z, 0.0), Color1=rgb("#c3c8c6"), Color2=rgb("#a3aaa9"), Mortar=rgb("#3b4143"),
                 Scale=1.0, Mortar_Size=0.05, Brick_Width=2.6, Row_Height=1.15)
     d = g.image(tex("dark_rock", "disp"), p)
     c = g.mix(1.0, br.outputs["Color"], g.join(*[g.ramp(d, 0.2, 0.8, 0.6, 1.4)] * 3), "MULTIPLY")
@@ -495,6 +495,13 @@ lamp("POINT", "linterna", 2.6e5, (0.66, 0.88, 1.0), LAMP + Vector((0, -8.0, 0)),
 # el reflejo de la linterna en el agua va aparte: una luz grande y sin sombra, porque el brillo de un punto en el rizo sale como grano
 lamp("POINT", "reflejo", 1.6e5, (0.66, 0.88, 1.0), LAMP + Vector((0, -8.0, 0)), shadow_soft_size=12.0, use_shadow=False, volume_factor=0.0,
      diffuse_factor=0.0, specular_factor=1.0)
+# el pie de cada L se recorta sobre lo que tiene detrás: focos escondidos que lavan de luz la base del faro y la celosía
+for n, w, o, a in (("foco faro", 2.8e4, FARO, 1.0), ("foco baliza", 1.6e4, BALIZA, 0.5)):
+    lamp("AREA", n, w, (0.70, 0.90, 1.0), Vector((o.x, o.y - 15, 12)), aim=(0, 1, 0.75), size=12 * a, volume_factor=0.0, specular_factor=0.0, use_shadow=False)
+    solo = bpy.data.collections.new(n)      # solo alumbra lo que hay detrás del pie, nunca la roca
+    for m in [m for m in scene.objects if m.type == "MESH" and m.data.materials and m.data.materials[0].name in ("torre", "piedra", "acero")]:
+        solo.objects.link(m)
+    bpy.data.objects[n].light_linking.receiver_collection = solo
 lamp("AREA", "logo", 3.0e4, (0.10, 0.55, 1.0), BALIZA + Vector((0, -12, 94)), aim=(0, -1, -0.35), size=26)
 
 
