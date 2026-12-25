@@ -56,3 +56,6 @@ Para el vídeo, además: malla del mar para cualquier cámara, roca más fina pa
 
 **La persona, al verla (2026-12-25):** las letras, de **roca blanca, tipo mármol**. Se hace así: acantilados de mármol blanco con vetas grises, cara del nombre
 labrada y limpia, cantos rotos en bruto, base mojada y más oscura. El faro, también claro, se separa de ellas por distancia, luz y zócalo de piedra oscura.
+
+**El logotipo, idea de la persona (2026-12-25):** es el **punto de la I**: una roca redonda de mármol blanco con el GV grabado en la piedra. Sustituye al bloque
+celeste de la corrección 2. Se prueba el surco relleno de celeste y en piedra desnuda, y el haz del faro lo señala.
