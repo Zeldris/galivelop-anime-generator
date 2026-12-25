@@ -6,7 +6,7 @@ import numpy as np
 import ola
 import plano as P0
 
-PRIMERA, REPARTO = ola.INICIO + 0.85, 1.5       # cuándo levanta la primera y cuánto tardan en irse todas
+PRIMERA, REPARTO = ola.INICIO + 1.0, 1.55       # cuándo levanta la primera y cuánto tardan en irse todas
 BARCA = P0.CAM.copy()
 
 
@@ -20,7 +20,7 @@ def _bandada():
     for n, j in enumerate(sorted(range(15), key=lambda j: -out[j]["c"][1] + q.uniform(-12, 12))):       # antes las que la ola tiene más cerca
         a = out[j]
         a["ts"] = PRIMERA + REPARTO * n / 14 + q.uniform(-0.06, 0.06)
-        cerca = n % 3 == 0                                # una de cada tres pasa baja, junto a la barca; las demás se abren
+        cerca = n % 2 == 0 and n < 10                     # cinco de las primeras pasan bajas, sobre la barca; las demás se abren
         lado = q.uniform(-10, 22) if cerca else q.uniform(-85, 75)
         a["meta"] = BARCA + [lado, 0, q.uniform(26, 44) if cerca else q.uniform(130, 185)]
         a["v"] = q.uniform(74, 82) if cerca else q.uniform(58, 68)
