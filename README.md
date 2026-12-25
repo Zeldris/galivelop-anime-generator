@@ -6,8 +6,43 @@ Animación y 3D de los proyectos Galivelop: objetos, ambientes y personajes, ent
 
 ## Estado
 
-Empezando: solo hay diseño, todavía no genera nada. El diseño está en [`docs/ddd.md`](docs/ddd.md), y lo investigado, en
+Empezando: ya saca fotogramas, Previos y Renders de una Escena de prueba; todavía no hay Planos de verdad. El diseño está en [`docs/ddd.md`](docs/ddd.md), y lo investigado, en
 [`docs/research/`](docs/research/).
+
+## Uso
+
+Python 3.11 o posterior, sin dependencias; además Blender (la versión de [`gvag/motor.json`](gvag/motor.json)), `ffmpeg` y `gvrun`.
+
+La configuración es de cada máquina: `~/.config/galivelop-anime/config.json`, o el archivo que diga `GVAG_CONFIG`.
+
+```json
+{
+  "salida": "/ruta/a/la/salida",
+  "montaje": "/ruta/al/punto/de/montaje",
+  "blender": "/ruta/a/blender",
+  "usuario_blender": "/ruta/a/la/carpeta/de/usuario/de/blender"
+}
+```
+
+- `salida`: donde quedan las Series (fotogramas y vídeos), fuera del repo.
+- `montaje` (opcional): con ella, `salida` tiene que estar dentro, y si no está montada no se escribe nada.
+- `blender`: el ejecutable.
+- `usuario_blender`: su carpeta de usuario (`BLENDER_USER_RESOURCES`).
+
+El Plano se nombra `<escena>/<plano>`; las Escenas están en [`escenas/`](escenas/).
+
+```sh
+bin/gvag fotograma prueba/cubo 0 6           # fotogramas sueltos (--nivel estable); sin los síes, pocos
+bin/gvag previo prueba/cubo                  # todos en previo y un vídeo ligero
+bin/gvag aprobar prueba/cubo previo          # el sí de la persona
+bin/gvag aprobar prueba/cubo fotograma 6     # el sí de la persona a un fotograma (--nivel estable)
+bin/gvag render prueba/cubo                  # todos y un vídeo (--nivel estable); pide los dos síes
+bin/gvag estado                              # hechos, pendientes, tiempos y síes
+bin/gvag limpiar                             # lo que sobra; borra solo con el código que enseña
+```
+
+Los Niveles están en [`gvag/niveles.json`](gvag/niveles.json); sin `--nivel` es `alto`. Si una orden se corta, repetirla saca
+solo lo que falta. El contrato entero: [`docs/tasks/GVAG-3.md`](docs/tasks/GVAG-3.md).
 
 ## Con quién trabaja
 

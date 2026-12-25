@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `gvag-4-aspecto` → PR → `v/0.1.0`. El prototipo, en `spike/gvag-4-aspecto` (no se fusiona) |
-| **Fase / tarea** | **GVAG-4** cerrada: grabado, y 3D en la marca solo en vídeo y con reglas (D-18 y D-19). Presupuesto de compactaciones: 2 |
-| **Último punto estable** | GVAG-1 fusionada en `v/0.1.0` (PR 3) |
-| **Siguiente paso** | 1) Fusionar el PR de `gvag-4-aspecto` en `v/0.1.0` con el CI en verde. 2) GVAG-3, las órdenes propias, en rama nueva desde `v/0.1.0` |
+| **Rama** | `gvag-3-ordenes` → PR → `v/0.1.0` |
+| **Fase / tarea** | **GVAG-3** hecha (ficha `docs/tasks/GVAG-3.md`); falta fusionar su PR. Presupuesto de compactaciones: 1 |
+| **Último punto estable** | GVAG-4 fusionada en `v/0.1.0` (PR 4) |
+| **Siguiente paso** | 1) Fusionar el PR de `gvag-3-ordenes` en `v/0.1.0` con el CI en verde. 2) GVAG-5, la Escena del faro, en rama nueva desde `v/0.1.0`: saca las cifras a 1080p |
 | **Check** | `bash .claude/gw/scripts/check.sh`: verde |
 
 ## Para la próxima publicación
@@ -20,10 +20,11 @@ Nada todavía: la 0.1.0 está en marcha.
 
 ## Hecho (5 últimas)
 
-1. 2026-12-25 — GVAG-4: dos fijas de la entrada; la persona elige grabado. Método enviado a `galivelop-image-generator` (P-z3bfyc).
-2. 2026-12-24 — GVAG-1: prueba del Motor; EEVEE principal, Three.js para lo sencillo, Cycles solo fijas.
-3. 2026-12-24 — GVAG-2: roadmap de la 0.0.0 a la 1.0.0 y DDD aprobados; retro de la 0.0.0 aplicada.
-4. 2026-12-24 — DDD borrador 1, investigación de 3D en la Deck, licencias y flujo Galivelop-workflow v0.11.0.
+1. 2026-12-25 — GVAG-3: órdenes propias (`bin/gvag`), probadas con Blender: un Render cortado se reanuda con los mismos píxeles.
+2. 2026-12-25 — GVAG-4: dos fijas de la entrada; la persona elige grabado. Método enviado a `galivelop-image-generator` (P-z3bfyc).
+3. 2026-12-24 — GVAG-1: prueba del Motor; EEVEE principal, Three.js para lo sencillo, Cycles solo fijas.
+4. 2026-12-24 — GVAG-2: roadmap de la 0.0.0 a la 1.0.0 y DDD aprobados; retro de la 0.0.0 aplicada.
+5. 2026-12-24 — DDD borrador 1, investigación de 3D en la Deck, licencias y flujo Galivelop-workflow v0.11.0.
 
 ## Pendiente
 
