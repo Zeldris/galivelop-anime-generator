@@ -21,7 +21,7 @@ from mathutils import Matrix, Vector
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--name", default="fija")
-ap.add_argument("--scale", type=int, default=50)
+ap.add_argument("--scale", type=float, default=50)
 ap.add_argument("--samples", type=int, default=32)
 ap.add_argument("--sin", default="", help="partes que se quitan, separadas por comas: volumen,espuma,brillo,trazado,foco")
 ap.add_argument("--crop", default="", help="x0,y0,x1,y1 en píxeles de 1920x1080")
@@ -844,7 +844,7 @@ co = bpy.data.objects.new("cam", cam)
 scene.collection.objects.link(co)
 scene.camera = co
 R = scene.render
-R.resolution_x, R.resolution_y, R.resolution_percentage, R.fps = 1920, 1080, A.scale, 24
+R.resolution_x, R.resolution_y, R.resolution_percentage, R.fps = round(19.2 * A.scale), round(10.8 * A.scale), 100, 24
 if A.crop:
     x0, y0, x1, y1 = map(float, A.crop.split(","))
     R.use_border = R.use_crop_to_border = True
@@ -912,11 +912,11 @@ def pon(m):
     # de cerca el haz quema: se templa según lo lejos que cae. Y al que le da de lleno en los ojos, lo deslumbra
     cae = min(LAMP.z / max(-ax.z, 1e-3), 230) / 230
     o.data.energy = E("HAZ", 2.4e6) * max(cae ** 1.3, 0.12)
-    ciega = math.exp(-(math.degrees(ax.angle(CAM - LAMP)) / 5.0) ** 2)
-    LENTE.default_value = 90.0 * (1 + 25 * ciega)
-    scene.view_settings.exposure = E("EXPO", 0.0) + 1.3 * ciega
+    ciega = math.exp(-(math.degrees(ax.angle(CAM - LAMP)) / 6.5) ** 2)
+    LENTE.default_value = 90.0 * (1 + 60 * ciega)
+    scene.view_settings.exposure = E("EXPO", 0.0) + 2.8 * ciega
     if BRILLO:
-        BRILLO.default_value = 0.22 + 0.7 * ciega
+        BRILLO.default_value = 0.22 + 1.2 * ciega
     LUZ["alba"].data.energy, LUZ["falda"].data.energy = E("ALBA", 4.0) * m["dia"], E("FALDA", 3.2e6) * m["todo"]
     r, u, f = (Vector(v) for v in P0.ejes())
     co.matrix_world = Matrix.Translation(CAM) @ Matrix((r, u, -f)).transposed().to_4x4()

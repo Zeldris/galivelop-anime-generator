@@ -122,9 +122,9 @@ _c = np.array([*(np.interp(CRUZA, T, XY[:, k]) for k in (0, 1)), np.interp(CRUZA
 _ac, _ec = _hacia(_c)
 _claves = [(-1.0, _ac - 118, -9), (0.0, _ac - 80, -14), (1.05, _ac - 27, _ec + 5), (CRUZA, _ac, _ec), (2.1, _ac + 24, -24), (2.8, _ac + 54, -13), (3.7, _ac + 88, -9)]
 for _i in range(9):
-    _p = _hacia([*cara(_i), 22 if _i < 8 else 40])
-    _claves.append((SALE[_i] + 0.22, *_p))
-_claves += [(8.75, _hacia([*cara(8), 46])[0] + 0.5, _hacia([*cara(8), 46])[1]), (10.0, *_hacia(PUNTO))]
+    _p = _hacia([*cara(_i), 30 if _i < 8 else 40])
+    _claves.append((SALE[_i] + 0.50, *_p))
+_claves += [(8.90, _hacia([*cara(8), 46])[0] + 0.5, _hacia([*cara(8), 46])[1]), (10.15, *_hacia(PUNTO))]
 _az, _el = curva(0.10, *[(t, a) for t, a, _ in _claves]), curva(0.10, *[(t, e) for t, _, e in _claves])
 _abre = curva(0.2, (0, 12), (1.8, 12), (3.2, 10), (5.0, 12), (8.5, 12), (10.0, 13))
 _todo = curva(0.15, (0, 0.02), (4.6, 0.03), (6.5, 0.14), (9.7, 0.20), (11.3, 1.0))
@@ -146,7 +146,7 @@ def mandos(t):
     lejos = min(LAMP[2] / max(-d[2], 1e-3), 260.0)
     mira = PUNTO if t >= 11 else LAMP + d * lejos
     return dict(t=t, barca=[en(XY[:, 0]), en(XY[:, 1]), en(G_), en(A_), en(B_), en(Z), en(RUMBO)], alturas=[*alt, punto], agua=list(agua), empuje=list(empuje), mira=[float(v) for v in mira],
-                abre=en(_abre), todo=en(_todo), dia=en(_dia), logo=float(esc(t, 9.35, 10.15)))
+                abre=en(_abre), todo=en(_todo), dia=en(_dia), logo=float(esc(t, 9.45, 10.25)))
 
 
 def pon(m):

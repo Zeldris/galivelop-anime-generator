@@ -26,6 +26,6 @@ frente) está en el commit 425f5ff.
 5. Una letra a medio salir, con el agua cayendo: añade a lo anterior
    `--alturas 1,1,.55,0,0,0,0,0,0,0 --agua .5,.65,1,0,0,0,0,0,0,0 --mira 2 --todo 0.12 --dia 0.45 --abre 15`. El GV sin color: `--logo piedra`.
 6. El Previo, momentos 1 a 5, en un solo proceso (los fotogramas que ya estén no se repiten, así que tras un corte basta con lanzarlo otra vez):
-   `./blender.sh previo 5400 escena.py --serie 0,12.2,12 --scale 33.3334 --samples 12`. Un ensayo barato: `--serie 0,12.2,2 --scale 17 --samples 8 --sin volumen,trazado,brillo,foco`;
+   `./blender.sh previo 5400 escena.py --serie 0,12.2,12 --scale 33.3334 --samples 28`. Un ensayo barato: `--serie 0,12.2,2 --scale 17 --samples 8 --sin volumen,trazado,brillo,foco`;
    segundos sueltos: `--guion 1.6,7,12`.
 7. El vídeo: `ffmpeg -framerate 12 -i previo_%04d.png -c:v libx264 -crf 16 -pix_fmt yuv420p previo-v1.mp4`.
