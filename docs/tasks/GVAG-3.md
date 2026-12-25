@@ -1,0 +1,58 @@
+# GVAG-3: órdenes propias
+
+**Objetivo:** sacar un fotograma suelto, un Previo o un Render con una orden, sin perder lo hecho si se corta y sin saltarse los síes de la persona.
+
+**Estado:** en marcha.
+
+## Órdenes
+
+`bin/gvag <orden>`; el Plano se nombra `<escena>/<plano>`, por ejemplo `faro/entrada`. Python 3 sin dependencias.
+
+| Orden | Qué hace |
+|---|---|
+| `fotograma <plano> <n>... [--nivel alto]` | Saca los fotogramas `n` en ese Nivel |
+| `previo <plano>` | Todos los fotogramas en Nivel `previo` y un vídeo ligero |
+| `render <plano> [--nivel alto]` | Todos los fotogramas en `estable` o `alto`, y un vídeo ligero. Se niega sin los dos síes |
+| `aprobar <plano> previo` · `aprobar <plano> fotograma <n> [--nivel alto]` | Apunta el sí **de la persona**; el agente no lo escribe por ella |
+| `estado [<plano>]` | Hechos y pendientes, segundos por fotograma, tiempo que falta y síes |
+| `limpiar [--borrar <código>]` | Enseña lo que sobra y cuánto ocupa; solo borra con el código de esa misma lista |
+
+## Contrato de una Escena
+
+`escenas/<escena>/escena.py`, que corre dentro de Blender, y `escenas/<escena>/planos.json`:
+
+- `planos.json`: `{"<plano>": {"frames", "fps", "size": [ancho, alto], "background": "opaque"|"transparent", "semilla", "tiempos": {…}}}`. `tiempos` es libre: lo lee la Escena.
+- `montar(plano, nivel)`: deja la Escena hecha, con su cámara. `fotograma(n)`, opcional: se llama antes de cada fotograma, después de `frame_set(n)`.
+- Un fotograma depende solo de `n`, nunca de los anteriores: si no, reanudar cambiaría la imagen.
+- Tamaño, fps, muestras, formato y transparencia los pone `gvag`, no la Escena.
+
+## Decisiones
+
+1. **La Serie es la unidad en disco:** `<salida>/planos/<escena>/<plano>/<nivel>-<huella>/0000.png…`. La huella sale del código de la Escena, la entrada
+   del Plano, el Nivel, el Motor y el guion que corre dentro de Blender. Si algo de eso cambia, es otra Serie: nunca se mezclan fotogramas de dos versiones.
+2. **Se renderiza una copia** de la Escena guardada en la Serie, no el archivo de trabajo: editar a media noche no estropea el Render en marcha.
+3. **Tandas por tiempo** (300 s): cada una es un proceso de Blender con su turno de `gvrun hold gpu`, que se suelta al acabar para que entren otros repos.
+   Una tanda sin ningún fotograma nuevo para la orden con el motivo; no reintenta sin fin.
+4. **Un fotograma está hecho cuando existe con su nombre final:** se escribe aparte y se renombra. Al reanudar se comprueba que el PNG acaba bien.
+5. **Un fotograma suelto entra en la misma Serie que el Render** de su Nivel, y este no lo repite: GVAG-1 comprobó que salen iguales.
+6. **Los síes** van en `escenas/<escena>/aprobado.json`, en git. El del Previo vale mientras no cambie la entrada del Plano; el del fotograma, mientras no
+   cambie la huella y para su Nivel. Cambiar el movimiento en el código sin tocar los tiempos no invalida el Previo: eso lo vigila quien lleva la Escena.
+7. **Configuración local** en `~/.config/galivelop-anime/config.json` (`GVAG_CONFIG` la cambia): `salida`, `montaje`, `blender`, `usuario_blender`. Con `montaje`
+   que no está montado, ninguna orden escribe nada: si no, llenaría el disco interno.
+8. **Motor fijado** en `gvag/motor.json` (versión y controlador gráfico); si el instalado es otro, o la GPU real no es la que toca, falla.
+9. **Limpiar toca solo Series propias** (con su `serie.json`), viejas y sin sí de la persona, y nunca una en uso. Lo demás lo enseña como ajeno.
+
+**Niveles** (`gvag/niveles.json`): `previo`, mitad de tamaño y 8 muestras; `estable`, tamaño entero y 16; `alto`, tamaño entero y 32.
+
+## Fuera
+
+Capas, Ficha y comprobación de repetidos (GVAG-7); Medidas (GVAG-10); cola que sobrevive a un reinicio (GVAG-33).
+
+## Aceptación
+
+- [ ] Cortar un Render a la mitad y repetir la orden da los mismos píxeles que hacerlo de un tirón, con Blender de verdad.
+- [ ] `render` sin los síes, o con uno caducado, se niega y dice cuál falta.
+- [ ] Sin la tarjeta montada no se crea ni una carpeta.
+- [ ] `limpiar` sin código no borra; con un código de otra lista, tampoco; no toca lo ajeno, lo aprobado ni lo que está en uso.
+- [ ] Segundos por fotograma de cada Nivel, medidos.
+- [ ] Los tests corren en el check y en el CI sin Blender ni GPU.
