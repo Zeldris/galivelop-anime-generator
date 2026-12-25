@@ -122,3 +122,16 @@ su forma y su ritmo. Es un sí a la ola, no al movimiento entero, que se decide 
 - **Vale:** crece tras las letras, las tapa, llega a la barca y el último fotograma es todo espuma, sin huecos.
 - **Flojo:** cerca de 1 s, la pared rota parece hielo o nieve; el agua atraviesa las letras en vez de abrirse; va a unos 150 m/s; el paso a blanco dura unos 3 fotogramas.
 - **Para la v2:** solo se retoca ese tramo, con rociones y bruma, sin cambiar el resto. Simular el agua solo si así no convence a la persona.
+
+## Previo en movimiento, segunda versión (2026-12-26)
+
+En `spike/gvag-36-cine` (9f5ecb3), del faro a la espuma. En la carpeta de salidas, `gvag-36/previo-v2/`: `previo-v2.mp4` (194 fotogramas, 16,17 s, 640×360, 12 por segundo) y
+`hoja-v2.png`. **Por ver la persona** (preguntas 20 y 21); nosotros solo lo hemos revisado en hojas, no en reproducción.
+
+- **Tiempos:** avance hasta 3,3 s; destello a 3,33; mar vacío de 4,1 a 5,7; letras de 5,3 a 11,7; todo iluminado a 12,1; ola desde 12,6; todo espuma desde 15,7.
+- **Vale:** el faro crece hasta salirse del cuadro; el blanco dura 4 fotogramas (0,33 s) y es uno solo; letras de 2,1 s con luz tenue detrás del haz; el nombre entero se ve unos
+  1,7 s; la ola es la de `ola-v1`, sin cambios.
+- **Corte escondido:** en pleno blanco, la barca salta de 36 a unos 78 m del faro, porque el encuadre final pide el faro entero. Deja de ser un solo plano.
+- **Flojo:** el giro de la mirada queda casi dentro del blanco y se ve poco; al volver, el faro asoma más pequeño por la derecha 2 o 3 fotogramas; la costa se ve poco; franjas
+  oscuras en algunas letras con luz tenue; la pared de la ola sigue pareciendo hielo de 14,3 a 15,4 s (se probó bruma por encima, borraba el relieve y quedó apagada).
+- **Medido:** 15,7 s por fotograma, 51 min en total; 2,6 GB de RAM y 4,8 GB de GPU.
