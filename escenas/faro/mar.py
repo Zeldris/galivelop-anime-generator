@@ -1,0 +1,99 @@
+"""El mar: una malla quieta en el mundo, repartida según la pantalla, cuyas alturas salen solo del segundo."""
+import math
+
+import bpy
+import numpy as np
+
+import tinta
+from torre import OJO, ROCAS
+
+FILAS, COLUMNAS = 520, 760
+MARGEN = 90  # px de más a cada lado del cuadro
+CALMA = 0.5  # las olas, a la mitad de su velocidad real
+ADELANTO = 0.8  # segundos: con él, el fotograma 60 lleva las olas de la fija aprobada en GVAG-4
+
+_datos = _sitios = _senos = _cosenos = _ritmos = _roca = _junto = None
+
+
+def _distancias(focal):
+    """De la cámara a cada fila: cada medio píxel, y más juntas al llegar al horizonte."""
+    return focal * OJO / np.concatenate([np.linspace(235, 1.0, FILAS - 12), np.geomspace(0.9, 0.05, 12)])
+
+
+def _a_la_roca(x, y):
+    """Distancia a la orilla de la roca más cercana."""
+    cerca = np.full(x.shape, 9.0)
+    for rx, ry, rz, sx, sy, sz in ROCAS:
+        w = math.sqrt(max(0.05, 1 - (rz / sz) ** 2))  # lo que mide la roca a la altura del agua
+        e = np.sqrt(((x - rx) / (sx * w)) ** 2 + ((y - ry) / (sy * w)) ** 2)
+        cerca = np.minimum(cerca, (e - 1) * min(sx, sy) * w)
+    return cerca
+
+
+def _malla(material, coleccion):
+    datos = bpy.data.meshes.new("mar")
+    i = np.arange(FILAS * COLUMNAS, dtype=np.int32).reshape(FILAS, COLUMNAS)
+    caras = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4)
+    datos.vertices.add(i.size)
+    datos.loops.add(caras.size)
+    datos.loops.foreach_set("vertex_index", caras.ravel())
+    datos.polygons.add(len(caras))
+    datos.polygons.foreach_set("loop_start", np.arange(0, caras.size, 4, dtype=np.int32))
+    datos.vertices.foreach_set("co", _sitios.ravel())
+    datos.update(calc_edges=True)
+    datos.shade_smooth()
+    datos.materials.append(material)
+    for nombre in ("espuma", "cresta", "cerca"):
+        datos.attributes.new(nombre, "FLOAT", "POINT")
+    objeto = bpy.data.objects.new("mar", datos)
+    objeto.visible_shadow = False
+    coleccion.objects.link(objeto)
+    return datos
+
+
+def construir(m, coleccion, focal, distancia_camara, lados):
+    """`lados(d)`: de dónde a dónde se ve el agua a la distancia `d`, contando todo el paseo de la cámara."""
+    global _datos, _sitios, _senos, _cosenos, _ritmos, _roca, _junto
+    d = _distancias(focal)
+    izquierda, derecha = lados(d, MARGEN)
+    x = izquierda[:, None] + (derecha - izquierda)[:, None] * np.linspace(0, 1, COLUMNAS)
+    y = np.repeat((d - distancia_camara)[:, None], COLUMNAS, 1)
+    _sitios = np.stack([x, y, np.zeros_like(x)], -1).reshape(-1, 3).astype(np.float32)
+
+    # sen(a - wt) = sen a · cos wt - cos a · sen wt: por fotograma queda una suma con pesos.
+    azar = np.random.default_rng(3)
+    celda = np.abs(np.gradient(d))[:, None]
+    largos = np.geomspace(0.45, 11, 46)
+    _ritmos = CALMA * np.sqrt(9.8 * math.tau / largos)
+    _senos = np.empty((len(largos), x.size), np.float32)
+    _cosenos = np.empty_like(_senos)
+    for i, largo in enumerate(largos):
+        rumbo, k = azar.normal(-1.25, 0.55), math.tau / largo
+        fase = k * (x * math.cos(rumbo) + y * math.sin(rumbo)) + azar.uniform(0, 6.28) - _ritmos[i] * ADELANTO
+        # Fuera lo que no cabe en la malla; y lo corto, bajo: movía los trazos a saltitos.
+        alto = np.clip(largo / (4 * celda) - 0.5, 0, 1) * 0.0052 * largo ** 0.8 * min(1, (largo / 2) ** 2)
+        _senos[i], _cosenos[i] = (alto * np.sin(fase)).ravel(), (alto * np.cos(fase)).ravel()
+
+    roca = _a_la_roca(x, y).ravel()
+    _junto = np.flatnonzero(roca < 1.5)
+    _roca = roca[_junto]
+    _datos = _malla(m["mar"], coleccion)
+    cerca = np.repeat(np.clip(1.4 - d / 90, 0, 1), COLUMNAS).astype(np.float32)
+    _datos.attributes["cerca"].data.foreach_set("value", cerca)
+
+
+def mover(m, segundos):
+    alto = np.cos(_ritmos * segundos).astype(np.float32) @ _senos - np.sin(_ritmos * segundos).astype(np.float32) @ _cosenos
+    cresta = np.clip(alto / 0.12, -1, 1)
+    # La espuma avanza y se retira despacio, cada tramo de orilla a su tiempo.
+    x, y = _sitios[_junto, 0], _sitios[_junto, 1]
+    vaiven = 0.10 * np.sin(1.9 * (segundos - 2) + 1.1 * x + 0.7 * y) - 0.10 * np.sin(1.1 * x + 0.7 * y)
+    orilla = np.clip(1 - (_roca + vaiven) / 1.05, 0, 1) ** 1.3
+    espuma = np.zeros_like(alto)
+    espuma[_junto] = orilla
+    _sitios[:, 2] = alto * (1 + 0.6 * espuma) + 0.10 * espuma ** 2
+    _datos.vertices.foreach_set("co", _sitios.ravel())
+    _datos.attributes["espuma"].data.foreach_set("value", espuma)
+    _datos.attributes["cresta"].data.foreach_set("value", cresta)
+    _datos.update()
+    tinta.poner(m["mar"], "segundos", segundos)

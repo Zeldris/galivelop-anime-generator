@@ -1,0 +1,294 @@
+"""Los materiales de grabado: línea clara sobre noche que engorda con la luz. Y `malla`, que los pone en un objeto.
+
+Las líneas salen de la posición en el mundo, nunca de la pantalla: no nadan cuando se mueve la cámara.
+"""
+import math
+
+import bpy
+
+NOCHE, PAPEL, HONDO, CIELO = "#0d171e", "#fbfcfd", "#0072a8", "#1aa6df"
+GRIS = "#c9d3d9"
+
+
+def _lineal(c):
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def rgb(hexa, k=1.0):
+    return tuple(_lineal(int(hexa[i:i + 2], 16) / 255) * k for i in (1, 3, 5)) + (1.0,)
+
+
+def malla(nombre, vertices, caras, material, coleccion, suave=None):
+    """Objeto nuevo. `suave`: grados de pliegue por debajo de los que no se ve la arista."""
+    datos = bpy.data.meshes.new(nombre)
+    datos.from_pydata(vertices, [], caras)
+    datos.materials.append(material)
+    if suave is not None:
+        datos.shade_smooth()
+        datos.set_sharp_from_angle(angle=math.radians(suave))
+    objeto = bpy.data.objects.new(nombre, datos)
+    coleccion.objects.link(objeto)
+    return objeto
+
+
+def poner(material, nombre, x):
+    """Cambia un `Nodos.valor` del material."""
+    material.node_tree.nodes[nombre].outputs[0].default_value = x
+
+
+class Nodos:
+    """Un material y los atajos para montar sus nodos."""
+
+    def __init__(self, nombre, mezclado=False):
+        self.material = bpy.data.materials.new(nombre)
+        self.material.use_nodes = True
+        self.nodos, self.enlaces = self.material.node_tree.nodes, self.material.node_tree.links
+        self.nodos.clear()
+        self.salida = self.nuevo("OutputMaterial")
+        if mezclado:
+            self.material.surface_render_method = "BLENDED"
+
+    def nuevo(self, tipo):
+        return self.nodos.new("ShaderNode" + tipo)
+
+    def conectar(self, entrada, x):
+        if isinstance(x, bpy.types.NodeSocket):
+            self.enlaces.new(x, entrada)
+        elif x is not None:
+            entrada.default_value = x
+
+    def valor(self, nombre, x=0.0):
+        """Un número que cambia con el fotograma: se pone con `poner`."""
+        nodo = self.nuevo("Value")
+        nodo.name = nombre
+        nodo.outputs[0].default_value = x
+        return nodo.outputs[0]
+
+    def mat(self, operacion, a, b=None, c=None, tope=False):
+        nodo = self.nuevo("Math")
+        nodo.operation, nodo.use_clamp = operacion, tope
+        for entrada, x in zip(nodo.inputs, (a, b, c)):
+            self.conectar(entrada, x)
+        return nodo.outputs[0]
+
+    def vec(self, operacion, a, b=None, salida="Vector"):
+        nodo = self.nuevo("VectorMath")
+        nodo.operation = operacion
+        self.conectar(nodo.inputs[0], a)
+        self.conectar(nodo.inputs[1], b)
+        return nodo.outputs[salida]
+
+    def mezcla(self, f, a, b, modo="MIX"):
+        nodo = self.nuevo("Mix")
+        nodo.data_type, nodo.blend_type = "RGBA", modo
+        for i, x in ((0, f), (6, a), (7, b)):
+            self.conectar(nodo.inputs[i], x)
+        return nodo.outputs[2]
+
+    def rampa(self, f, paradas):
+        nodo = self.nuevo("ValToRGB")
+        self.conectar(nodo.inputs[0], f)
+        puntos = nodo.color_ramp.elements
+        puntos[0].position, puntos[0].color = paradas[0]
+        puntos[1].position, puntos[1].color = paradas[-1]
+        for sitio, color in paradas[1:-1]:
+            puntos.new(sitio).color = color
+        return nodo.outputs[0]
+
+    def ruido(self, v, escala, detalle=3.0, aspereza=0.5, estira=None, w=None):
+        """`w`: cuarta dimensión, para que el dibujo cambie con el tiempo sin moverse de sitio."""
+        nodo = self.nuevo("TexNoise")
+        if w is not None:
+            nodo.noise_dimensions = "4D"
+            self.conectar(nodo.inputs["W"], w)
+        self.conectar(nodo.inputs["Vector"], self.vec("MULTIPLY", v, estira) if estira else v)
+        nodo.inputs["Scale"].default_value = escala
+        nodo.inputs["Detail"].default_value = detalle
+        nodo.inputs["Roughness"].default_value = aspereza
+        return nodo.outputs[0]
+
+    def geometria(self, salida="Position"):
+        return self.nuevo("NewGeometry").outputs[salida]
+
+    def local(self):
+        return self.nuevo("TexCoord").outputs["Object"]
+
+    def xyz(self, v):
+        nodo = self.nuevo("SeparateXYZ")
+        self.conectar(nodo.inputs[0], v)
+        return nodo.outputs
+
+    def junta(self, x, y, z):
+        nodo = self.nuevo("CombineXYZ")
+        for entrada, v in zip(nodo.inputs, (x, y, z)):
+            self.conectar(entrada, v)
+        return nodo.outputs[0]
+
+    def atributo(self, nombre):
+        nodo = self.nuevo("Attribute")
+        nodo.attribute_name = nombre
+        return nodo.outputs["Fac"]
+
+    def onda(self, s):
+        """Triángulo de 0 a 1 que se repite cada unidad."""
+        return self.mat("ABSOLUTE", self.mat("MULTIPLY_ADD", self.mat("FRACT", s), 2.0, -1.0))
+
+    def alrededor(self, vueltas):
+        """Ángulo alrededor de la torre, en número de líneas."""
+        x, y, _ = self.xyz(self.geometria())
+        return self.mat("MULTIPLY", self.mat("ARCTAN2", x, self.mat("MULTIPLY", y, -1.0)), vueltas / math.tau)
+
+    def luz(self):
+        """Luz que recibe un blanco mate: (color, cantidad)."""
+        mate, color, cantidad = self.nuevo("BsdfDiffuse"), self.nuevo("ShaderToRGB"), self.nuevo("RGBToBW")
+        mate.inputs["Color"].default_value = (0.8, 0.8, 0.8, 1)
+        self.enlaces.new(mate.outputs[0], color.inputs[0])
+        self.enlaces.new(color.outputs[0], cantidad.inputs[0])
+        return color.outputs[0], cantidad.outputs[0]
+
+    def liso(self, color):
+        emision = self.nuevo("Emission")
+        self.conectar(emision.inputs[0], color)
+        self.enlaces.new(emision.outputs[0], self.salida.inputs[0])
+        return self.material
+
+    def sumado(self, color, fuerza):
+        """Luz que se suma a lo que hay detrás."""
+        emision, claro, suma = self.nuevo("Emission"), self.nuevo("BsdfTransparent"), self.nuevo("AddShader")
+        self.conectar(emision.inputs[0], color)
+        self.conectar(emision.inputs[1], fuerza)
+        self.enlaces.new(emision.outputs[0], suma.inputs[0])
+        self.enlaces.new(claro.outputs[0], suma.inputs[1])
+        self.enlaces.new(suma.outputs[0], self.salida.inputs[0])
+        return self.material
+
+    def grabado(self, s, fuerza, fondo, grano, papel=PAPEL, junta=None):
+        """`s` cruza las líneas; `fuerza` y `fondo` ajustan la luz; `grano` la rompe; `junta` corta la línea."""
+        color, luz = self.luz()
+        luz = self.mat("MULTIPLY_ADD", luz, fuerza, fondo)
+        grano = self.mat("MULTIPLY", self.mat("SUBTRACT", self.ruido(self.geometria(), 7.0, 4, 0.65), 0.5), grano)
+        luz = self.mat("MAXIMUM", self.mat("ADD", luz, grano), 0.0)
+        linea = self.mat("MULTIPLY_ADD", self.mat("SUBTRACT", luz, self.onda(s)), 5.0, 0.5, tope=True)
+        if junta is not None:
+            linea = self.mat("MULTIPLY", linea, junta)
+        llena = self.mat("MINIMUM", luz, 1.0)
+        clara = self.mezcla(llena, rgb(papel, 0.35), rgb(papel))
+        oscura = self.mezcla(llena, rgb(NOCHE, 0.9), rgb("#4b5c66"))
+        # El color de la luz sin su cantidad: el haz tiñe de azul lo que toca.
+        medida = self.mat("MAXIMUM", self.mat("DIVIDE", luz, fuerza), 0.05)
+        tinte = self.vec("MINIMUM", self.vec("DIVIDE", color, self.junta(medida, medida, medida)), (1.0, 1.0, 1.0))
+        return self.liso(self.mezcla(1.0, self.mezcla(linea, oscura, clara), tinte, "MULTIPLY"))
+
+
+def _torre():
+    g = Nodos("torre")
+    temblor = g.mat("MULTIPLY", g.ruido(g.geometria(), 1.0, 3, 0.6, (6, 6, 1.2)), 1.3)
+    return g.grabado(g.mat("ADD", g.alrededor(118), temblor), 1.25, -0.02, 0.5)
+
+
+def _piedra(por_vuelta=26, hilada=0.27):
+    g = Nodos("piedra")
+    sitio = g.geometria()
+    z = g.xyz(sitio)[2]
+    v = g.mat("ADD", g.mat("DIVIDE", z, hilada), g.mat("MULTIPLY", g.ruido(sitio, 3.0, 2), 0.12))
+    fila = g.mat("FLOOR", v)
+    u = g.mat("ADD", g.alrededor(por_vuelta), g.mat("MULTIPLY", g.mat("MODULO", fila, 2.0), 0.5))
+
+    def al_borde(x):
+        x = g.mat("FRACT", x)
+        return g.mat("MINIMUM", x, g.mat("SUBTRACT", 1.0, x))
+
+    borde = g.mat("MINIMUM", g.mat("MULTIPLY", al_borde(u), 1.6), al_borde(v))
+    junta = g.mat("MULTIPLY_ADD", borde, 14.0, -0.7, tope=True)
+    azar = g.nuevo("TexWhiteNoise")
+    g.conectar(azar.inputs["Vector"], g.junta(g.mat("FLOOR", u), fila, 3.0))
+    tono = g.mat("MULTIPLY_ADD", azar.outputs["Value"], 0.55, -0.22)
+    s = g.mat("ADD", g.mat("MULTIPLY", z, 24.0), g.mat("MULTIPLY", g.ruido(sitio, 4.0), 2.5))
+    return g.grabado(s, 0.80, tono, 0.6, GRIS, junta)
+
+
+def _alrededor(nombre, lineas, fuerza, fondo):
+    g = Nodos(nombre)
+    return g.grabado(g.alrededor(lineas), fuerza, fondo, 0.3, GRIS)
+
+
+def _roca():
+    g = Nodos("roca")
+    sitio = g.geometria()
+    cruza = g.vec("NORMALIZE", g.vec("CROSS_PRODUCT", g.geometria("True Normal"), (0.25, 0.35, 1.0)))
+    s = g.mat("MULTIPLY", g.vec("DOT_PRODUCT", sitio, cruza, "Value"), 20.0)
+    s = g.mat("ADD", s, g.mat("MULTIPLY", g.ruido(sitio, 2.2, 3), 2.2))
+    return g.grabado(s, 1.25, -0.27, 1.0, "#eef3f6")
+
+
+def _mar():
+    """Trazos largos y finos; `segundos` los hace cambiar despacio. Espuma en anillos junto a las rocas."""
+    g = Nodos("mar")
+    sitio, segundos = g.geometria(), g.valor("segundos")
+    trazo = g.ruido(sitio, 1.0, 2, 0.55, (0.30, 2.6, 1), g.mat("MULTIPLY", segundos, 0.15))
+    mancha = g.ruido(sitio, 1.0, 2, 0.5, (0.11, 0.30, 1), g.mat("MULTIPLY", segundos, 0.12))
+    rojo, _, azul = g.xyz(g.luz()[0])  # solo la luz del haz: la luna es blanca y el haz no
+    luz = g.mat("MULTIPLY", g.mat("SUBTRACT", azul, rojo), 2.6, tope=True)
+
+    grueso = g.mat("ADD", g.mat("MULTIPLY", luz, 0.55), g.mat("MULTIPLY_ADD", g.atributo("cresta"), 0.05, -0.015))
+    grueso = g.mat("ADD", grueso, g.mat("MULTIPLY", g.mat("SUBTRACT", mancha, 0.5), 0.42))
+    grueso = g.mat("MULTIPLY", grueso, g.atributo("cerca"))
+    lomo = g.mat("ABSOLUTE", g.mat("MULTIPLY_ADD", trazo, 2.0, -1.0))
+    linea = g.mat("MULTIPLY_ADD", g.mat("SUBTRACT", g.mat("MULTIPLY", grueso, 0.5), lomo), 22.0, 0.35, tope=True)
+    # A lo lejos los trazos miden menos de un píxel y chispearían: allí queda su tono medio.
+    linea = g.mezcla(g.mat("MULTIPLY_ADD", g.atributo("cerca"), 1.5, -0.3, tope=True), (0.022, 0.022, 0.022, 1), linea)
+    clara = g.mezcla(g.mat("MULTIPLY", luz, 0.9), rgb("#2f86ad"), rgb("#e6f6fd"))
+    oscura = g.mezcla(g.mat("MULTIPLY", luz, 0.7), rgb("#0b151b"), rgb(HONDO))
+
+    espuma = g.atributo("espuma")
+    rota = g.ruido(sitio, 1.0, 5, 0.72, (1.7, 4.2, 1), g.mat("MULTIPLY_ADD", segundos, 0.04, 0.62))
+    hasta = g.mat("MULTIPLY", espuma, 0.75)
+    llena = g.mat("MULTIPLY", g.mat("SUBTRACT", hasta, rota), 14.0, tope=True)
+    anillo = g.onda(g.mat("ADD", g.mat("MULTIPLY", espuma, 4.2), g.mat("MULTIPLY", rota, 3.4)))
+    anillo = g.mat("MULTIPLY", g.mat("SUBTRACT", hasta, anillo), 9.0, tope=True)
+    return g.liso(g.mezcla(g.mat("MAXIMUM", llena, anillo), g.mezcla(linea, oscura, clara), rgb(PAPEL)))
+
+
+def _lente():
+    g = Nodos("lente")
+    return g.liso(g.mezcla(g.valor("linterna"), rgb("#3a4c57"), rgb(PAPEL)))
+
+
+def _cristal():
+    g = Nodos("cristal", mezclado=True)
+    return g.sumado(rgb("#bfe6f7"), g.mat("MULTIPLY_ADD", g.valor("linterna"), 0.31, 0.03))
+
+
+def _haz():
+    """Más denso por el centro, con el borde nítido y rayos finos que salen de la linterna."""
+    g = Nodos("haz", mezclado=True)
+    g.material.use_backface_culling = True
+    lejos = g.mat("DIVIDE", g.xyz(g.local())[2], 24.0, tope=True)
+    color = g.rampa(lejos, [(0.0, rgb("#eaf7ff")), (0.15, rgb("#7fd0f3")), (0.5, rgb(CIELO))])
+    caida = g.rampa(lejos, [(x, (k, k, k, 1)) for x, k in ((0.0, 0.85), (0.125, 0.42), (0.5, 0.16), (1.0, 0.09))])
+    frente = g.vec("DOT_PRODUCT", g.geometria("Normal"), g.geometria("Incoming"), "Value")
+    rayo = g.mat("MULTIPLY_ADD", g.onda(g.mat("MULTIPLY", g.atributo("giro"), 90.0)), 3.0, -0.8, tope=True)
+    rayo = g.mat("MULTIPLY_ADD", rayo, 0.45, 0.55)
+    fuerza = g.mat("MULTIPLY", g.mat("MULTIPLY", frente, 6.0, tope=True), rayo)
+    return g.sumado(color, g.mat("MULTIPLY", g.mat("MULTIPLY", fuerza, caida), g.valor("intensidad")))
+
+
+def _halo():
+    g = Nodos("halo", mezclado=True)
+    dentro = g.mat("SUBTRACT", 1.0, g.vec("LENGTH", g.local(), salida="Value"), tope=True)
+    return g.sumado(rgb("#a8def7"), g.mat("MULTIPLY", g.mat("POWER", dentro, 3.2), g.valor("intensidad")))
+
+
+def _contorno():
+    g = Nodos("contorno")
+    g.material.use_backface_culling = True
+    return g.liso(rgb("#c4d0d7"))
+
+
+def materiales():
+    return {
+        "torre": _torre(), "piedra": _piedra(), "roca": _roca(), "mar": _mar(),
+        "hierro": _alrededor("hierro", 70, 0.75, -0.03), "cupula": _alrededor("cupula", 64, 0.6, 0.0),
+        "hueco": Nodos("hueco").liso(rgb("#081015")), "marco": Nodos("marco").liso(rgb("#a9b8c0")),
+        "lente": _lente(), "cristal": _cristal(), "haz": _haz(), "halo": _halo(), "contorno": _contorno(),
+    }

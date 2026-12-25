@@ -1,0 +1,12 @@
+{
+  "entrada": {
+    "frames": 96, "fps": 30, "size": [1920, 1080], "background": "opaque", "semilla": 7,
+    "tiempos": {
+      "toma": "entrada",
+      "linterna": [0, 8],
+      "barrido": [9, 49],
+      "haz": {"desde": -62, "hasta": 69, "medio": 6.5},
+      "ola": [72, 95]
+    }
+  }
+}

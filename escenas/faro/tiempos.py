@@ -1,0 +1,77 @@
+"""De los `tiempos` del Plano y de `n`, lo que vale cada cosa en ese fotograma. Solo biblioteca estándar.
+
+Tramos en fotogramas, con los dos extremos incluidos. Ángulos en pantalla: 0° es la derecha, en sentido horario.
+"""
+from collections import namedtuple
+
+# Dónde está fija la linterna en la lámina de 1920×1080, en cada toma.
+LINTERNA = {"entrada": (321, 270), "cierre": (1446, 236)}
+
+OBLIGATORIAS = {"toma", "linterna", "barrido", "haz", "ola"}
+OPCIONALES = {"apaga", "anochece"}
+
+DERIVA = 0.03  # grados por fotograma a los que tiende el haz tras el barrido
+ARRANQUE = 15  # fotogramas que tarda, más o menos, en llegar a esa deriva
+OLA_LLENA = (0.45, 0.55)  # parte del tramo de la ola en que llena el cuadro ella sola
+OLA_MINIMA = 10  # más corta, puede no haber fotograma de cuadro lleno
+
+# De 0 a 1 todos, menos `angulo` y `medio`, en grados. `ola_delante` y `ola_detras`: camino hecho por cada borde.
+Valores = namedtuple("Valores", "linterna haz angulo medio noche ola_delante ola_detras camara")
+
+
+def suave(x):
+    """De 0 a 1 sin tirones: arranca y llega parado."""
+    x = min(max(x, 0.0), 1.0)
+    return x * x * x * (10 - 15 * x + 6 * x * x)
+
+
+def avance(tramo, n):
+    return (n - tramo[0]) / (tramo[1] - tramo[0])
+
+
+def _numero(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool)
+
+
+def comprobar(plano):
+    """Los `tiempos` del Plano, o ValueError con lo que está mal."""
+    tiempos, ultimo = plano["tiempos"], plano["frames"] - 1
+    faltan, sobran = OBLIGATORIAS - tiempos.keys(), tiempos.keys() - OBLIGATORIAS - OPCIONALES
+    if faltan or sobran:
+        raise ValueError(f"tiempos: faltan {sorted(faltan)} y sobran {sorted(sobran)}")
+    if tiempos["toma"] not in LINTERNA:
+        raise ValueError(f"tiempos: toma {tiempos['toma']!r} no es una de {sorted(LINTERNA)}")
+    for clave in sorted(tiempos.keys() - {"toma", "haz"}):
+        tramo = tiempos[clave]
+        if not (isinstance(tramo, list) and len(tramo) == 2 and all(type(x) is int for x in tramo)
+                and 0 <= tramo[0] < tramo[1] <= ultimo):
+            raise ValueError(f"tiempos: {clave} es {tramo!r} y tiene que ser [primero, último], entre 0 y {ultimo}")
+    if tiempos["ola"][1] - tiempos["ola"][0] < OLA_MINIMA:
+        raise ValueError(f"tiempos: ola es {tiempos['ola']} y necesita {OLA_MINIMA} fotogramas o más")
+    if "apaga" in tiempos and tiempos["apaga"][0] < tiempos["barrido"][1]:
+        raise ValueError(f"tiempos: apaga es {tiempos['apaga']} y empieza antes de acabar el barrido")
+    haz = tiempos["haz"]
+    if not (isinstance(haz, dict) and haz.keys() == {"desde", "hasta", "medio"} and all(map(_numero, haz.values()))):
+        raise ValueError(f"tiempos: haz es {haz!r} y tiene que llevar desde, hasta y medio, en grados")
+    if not 0 < haz["medio"] < 45 or haz["desde"] == haz["hasta"]:
+        raise ValueError(f"tiempos: haz es {haz!r}: medio va entre 0 y 45, y desde no es hasta")
+    return tiempos
+
+
+def valores(plano, n):
+    t = comprobar(plano)
+    haz, giro = t["haz"], t["haz"]["hasta"] - t["haz"]["desde"]
+    despues = max(0, n - t["barrido"][1])
+    deriva = DERIVA * despues * despues / (despues + ARRANQUE)
+    linterna = suave(avance(t["linterna"], n))
+    ola = avance(t["ola"], n)
+    return Valores(
+        linterna=linterna,
+        haz=linterna * linterna * (1 - suave(avance(t["apaga"], n)) if "apaga" in t else 1),
+        angulo=haz["desde"] + giro * suave(avance(t["barrido"], n)) + (deriva if giro > 0 else -deriva),
+        medio=haz["medio"],
+        noche=suave(avance(t["anochece"], n)) if "anochece" in t else 1.0,
+        ola_delante=suave(ola / OLA_LLENA[0]),
+        ola_detras=suave((ola - OLA_LLENA[1]) / (1 - OLA_LLENA[1])),
+        camara=n / (plano["frames"] - 1),
+    )
