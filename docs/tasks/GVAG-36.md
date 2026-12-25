@@ -37,3 +37,19 @@ focos cruzados, ni monumento dorado, ni su fanfarria.
 
 La escala se consigue con lo pequeño: gaviotas, espuma fina, ventanas encendidas y bruma que separa los planos. Rocas, texturas y cielos ajenos, solo CC0 y con su
 licencia apuntada.
+
+## Imagen final, primera versión (2026-12-25)
+
+En `spike/gvag-36-cine` (425f5ff), carpeta `prototypes/gvag-36-cine/`; la imagen, en la carpeta de salidas (`gvag-36/imagen-final-eevee.png`). EEVEE a 1920×1080, con el
+equipo cargado: 105 s con 128 muestras y 54 a 80 s con 48. Unos 2,4 GB de RAM y 4,3 GB de GPU: dos Blender a la vez agotan la memoria.
+
+Vale el camino (roca, cielo, mar, escala). **Aún no tiene el nivel pedido.** A corregir antes de animar, por orden:
+
+1. **El faro entre la L y la I se lee como otra letra** («GALIIVELOP»). Sale de la palabra: en su propio islote, a un lado o detrás, y más imponente.
+2. **El logotipo en una torre parece una valla publicitaria.** Propuesta: un bloque macizo celeste que sale del mar delante del nombre, tan alto como las letras,
+   con la misma agua y la misma luz; el color exacto, solo en el último segundo.
+3. **Cámara de frente y letras en fila:** plano. Más baja y en ángulo, con el nombre en perspectiva y más canto a la vista.
+4. **Luz:** más noche y más contraste; un haz más ancho, con jirones de bruma, que recorte las letras.
+5. **Acabado:** roca distinta en cada letra y con agua que escurre, espuma con volumen y letras reflejadas en el mar.
+
+Para el vídeo, además: malla del mar para cualquier cámara, roca más fina para el primer plano, haz sin conos falsos y rociado que se mueva.
