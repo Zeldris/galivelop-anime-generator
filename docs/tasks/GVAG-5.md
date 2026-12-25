@@ -1,0 +1,71 @@
+# GVAG-5: Escena del faro
+
+**Objetivo:** una sola Escena, `escenas/faro/`, de la que salen los dos Planos de P-m0jhh7 (`gvsd show P-m0jhh7`), con el aspecto de grabado que eligió la
+persona (D-18) y los tiempos como datos. Aquí se construye y se mide; el Visionado de la persona es GVAG-6, y las capas en PNG, GVAG-7.
+
+**Estado:** en marcha.
+
+## Partes, en este orden
+
+1. **Entrada sin ola:** los módulos de abajo salvo `ola.py` y `dia.py`; torre, rocas, mar, haz, linterna y cámara de `faro/entrada`.
+2. **Ola:** `ola.py`, para los dos Planos.
+3. **Cierre:** `dia.py` y lo que cambia del día a la noche en los demás; `faro/cierre`.
+4. **Medir:** el Previo entero de los dos Planos y las cifras a 1080p de los tres Niveles, en esta ficha.
+
+## Archivos de `escenas/faro/`
+
+| Archivo | Qué tiene |
+|---|---|
+| `planos.json` | `entrada` (96 fotogramas) y `cierre` (180), a 30 fps, 1920×1080, `opaque`, semilla 7 |
+| `tiempos.py` | De `tiempos` y `n` saca los valores del fotograma. **Solo biblioteca estándar**, para probarlo en el check sin Blender |
+| `tinta.py` | Los materiales de grabado |
+| `torre.py`, `mar.py`, `haz.py`, `ola.py`, `dia.py` | Torre y rocas; mar y espuma; haz, halo y foco; ola de la transición; muelle, consola y gaviotas |
+| `escena.py` | `montar` y `fotograma(n)`: cámara, luces y cielo, y pone lo que da `tiempos.py` |
+
+Se parte de `prototypes/gvag-4-aspecto/entrada.py` (rama `spike/gvag-4-aspecto`): se copia lo que vale del aspecto `grabado`; lo realista, no.
+
+## `tiempos` de cada Plano
+
+Fotogramas, los dos extremos incluidos. Los ángulos, en pantalla: 0° es la derecha, en sentido horario; `medio` es la mitad de la abertura del haz.
+
+| Clave | `entrada` | `cierre` |
+|---|---|---|
+| `toma` | `"entrada"` | `"cierre"` |
+| `linterna` (se enciende) | [0, 8] | [78, 96] |
+| `barrido` | [9, 49] | [87, 128] |
+| `haz` | de -62 a 69, `medio` 6,5 | de 205 a 124, `medio` 6 |
+| `apaga` (el haz) | no tiene | [147, 168] |
+| `ola` | [72, 95] | [0, 23] |
+| `anochece` | no tiene | [78, 110] |
+
+Un cierre de 8 s tiene que salir cambiando solo `frames` y estas cifras.
+
+## Decisiones
+
+1. **El haz acaba más abajo que en la pieza 2D** (69° y 124°): así en el fotograma 49 y en el 128 ya ha salido entero de la zona del texto. Tras el barrido, deriva
+   muy despacio y sin volver a entrar.
+2. **El haz es una luz de verdad:** su eje en 3D sale del ángulo en pantalla, con la cámara de ese fotograma, inclinado hacia quien mira para que al bajar toque agua, roca y espuma.
+3. **La linterna se queda fija en pantalla,** en (321, 270) y (1446, 236): los rótulos no se mueven. La cámara se desplaza despacio de lado y el volumen se nota en
+   cómo se separan torre, rocas y fondo.
+4. **La ola es una banda con dos bordes.** En `entrada` el de delante sube y tapa la escena; el de detrás sube después y destapa el vídeo. En `cierre` baja: delante tapa
+   el vídeo y detrás aparece la escena. En algún fotograma la ola llena el cuadro ella sola. El hueco del vídeo se pinta liso, `#cfd8dd`.
+5. **Día y noche con el mismo material:** la línea aparece donde falta luz, así que el día es más luz, cielo de papel y contorno de tinta. El anochecer mueve el
+   sol y cambia los colores; nunca funde dos imágenes.
+6. **Capas preparadas:** cada objeto cuelga de una colección `fondo`, `haz` u `ola`. Los colores de la ola, juntos en un sitio, para poder teñirla.
+7. **El cielo del cierre en el fotograma 87:** el Encargo lo pide oscuro ahí, pero anochece del 78 al 110. Se cumple cuando importa: el haz llega al texto hacia
+   el 100, y ahí ya es oscuro. Se le dice a vídeo con el Previo.
+
+## Fuera
+
+Capas en PNG, máscara de la ola y Ficha (GVAG-7); vertical, cuadrado y cierre de 8 s (GVAG-13); texto, logotipo y fundido final a negro (los pone vídeo).
+
+## Aceptación
+
+- [ ] `tests/test_faro.py`, sin Blender: en el fotograma 49 de `entrada` el haz ha pasado entero la zona (x 640 a 1800, y 270 a 870); en el 117 de `cierre` su borde
+      de delante ha pasado el enlace (x 80 a 1200, y 372 a 520) y en el 128 el haz está fuera de su zona; la ola solo existe en su tramo y en él pasa por
+      cuadro lleno; ningún valor da un salto entre fotogramas seguidos; un cierre de 240 fotogramas con otras cifras vale.
+- [ ] Un fotograma depende solo de `n`: sacado suelto y dentro de una tanda, los mismos píxeles.
+- [ ] Zona del texto lisa y oscura, sin el haz: luz de 40 o menos (de 255) en `entrada` 50 a 71 y en `cierre` 110 a 179; de 70 o menos en el 100 del `cierre`.
+- [ ] El faro se reconoce como el de GVAG-4 en los dos Planos; el haz aclara roca, agua y espuma; el mar se mueve en calma y sin parpadeo.
+- [ ] El fotograma 0 de `entrada` se entiende. Sin texto, logotipos ni marcas, tampoco en la consola.
+- [ ] Segundos por fotograma a 1080p de cada Nivel y Plano.

@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `gvag-3-ordenes` → PR → `v/0.1.0` |
-| **Fase / tarea** | **GVAG-3** hecha (ficha `docs/tasks/GVAG-3.md`); falta fusionar su PR. Presupuesto de compactaciones: 1 |
-| **Último punto estable** | GVAG-4 fusionada en `v/0.1.0` (PR 4) |
-| **Siguiente paso** | 1) Fusionar el PR de `gvag-3-ordenes` en `v/0.1.0` con el CI en verde. 2) GVAG-5, la Escena del faro, en rama nueva desde `v/0.1.0`: saca las cifras a 1080p |
+| **Rama** | `gvag-5-faro` → PR → `v/0.1.0` |
+| **Fase / tarea** | **GVAG-5**, la Escena del faro (ficha `docs/tasks/GVAG-5.md`): en marcha, por la parte 1 de 4. Presupuesto de compactaciones: 1 |
+| **Último punto estable** | GVAG-3 fusionada en `v/0.1.0` (PR 5) |
+| **Siguiente paso** | Parte 1 de la ficha: `faro/entrada` sin ola. Luego la ola, el cierre y medir; revisión y PR a `v/0.1.0` |
 | **Check** | `bash .claude/gw/scripts/check.sh`: verde |
 
 ## Para la próxima publicación
