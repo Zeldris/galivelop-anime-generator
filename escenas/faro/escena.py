@@ -58,7 +58,7 @@ def montar(plano, nivel):
     for capa in capas.values():
         escena.collection.children.link(capa)
     torre.construir(_materiales, capas["fondo"], plano["semilla"])
-    mar.construir(_materiales, capas["fondo"], FOCAL, DISTANCIA, _agua_a_la_vista)
+    mar.construir(_materiales, capas["fondo"], FOCAL, DISTANCIA, _agua_a_la_vista, plano["semilla"])
     haz.construir(_materiales, capas["haz"])
     _luna(capas["fondo"])
     escena.camera = _camara = _nueva_camara(capas["fondo"])

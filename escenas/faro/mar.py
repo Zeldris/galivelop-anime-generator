@@ -10,7 +10,7 @@ from torre import OJO, ROCAS
 FILAS, COLUMNAS = 520, 760
 MARGEN = 90  # px de más a cada lado del cuadro
 CALMA = 0.5  # las olas, a la mitad de su velocidad real
-ADELANTO = 0.8  # segundos: con él, el fotograma 60 lleva las olas de la fija aprobada en GVAG-4
+ADELANTO = 0.8  # segundos que lleva ya andando el mar en el fotograma 0
 
 _datos = _sitios = _senos = _cosenos = _ritmos = _roca = _junto = None
 
@@ -51,7 +51,7 @@ def _malla(material, coleccion):
     return datos
 
 
-def construir(m, coleccion, focal, distancia_camara, lados):
+def construir(m, coleccion, focal, distancia_camara, lados, semilla):
     """`lados(d)`: de dónde a dónde se ve el agua a la distancia `d`, contando todo el paseo de la cámara."""
     global _datos, _sitios, _senos, _cosenos, _ritmos, _roca, _junto
     d = _distancias(focal)
@@ -61,7 +61,7 @@ def construir(m, coleccion, focal, distancia_camara, lados):
     _sitios = np.stack([x, y, np.zeros_like(x)], -1).reshape(-1, 3).astype(np.float32)
 
     # sen(a - wt) = sen a · cos wt - cos a · sen wt: por fotograma queda una suma con pesos.
-    azar = np.random.default_rng(3)
+    azar = np.random.default_rng(semilla)
     celda = np.abs(np.gradient(d))[:, None]
     largos = np.geomspace(0.45, 11, 46)
     _ritmos = CALMA * np.sqrt(9.8 * math.tau / largos)

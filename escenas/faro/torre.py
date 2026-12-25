@@ -26,6 +26,7 @@ ROCAS = ((0.0, 0.2, 0.0, 2.3, 2.0, 1.32), (-3.0, 0.5, 0.35, 1.75, 1.5, 1.65), (2
          (2.0, -3.0, -0.08, 0.7, 0.55, 0.42), (3.75, -2.0, -0.1, 0.6, 0.5, 0.42), (-2.6, -3.0, -0.1, 0.6, 0.5, 0.4),
          (2.95, -4.25, -0.05, 0.85, 0.65, 0.55), (4.35, -4.0, -0.1, 0.55, 0.45, 0.38))
 GRANDES = 7  # las primeras, con más caras
+PIE, CUELLO = (93, 790), (66, 412)  # radio y fila del fuste, abajo y arriba
 
 _luz = None
 
@@ -73,7 +74,7 @@ def _torre(m, coleccion):
     bola = [(14 * math.cos(a), 178 - 13 * math.sin(a)) for a in np.linspace(-1.2, 1.35, 12)]
     casco = [(57 * math.cos(a), 232 - 40 * math.sin(a)) for a in np.linspace(0, 1.42, 14)]
     piezas = [
-        _torno("fuste", _lamina((98, 797), (93, 790), (66, 412), (68, 404), (75, 396), (90, 387)), m["torre"], coleccion),
+        _torno("fuste", _lamina((98, 797), PIE, CUELLO, (68, 404), (75, 396), (90, 387)), m["torre"], coleccion),
         _torno("zocalo", _lamina((110, 985), (104, 930), (98, 810), (103, 809), (103, 798), (90, 796)), m["piedra"],
                coleccion),
         _torno("balcon", _lamina((88, 388), (95, 386), (95, 377), (50, 377)), m["hierro"], coleccion),
@@ -89,7 +90,7 @@ def _torre(m, coleccion):
     for i in range(10):
         _barra(52, (i + 0.35) / 10 * math.tau, 314, 238, 0.022, m["hierro"], coleccion)
     for y0, y1 in ((488, 432), (632, 575)):
-        radio = (66 + 27 * ((y0 + y1) / 2 - 412) / 378) / PX
+        radio = np.interp((y0 + y1) / 2, (CUELLO[1], PIE[1]), (CUELLO[0], PIE[0])) / PX
         _hueco("marco", y0 + 6, y1 - 5, 0.185, radio, 0.03, m["marco"], coleccion)
         _hueco("ventana", y0, y1, 0.125, radio, 0.05, m["hueco"], coleccion)
     _hueco("marco", 945, 829, 0.33, 101 / PX, 0.05, m["marco"], coleccion)

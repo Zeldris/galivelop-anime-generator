@@ -21,6 +21,7 @@ PLANOS = {"entrada": ENTRADA, "cierre": CIERRE, "cierre de 8 s": CIERRE_8S}
 
 TEXTO = (640, 270, 1800, 870)
 ENLACE = (80, 372, 1200, 520)
+DERIVA_MAXIMA = 0.05  # grados por fotograma: más ya se nota en un haz que tiene que parecer quieto
 
 
 def todos(plano):
@@ -64,7 +65,7 @@ class Haz(unittest.TestCase):
             self.assertAlmostEqual(tiempos.valores(plano, fin).angulo, haz["hasta"])
             for n in range(fin, plano["frames"] - 1):
                 paso = sentido * (tiempos.valores(plano, n + 1).angulo - tiempos.valores(plano, n).angulo)
-                self.assertTrue(0 < paso <= tiempos.DERIVA, f"{nombre}, fotograma {n}: {paso}")
+                self.assertTrue(0 < paso <= DERIVA_MAXIMA, f"{nombre}, fotograma {n}: {paso}")
 
     def test_se_enciende_y_se_apaga_en_su_tramo(self):
         for nombre, plano in PLANOS.items():
@@ -73,6 +74,8 @@ class Haz(unittest.TestCase):
             self.assertEqual((vs[a].linterna, vs[a].haz, vs[b].linterna, vs[b].haz), (0, 0, 1, 1), nombre)
             fin = t["apaga"][1] if "apaga" in t else plano["frames"]
             self.assertTrue(all(v.haz == 0 for v in vs[fin:]), nombre)
+            entero = vs[b:t["apaga"][0] + 1] if "apaga" in t else vs[b:]
+            self.assertEqual({v.haz for v in entero}, {1}, nombre)
             self.assertEqual(vs[-1].linterna, 1, nombre)
 
 
@@ -97,6 +100,12 @@ class Tramos(unittest.TestCase):
         vs = todos(CIERRE)
         self.assertEqual({v.noche for v in vs[:79]}, {0})
         self.assertEqual({v.noche for v in vs[110:]}, {1})
+
+    def test_la_camara_recorre_su_paseo_y_siempre_avanza(self):
+        for nombre, plano in PLANOS.items():
+            serie = [v.camara for v in todos(plano)]
+            self.assertEqual((serie[0], serie[-1]), (0, 1), nombre)
+            self.assertTrue(all(a < b for a, b in zip(serie, serie[1:])), nombre)
 
     def test_nada_salta_ni_da_tirones(self):
         # Cuánto puede cambiar cada valor en un fotograma, y cuánto puede cambiar ese cambio.
