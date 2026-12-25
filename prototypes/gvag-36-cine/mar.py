@@ -53,7 +53,7 @@ class Cascada:
                 + (img[(j + 1) & n, i & n] * (1 - a) + img[(j + 1) & n, (i + 1) & n] * a) * b)
 
 
-SEA = [Cascada(430, 14, 150, seed=4, hs=1.9, wind=(0.35, 1.0)), Cascada(101, 3.0, 14, seed=5, hs=0.62, wind=(0.35, 1.0)), Cascada(23, 0.35, 3.0, seed=6, hs=0.17, spread=2)]
+SEA = [Cascada(430, 14, 150, seed=4, hs=2.3, wind=(0.35, 1.0)), Cascada(101, 3.0, 14, seed=5, hs=0.45, wind=(0.35, 1.0)), Cascada(23, 0.35, 3.0, seed=6, hs=0.13, spread=2)]
 
 
 def _ruido(X, sc, seed):

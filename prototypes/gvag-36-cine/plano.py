@@ -6,9 +6,9 @@ import os
 import numpy as np
 
 D = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "contornos.json")))
-K, KZ, BASE, HONDO = 0.04, 0.048, 7.0, 40.0       # metros por unidad a lo ancho y a lo alto, línea base sobre el agua, grueso
-TRACK, PUNTO_R, FUSTE = 115, 16.5, 64.0           # aire entre letras (unidades), radio del punto, altura del fuste de la I
-AIRE = [0, 0, 0, 20, 135, 0, 0, 0, 0]             # aire de más antes de cada letra: el punto necesita sitio frente a la V
+K, KZ, BASE, HONDO = 0.04, 0.0465, 12.0, 29.0       # metros por unidad a lo ancho y a lo alto, línea base sobre el agua, grueso
+TRACK, PUNTO_R, FUSTE = 118, 16.5, 61.0           # aire entre letras (unidades), radio del punto, altura del fuste de la I
+AIRE = [0, 0, 0, 10, 170, 25, 15, 5, 45]             # aire de más antes de cada letra: el punto necesita sitio frente a la V
 CURVA = 34.0                                      # el nombre va en bahía: los extremos se adelantan esto
 
 _x, LETRAS = 0.0, []

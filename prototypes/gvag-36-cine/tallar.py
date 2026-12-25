@@ -137,11 +137,11 @@ def field(p, flat, C, frente, punto=False):
     s2 = flat(x + 0.12 * n1, np.maximum(z, P.BASE + 0.8) if not punto else z)
     # canto: junto a la cara respeta la letra; detrás crece y se quiebra
     k = C["roto"]
-    lado = (0.35 * (v1 - 0.45) + 0.6 * t1 + 0.35 * (v2 - 0.5)) * (1 - raw) + raw * k * (1.9 - 2.4 * v1 + 2.6 * t1 - 1.4 * (v2 - 0.5) + 1.2 * t2 - 0.9 * (bed - 0.3))
-    lado = lado + 0.35 * t3 * (0.4 + raw)
+    lado = (0.35 * (v1 - 0.45) + 0.6 * t1 + 0.35 * (v2 - 0.5)) * (1 - raw) + raw * k * (2.0 - 3.2 * v1 + 4.2 * t1 - 1.4 * (v2 - 0.5) + 1.2 * t2 - 0.9 * (bed - 0.3))
+    lado = lado + 0.22 * t3 * (0.4 + raw)
     dl = s2 + lado
     # cara: grandes planos labrados, con saltos de menos de un metro entre bancos
-    cara = 1.0 * v1 * (v1 > 0.45) + 0.7 * t1 + 0.5 * bed + 0.12 * t2 * (v2 > 0.6)
+    cara = 1.0 * v1 * (v1 > 0.45) + 0.7 * t1 + 0.7 * bed + 0.12 * t2 * (v2 > 0.6)
     if punto:
         cara = 0.10 * v1 + 0.12 * t1 + 0.05 * t2
     df = np.maximum(-dentro + cara, y + frente + 2.0 * t1 + 2.0 * v2)
@@ -152,8 +152,8 @@ def field(p, flat, C, frente, punto=False):
         salto = salto * 0.55 + 0.6
     q = np.maximum(q, (dl + df) * 0.7071 + salto + 0.6 * t2)
     abre1, abre2 = step(-0.1, 0.45, fbm(o, 19, 2, off=41.0)), step(0.0, 0.5, fbm(o, 12, 2, off=59.0))
-    crack = 1.3 * np.exp(-(e1 / 0.030) ** 2) * abre1 + 0.55 * np.exp(-(e2 / 0.045) ** 2) * abre2 * (0.10 + raw)
-    crack = crack + 0.9 * np.exp(-(ds / 0.20) ** 2) * step(0.35, 0.8, bed) * (0.35 + 0.65 * abre2)
+    crack = 1.3 * np.exp(-(e1 / 0.030) ** 2) * abre1 * (0.12 + 0.88 * raw) + 0.28 * np.exp(-(e2 / 0.045) ** 2) * abre2 * raw
+    crack = crack + 0.9 * np.exp(-(ds / 0.20) ** 2) * step(0.35, 0.8, bed) * (0.25 + 0.45 * abre2 + 0.3 * raw)
     if punto:
         crack = crack * (0.25 + 0.75 * raw)
     d = q + crack
@@ -285,7 +285,7 @@ def carve(i):
     W /= W.sum(1)[:, None]
     raw = step(0.5, 5.0, V[:, 1] - frente)
     disp = 0
-    for T, size, amp in ((alturas("marble_cliff_06"), 27.0, 0.03 + 0.42 * raw), (alturas("marble_cliff_03"), 15.0, 0.02 + 0.20 * raw), (alturas("marble_rock_02"), 21.0, 0.10 * (1 - raw))):
+    for T, size, amp in ((alturas("marble_cliff_06"), 27.0, 0.03 + 0.20 * raw), (alturas("marble_cliff_03"), 15.0, 0.02 + 0.09 * raw), (alturas("marble_rock_02"), 21.0, 0.10 * (1 - raw))):
         q = V * (1024 / size) + 311 * i
         disp = disp + amp * (W[:, 0] * bil(T, q[:, 1], -q[:, 2]) + W[:, 1] * bil(T, q[:, 0], -q[:, 2]) + W[:, 2] * bil(T, q[:, 0], q[:, 1]))
     surco = np.zeros(len(V), np.float32)

@@ -51,6 +51,7 @@ if A.barca:
     b = [float(v) for v in A.barca.split(",")]
     P0.CAM[:2] = b[:2]
     P0.GIRO, P0.ALZA, P0.BALANCEO = (math.radians(v) for v in b[2:5])
+E = lambda k, d: float(os.environ.get(k, d))
 FARO, LAMP = Vector(P0.FARO), Vector((P0.FARO[0], P0.FARO[1], P0.LAMPARA_Z))
 
 
@@ -91,7 +92,7 @@ def marmol():
     P = g.obj()
     giro, tono, veta, agua = g.pieza()
     x, y, z = g.xyz(P)
-    zw = g.xyz(g.pos())[2]
+    nivel = g.attr("nivel")                                # metros sobre el pie de la letra; la piedra del punto nunca toca el mar
     R = g.N.new("ShaderNodeVectorRotate")
     R.rotation_type = "EULER_XYZ"
     g.put(R.inputs["Vector"], P)
@@ -104,12 +105,12 @@ def marmol():
     def linea(v, sc, st, ancho):
         n = g.noise(v, sc, 4, 0.55, st)
         return g.ramp(g.math("ABSOLUTE", g.sub(n, 0.5)), ancho, 0.0)
-    fuerza = g.ramp(g.noise(q, 0.05, 3), 0.40, 0.66)
-    v1 = g.mul(linea(qq, 0.050, (1, 0.35, 0.35), 0.030), g.add(0.25, g.mul(fuerza, 0.75)))
-    v2 = g.mul(linea(qq, 0.14, (1, 0.45, 0.45), 0.022), g.ramp(g.noise(q, 0.07, 3), 0.48, 0.70))
+    fuerza = g.ramp(g.noise(q, 0.05, 3), 0.34, 0.60)
+    v1 = g.mul(linea(qq, 0.050, (1, 0.35, 0.35), 0.026), g.add(0.40, g.mul(fuerza, 0.60)))
+    v2 = g.mul(linea(qq, 0.14, (1, 0.45, 0.45), 0.020), g.ramp(g.noise(q, 0.07, 3), 0.44, 0.66))
     nube = g.ramp(g.noise(qq, 0.032, 6, 0.62, (1, 0.4, 0.4)), 0.42, 0.74)
-    vv = g.math("MULTIPLY", g.add(g.add(g.mul(v1, 0.62), g.mul(v2, 0.42)), g.mul(nube, 0.34)), g.add(0.45, veta), clamp=True)
-    c = g.mix(vv, rgb("#eceae6"), rgb("#565d66"))
+    vv = g.math("MULTIPLY", g.add(g.add(g.mul(v1, 1.05), g.mul(v2, 0.70)), g.mul(nube, 0.26)), g.add(0.55, g.mul(veta, 0.6)), clamp=True)
+    c = g.mix(vv, rgb("#f2f0ec"), rgb("#454c56"))
     # la piedra de verdad: escaneos de mármol, solo su claroscuro
     p1, p2 = g.vec("MULTIPLY", P, (1 / 27,) * 3), g.vec("MULTIPLY", P, (1 / 11.0,) * 3)
     d1 = g.node("RGBToBW", 0, Color=g.image(tex("marble_cliff_05", "diff"), p1, False))
@@ -121,10 +122,11 @@ def marmol():
     c = g.mix(1.0, c, g.join(t, t, g.add(0.02, t)), "MULTIPLY")
     c = g.mix(g.mul(g.ramp(g.noise(P, 0.06, 5, 0.7), 0.52, 0.75), 0.35), c, rgb("#b3a690"))        # pátina de óxido, muy poca
     crack = g.ramp(g.attr("grieta"), 0.12, 1.0)
-    c = g.mix(g.mul(crack, 0.80), c, rgb("#1d2124"))
+    c = g.mix(g.mul(crack, 0.32), c, rgb("#2a2f33"))
+    c = g.mix(g.mul(g.attr("surco"), 0.80), c, rgb("#1b2a35"))               # las paredes del grabado, en sombra
     # el mar en la piedra: algas, franja negra y mojado que sube en lenguas
-    borde = g.add(z, g.mul(g.sub(g.noise(P, 0.22, 6, 0.7), 0.5), 9.0))
-    lengua = g.add(z, g.mul(g.sub(g.noise(P, 1.0, 5, 0.6, (0.30, 0.30, 0.03)), 0.5), 60.0))
+    borde = g.add(nivel, g.mul(g.sub(g.noise(P, 0.22, 6, 0.7), 0.5), 9.0))
+    lengua = g.add(nivel, g.mul(g.sub(g.noise(P, 1.0, 5, 0.6, (0.30, 0.30, 0.03)), 0.5), 60.0))
     c = g.mix(g.mul(g.ramp(borde, 11.0, 6.0), 0.86), c, g.mix(g.noise(P, 0.9, 5, 0.7), rgb("#10160f"), rgb("#3a4226")))
     chorro = g.ramp(g.noise(P, 1.0, 6, 0.60, (0.42, 0.42, 0.022), 0.4), g.sub(0.68, g.mul(agua, 0.22)), g.sub(0.76, g.mul(agua, 0.16)))
     mojado = g.math("MAXIMUM", g.ramp(lengua, 30.0, 14.0), g.math("MAXIMUM", g.mul(chorro, 0.9), g.ramp(agua, 0.6, 1.0)))
@@ -133,14 +135,14 @@ def marmol():
     f1 = g.ramp(g.noise(P, 1.0, 5, 0.58, (0.75, 0.75, 0.016), 0.35), g.sub(0.71, g.mul(agua, 0.24)), g.sub(0.79, g.mul(agua, 0.18)))
     f1 = g.mul(f1, g.ramp(g.noise(P, 1.0, 6, 0.75, (3.2, 3.2, 0.30)), 0.34, 0.60))
     c = g.mix(g.mul(f1, 0.85), c, rgb("#e6eff2"))
-    rough = g.add(g.ramp(mojado, 0, 1, 0.58, 0.20), g.mul(g.sub(g.noise(P, 1.1, 5, 0.7), 0.5), 0.30))
+    rough = g.add(g.ramp(mojado, 0, 1, 0.46, 0.18), g.mul(g.sub(g.noise(P, 1.1, 5, 0.7), 0.5), 0.30))
     h1 = g.mix(raw, g.image(tex("marble_rock_02", "disp"), p2), g.image(tex("marble_cliff_06", "disp"), p2))
     hgt = g.add(g.mul(h1, 0.8), g.mul(g.noise(P, 1.0, 9, 0.68), 0.35))
     # marcas de barrena: medias cañas verticales en algunos bancos de la cara, como en las canteras
-    bar = g.mul(g.ramp(g.math("PINGPONG", g.add(x, g.mul(giro, 9.0)), 0.62), 0.0, 0.20, 1.0, 0.0), g.ramp(g.noise(P, 1.0, 1, 0.5, (0.09, 0.02, 0.10)), 0.56, 0.60))
-    hgt = g.sub(hgt, g.mul(g.mul(bar, 0.55), g.sub(1.0, raw)))
+    bar = g.mul(g.ramp(g.math("PINGPONG", g.add(x, g.mul(giro, 9.0)), 0.62), 0.0, 0.20, 1.0, 0.0), g.ramp(g.noise(P, 1.0, 1, 0.5, (0.09, 0.02, 0.10)), 0.62, 0.66))
+    hgt = g.sub(hgt, g.mul(g.mul(bar, 0.40), g.sub(1.0, raw)))
     hgt = g.add(hgt, g.mul(f1, 0.4))
-    return g.pbr(c, rough, g.bump(hgt, 0.75, 0.8), Specular_IOR_Level=0.45)
+    return g.pbr(c, rough, g.bump(hgt, g.ramp(raw, 0, 1, 0.45, 0.8), 0.8), Specular_IOR_Level=0.5)
 
 
 def roca():
@@ -184,7 +186,7 @@ def mar_mat():
     nrm = g.bump(hgt, 0.42, g.mul(g.ramp(far, 420, 30, 0.14, 1.0), 0.8))
     deep = g.mix(g.ramp(crest, 0.4, 2.4), rgb("#030d14"), rgb("#0c4152"))
     c = g.mix(foam, deep, rgb("#d3dee2"))
-    rough = g.math("MAXIMUM", g.ramp(far, 30, 500, 0.09, 0.26), g.mul(foam, 0.85))
+    rough = g.math("MAXIMUM", g.ramp(far, 15, 300, 0.12, 0.30), g.mul(foam, 0.85))
     return g.pbr(c, rough, nrm, IOR=1.333)
 
 
@@ -233,14 +235,14 @@ def orilla(V, mw):
 def coloca(i, k, x, y, z, a, esc=1.0):
     mw = Matrix.Translation((x, y, z)) @ Matrix.Rotation(a, 4, "Z") @ Matrix.Scale(esc, 4)
     if k not in PIEZA:
-        o = mesh(f"pieza{k}", Z[f"v{k}"], Z[f"q{k}"], M["marmol"], 180, {"grieta": Z[f"c{k}"], "bruto": Z[f"r{k}"]})
+        o = mesh(f"pieza{k}", Z[f"v{k}"], Z[f"q{k}"], M["marmol"], 180, {"grieta": Z[f"c{k}"], "bruto": Z[f"r{k}"], "surco": Z[f"s{k}"], "nivel": Z[f"v{k}"][:, 2] + (70 if k == 9 else 0)})
         PIEZA[k] = o.data
     else:
         o = bpy.data.objects.new(f"pieza{k}", PIEZA[k])
         scene.collection.objects.link(o)
     o.matrix_world = mw
     r = np.random.default_rng(50 + i)
-    o.color = (r.random(), r.random(), r.uniform(0.15, 0.95), AGUA[i] if i < 10 else 0.4)
+    o.color = (r.random(), r.random(), r.uniform(0.15, 0.95) if i != 9 else 1.0, AGUA[i] if i < 10 else 0.4)
     orilla(Z[f"v{k}"], mw)
     return mw
 
@@ -257,11 +259,11 @@ def logo():
     g = G("esmalte")
     P = g.obj()
     v = g.ramp(g.noise(P, 0.5, 6, 0.65), 0.25, 0.75, 0.80, 1.12)
-    col = g.mix(1.0, rgb("#1aa6df"), g.join(v, v, v), "MULTIPLY")
-    p = g.node("BsdfPrincipled", None, Base_Color=col, Roughness=0.32, Emission_Color=LUZ_AZUL, Emission_Strength=g.mul(v, float(os.environ.get("AZUL", "0.9"))),
+    col = g.mix(1.0, rgb("#008fc4"), g.join(v, v, v), "MULTIPLY")
+    p = g.node("BsdfPrincipled", None, Base_Color=col, Roughness=0.32, Emission_Color=LUZ_AZUL, Emission_Strength=g.mul(v, float(os.environ.get("AZUL", "0.35"))),
                Normal=g.bump(g.noise(P, 2.0, 5, 0.6), 0.05, 0.6))
     g.L.new(p.outputs[0], g.out.inputs[0])
-    y0, k = -11.5 + 1.15, 6.12 * P0.KL
+    y0, k = -11.5 + 1.8, 6.12 * P0.KL
     V, Q = [], []
     for t in P0.TRAZOS:
         q = [P0.logo_m(*p_) for p_ in t]
@@ -434,7 +436,8 @@ def shore(X, Y):
     a, b = u - i, v - j
     s = (SH[j, i] * (1 - a) + SH[j, i + 1] * a) * (1 - b) + (SH[j + 1, i] * (1 - a) + SH[j + 1, i + 1] * a) * b
     out = np.maximum(np.abs(X) - 260, 0) + np.maximum(Y - 120, 0) + np.maximum(-330 - Y, 0)
-    return (s + out).astype(np.float32)
+    cerca = np.clip(1 - np.hypot(X - FARO.x, Y - FARO.y) / 30, 0, 1)      # el islote, con menos espuma que el nombre
+    return ((s + out) * (1 + 3.0 * cerca)).astype(np.float32)
 
 
 frente = lambda X: -P0.CURVA * np.clip(X / (P0.LARGO / 2), -1.6, 1.6) ** 2 - P0.HONDO / 2
@@ -504,6 +507,80 @@ if "espuma" not in SIN:
     rociones()
 
 
+# --- el agua que suelta una pieza al salir: cortinas que cuelgan de cada saliente hasta el mar, sin simular nada
+def cortinas():
+    g = G("cortina", blended=True)
+    u, v, _ = g.xyz(g.node("UVMap", 0))
+    seed, largo = g.attr("semilla"), g.attr("largo")
+    m_ = g.mul(g.sub(1.0, v), largo)                       # metros caídos: el agua acelera, así que la mancha se estira
+    q = g.join(g.add(g.mul(u, 1.6), g.mul(seed, 91.0)), g.sub(g.mul(g.math("SQRT", g.add(m_, 0.5)), 2.2), A.time * 6.0), seed)
+    n = g.noise(q, 2.1, 8, 0.68, (2.2, 0.42, 1), 0.3)
+    borde = g.mul(g.ramp(u, 0.0, 0.35), g.ramp(u, 1.0, 0.65))
+    a = g.mul(g.mul(g.ramp(n, g.ramp(v, 1.0, 0.0, 0.36, 0.52), 0.70), borde), g.mul(g.attr("fuerza"), g.ramp(v, 1.0, 0.93)))
+    sh = g.node("MixShader", 0, i0=0.45, i1=g.node("BsdfDiffuse", Color=rgb("#dfeaef")), i2=g.node("BsdfTranslucent", Color=rgb("#dfeaef")))
+    g.L.new(g.node("MixShader", 0, i0=a, i1=g.node("BsdfTransparent"), i2=sh), g.out.inputs[0])
+    C = []
+    for i, ag in enumerate(AGUA):
+        if ag < 0.55 or ALTURA[i] < 0.03:
+            continue
+        me, mw = PIEZA[i], MW[i]
+        V, N = np.empty(len(me.vertices) * 3, np.float32), np.empty(len(me.vertices) * 3, np.float32)
+        me.vertices.foreach_get("co", V)
+        me.vertices.foreach_get("normal", N)
+        V, N = V.reshape(-1, 3), N.reshape(-1, 3)
+        zw = V[:, 2] + mw.translation.z
+        delante = (V[:, 1] < -P0.HONDO / 2 + 9) & (zw > 3)
+        for sel, cuantas, hw, fu in (((N[:, 2] < -0.55) & delante, 150, (1.0, 3.6), 0.95), ((N[:, 2] > 0.5) & delante, 110, (0.8, 2.6), 0.75), ((N[:, 1] < -0.7) & delante, 90, (0.4, 1.6), 0.6)):
+            idx = np.flatnonzero(sel)
+            for k in rng.choice(idx, min(int(cuantas * ag), len(idx)), replace=False):
+                p = mw @ Vector((V[k, 0], min(V[k, 1], -P0.HONDO / 2 + 6) - 0.7, V[k, 2]))
+                C.append((p, rng.uniform(*hw), max(p.z * rng.uniform(0.5, 1.0), 2.0), rng.random(), fu * rng.uniform(0.5, 1.0) * min(1, ag * 1.2)))
+    if not C:
+        return
+    C.sort(key=lambda c: -(c[0] - CAM).length)
+    dcha = Vector((math.cos(P0.GIRO), -math.sin(P0.GIRO), 0))
+    V, Q, UV, at_ = [], [], [], {"semilla": [], "largo": [], "fuerza": []}
+    for p, w_, l_, se, fu in C:
+        n = len(V)
+        V += [tuple(p - dcha * w_ - Vector((0, 0, l_))), tuple(p + dcha * w_ - Vector((0, 0, l_))), tuple(p + dcha * w_ * 0.8), tuple(p - dcha * w_ * 0.8)]
+        Q.append((n, n + 1, n + 2, n + 3))
+        UV += [(0, 0), (1, 0), (1, 1), (0, 1)]
+        for k, x in (("semilla", se), ("largo", l_), ("fuerza", fu)):
+            at_[k] += [x] * 4
+    o = mesh("cortinas", V, Q, g.m, None, at_)
+    o.data.uv_layers.new(name="UVMap").data.foreach_set("uv", np.array(UV, np.float32).ravel())
+    o.visible_shadow = False
+
+
+cortinas()
+
+
+def proa():
+    """La punta de la barca, abajo y fuera de foco: solo dice desde dónde se mira."""
+    g = G("madera")
+    P = g.obj()
+    veta = g.noise(P, 1.0, 6, 0.6, (14, 1.2, 14))
+    c = g.mix(veta, rgb("#16110d"), rgb("#4a3626"))
+    m = g.pbr(c, g.ramp(veta, 0.2, 0.8, 0.16, 0.5), g.bump(veta, 0.02, 0.8))
+    rumbo = P0.GIRO - math.radians(E("RUMBO", 9))
+    ts = np.linspace(0, 1, 15)
+    linea = lambda t, s, out=0.0: Vector((s * (0.05 + out + 1.05 * t ** 0.62), 3.9 - 3.0 * t, -0.62 - 0.40 * t ** 0.8))
+    V, Q = [], []
+    for s in (-1, 1):
+        for t in ts:                                       # regala: sección de tabla redondeada, y casco por debajo
+            for o_, z_ in ((-0.06, -0.10), (-0.06, 0.0), (0.0, 0.025), (0.06, 0.0), (0.07, -0.09), (0.02, -0.14), (-0.10, -0.9)):
+                V.append(tuple(linea(t, s, o_) + Vector((0, 0, z_))))
+        b = len(V) - 7 * len(ts)
+        for j in range(len(ts) - 1):
+            Q += [(b + 7 * j + k, b + 7 * j + k + 1, b + 7 * j + k + 8, b + 7 * j + k + 7) for k in range(6)]
+    n = len(V)                                             # la roda, que asoma sobre la regala
+    for z in (-1.4, -0.54):
+        V += [(-0.05, 3.80, z), (0.05, 3.80, z), (0.03, 4.02, z), (-0.03, 4.02, z)]
+    Q += [(n, n + 1, n + 5, n + 4), (n + 1, n + 2, n + 6, n + 5), (n + 2, n + 3, n + 7, n + 6), (n + 3, n, n + 4, n + 7), (n + 4, n + 5, n + 6, n + 7)]
+    o = mesh("proa", V, Q, m, 40)
+    o.matrix_world = Matrix.Translation(CAM) @ Matrix.Rotation(-rumbo, 4, "Z") @ Matrix.Rotation(-P0.BALANCEO * 2, 4, "Y")
+
+
 def gaviotas():
     m = G("gaviota").pbr(rgb("#cfd6d9"), 0.8)
     for j in range(15):
@@ -517,6 +594,8 @@ def gaviotas():
 
 
 gaviotas()
+if "proa" not in SIN:
+    proa()
 
 
 # --- luces
@@ -533,7 +612,6 @@ def lamp(kind, name, energy, color, loc=(0, 0, 0), aim=None, **kw):
     return li
 
 
-E = lambda k, d: float(os.environ.get(k, d))
 if A.mira == "camara":
     DIANA = CAM.copy()
 elif "," in A.mira:
@@ -543,15 +621,15 @@ else:
     DIANA = MW[i] @ Vector((0, -P0.HONDO / 2, 0 if i == 9 else 48))
 AX = (DIANA - LAMP).normalized()
 az = math.radians(47)       # por dónde amanece
-lamp("SUN", "luna", E("LUNA", 4.0), (0.50, 0.72, 1.0), aim=(0.12, -0.72, -0.66), angle=math.radians(1.2), specular_factor=0.6)
+lamp("SUN", "luna", E("LUNA", 1.8), (0.50, 0.72, 1.0), aim=(0.12, -0.72, -0.66), angle=math.radians(1.2), specular_factor=0.25)
 lamp("SUN", "alba", E("ALBA", 4.0) * A.dia, (1.0, 0.60, 0.34), aim=(-math.sin(az), -math.cos(az), -0.11), angle=math.radians(7), specular_factor=0.05)
-lamp("SPOT", "haz", E("HAZ", 3.0e7), (0.78, 0.92, 1.0), LAMP + AX * 2.6, AX, spot_size=math.radians(A.abre), spot_blend=0.55, shadow_soft_size=0.35, volume_factor=E("HAZ_VOL", 3.0), specular_factor=0.4)
+lamp("SPOT", "haz", E("HAZ", 4.8e6), (0.78, 0.92, 1.0), LAMP + AX * 2.6, AX, spot_size=math.radians(A.abre), spot_blend=0.55, shadow_soft_size=0.35, volume_factor=E("HAZ_VOL", 9.0), specular_factor=0.4)
 centro = Vector((10, -30, 34)) - LAMP
-lamp("SPOT", "falda", E("FALDA", 2.2e6) * A.todo, (0.72, 0.89, 1.0), LAMP + centro.normalized() * 2.6, centro, spot_size=math.radians(100), spot_blend=1.0, shadow_soft_size=0.6,
+lamp("SPOT", "falda", E("FALDA", 3.2e6) * A.todo, (0.72, 0.89, 1.0), LAMP + centro.normalized() * 2.6, centro, spot_size=math.radians(94), spot_blend=1.0, shadow_soft_size=0.6,
      volume_factor=0.12, specular_factor=0.15)
 lamp("POINT", "linterna", E("LINTERNA", 9e3), (0.70, 0.90, 1.0), LAMP, shadow_soft_size=0.9, volume_factor=1.0, specular_factor=0.3)
 # la luz que se derrama de la linterna sobre su propia torre y las rocas
-lamp("POINT", "derrame", E("DERRAME", 5e4), (0.60, 0.82, 1.0), LAMP + Vector((-9, -9, 3)), shadow_soft_size=3.0, volume_factor=0.0, specular_factor=0.2)
+lamp("POINT", "derrame", E("DERRAME", 9e4), (0.60, 0.82, 1.0), LAMP + Vector((-9, -9, 3)), shadow_soft_size=3.0, volume_factor=0.0, specular_factor=0.2)
 
 # --- cielo
 w = bpy.data.worlds.new("cielo")
@@ -580,17 +658,17 @@ def bulto(anch, alt, up=0.0):
 con = g.node("Gamma", 0, i0=env.outputs[0], i1=1.45)
 gris = g.node("RGBToBW", 0, Color=con)
 con = g.mix(0.8, con, g.join(gris, gris, gris))
-sky = g.mix(1.0, con, g.mix(bulto(0.50, 0.10), (0.10, 0.24, 0.46, 1), (1.5, 0.80, 0.46, 1)), "MULTIPLY")
+sky = g.mix(1.0, con, g.mix(bulto(0.36, 0.10), (0.05, 0.17, 0.42, 1), (1.7, 0.80, 0.42, 1)), "MULTIPLY")
 dark = g.ramp(dz, 0.05, 0.55, 1.0, 0.30)
 glow = g.mul(bulto(0.42, 0.055), A.dia)
-g.put(bg.inputs[0], g.vec("ADD", g.vec("MULTIPLY", sky, g.join(dark, dark, dark)), g.vec("MULTIPLY", g.join(glow, glow, glow), (2.2, 0.95, 0.34))))
+g.put(bg.inputs[0], g.vec("ADD", g.vec("MULTIPLY", sky, g.join(dark, dark, dark)), g.vec("MULTIPLY", g.join(glow, glow, glow), (5.5, 2.1, 0.70))))
 bg.inputs[1].default_value = E("CIELO_EV", 0.24)
 
 # --- bruma: volumen con el haz dentro, y rocío de verdad donde rompe el mar
 if "volumen" not in SIN:
     im = bpy.data.images.new("orilla", len(gx), len(gy), float_buffer=True, is_data=True)
     px = np.ones((len(gy), len(gx), 4), np.float32)
-    px[..., :3] = np.exp(-SH / 5.5)[..., None]
+    px[..., :3] = np.exp(-SH / 4.5)[..., None]
     im.pixels.foreach_set(px.ravel())
     im.pack()
     g = G("bruma")
@@ -599,15 +677,15 @@ if "volumen" not in SIN:
     P = g.vec("ADD", P, (A.time * 1.5, A.time * 0.6, 0))
     n = g.mul(g.noise(P, 0.014, 5, 0.62, (1, 1, 2.6)), g.add(0.5, g.noise(P, 0.05, 4, 0.65, (1, 1, 1.8))))
     low = g.math("EXPONENT", g.mul(g.math("MAXIMUM", z, 0.0), -1 / 16.0))
-    dens = g.add(g.mul(g.ramp(n, 0.30, 0.62, 0.25, 1.0), 0.0016), g.mul(low, g.ramp(n, 0.38, 0.72, 0.0003, 0.0060)))
+    dens = g.add(g.mul(g.ramp(n, 0.30, 0.62, 0.25, 1.0), 0.0016), g.mul(low, g.ramp(n, 0.38, 0.72, 0.0002, 0.0036)))
     t = g.N.new("ShaderNodeTexImage")
     t.image, t.extension = im, "EXTEND"
     g.put(t.inputs[0], g.join(g.math("DIVIDE", g.add(x, 261), 2.0 * len(gx)), g.math("DIVIDE", g.add(y, 331), 2.0 * len(gy)), 0.0))
     pl = g.ramp(g.noise(P, 0.085, 5, 0.68, (1, 1, 0.55)), 0.44, 0.72)
     alto = g.math("EXPONENT", g.mul(g.math("MAXIMUM", z, 0.0), -1 / 8.0))
-    dens = g.add(dens, g.mul(g.mul(g.mul(t.outputs[0], pl), alto), E("ROCIO", 0.10)))
+    dens = g.add(dens, g.mul(g.mul(g.mul(t.outputs[0], pl), alto), E("ROCIO", 0.06)))
     cerca = g.ramp(g.vec("DISTANCE", g.pos(), tuple(CAM), "Value"), 8, 90, 0.15, 1.0)
-    vol = g.node("VolumePrincipled", 0, Color=rgb("#c3dbe8"), Density=g.mul(g.mul(dens, cerca), E("BRUMA", 1.0)), Anisotropy=0.0)
+    vol = g.node("VolumePrincipled", 0, Color=rgb("#c3dbe8"), Density=g.mul(g.mul(dens, cerca), E("BRUMA", 0.8)), Anisotropy=0.0)
     g.L.new(vol, g.out.inputs["Volume"])
     a, b = Vector((-700, -420, -3)), Vector((700, 620, 170))
     c = [(x, y, zz) for zz in (a.z, b.z) for x, y in ((a.x, a.y), (b.x, a.y), (b.x, b.y), (a.x, b.y))]
@@ -642,8 +720,8 @@ e.clamp_surface_direct, e.clamp_surface_indirect = 3.0, 3.0
 e.ray_tracing_options.resolution_scale = "2"
 e.use_volumetric_shadows = True
 e.volumetric_start, e.volumetric_end = 4, 900
-e.volumetric_tile_size, e.volumetric_samples, e.volumetric_shadow_samples = "4", 128, 32
-e.shadow_pool_size = "512"
+e.volumetric_tile_size, e.volumetric_samples, e.volumetric_shadow_samples = "4", 160, 32
+e.shadow_pool_size = "1024"
 scene.world.use_sun_shadow = False
 
 if "brillo" not in SIN:
