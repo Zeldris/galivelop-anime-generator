@@ -5,7 +5,9 @@ GVAG_FALSO elige el fallo; GVAG_REGISTRO apunta lo que se le pide.
 """
 import json
 import os
+import random
 import runpy
+import signal
 import struct
 import sys
 import time
@@ -18,11 +20,16 @@ pedido = json.load(open(sys.argv[-1], encoding="utf-8"))
 
 
 def png():
+    """Rojo liso del tamaño pedido; transparente del todo si el Plano lo es."""
+    ancho, alto = (v * pedido["valores"]["porcentaje"] // 100 for v in pedido["plano"]["size"])
+    velo = pedido["plano"]["background"] == "transparent"
+    fila = b"\0" + (b"\xff\0\0\0" if velo else b"\xff\0\0") * ancho
+
     def trozo(tipo, datos):
         return struct.pack(">I", len(datos)) + tipo + datos + struct.pack(">I", zlib.crc32(tipo + datos))
 
-    return (b"\x89PNG\r\n\x1a\n" + trozo(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0))
-            + trozo(b"IDAT", zlib.compress(b"\0\0\0\0")) + trozo(b"IEND", b""))
+    return (b"\x89PNG\r\n\x1a\n" + trozo(b"IHDR", struct.pack(">IIBBBBB", ancho, alto, 8, 6 if velo else 2, 0, 0, 0))
+            + trozo(b"IDAT", zlib.compress(fila * alto)) + trozo(b"IEND", b""))
 
 
 def apuntar(**dato):
@@ -40,7 +47,8 @@ class Nada(types.SimpleNamespace):
 
 apuntar(tipo="tanda", pid=os.getpid(), guion=guion, pedido=pedido, argv=sys.argv[1:],
         pantalla=[k for k in ("DISPLAY", "WAYLAND_DISPLAY") if k in os.environ],
-        usuario=os.environ.get("BLENDER_USER_RESOURCES"))
+        usuario=os.environ.get("BLENDER_USER_RESOURCES"),
+        bloqueadas=len(signal.pthread_sigmask(signal.SIG_BLOCK, [])))
 if MODO == "nada":
     sys.exit(0)
 if MODO == "error":
@@ -48,7 +56,17 @@ if MODO == "error":
     sys.exit(3)
 
 escena = Nada()
-escena.frame_set = lambda n: None
+# Como un manejador `frame_change` o un driver con azar.
+escena.frame_set = lambda n: apuntar(tipo="azar", n=n, valor=random.random())
+fsync = os.fsync
+
+
+def fsync_apuntado(fd):
+    apuntar(tipo="fsync", ruta=os.readlink(f"/proc/self/fd/{fd}"))
+    fsync(fd)
+
+
+os.fsync = fsync_apuntado
 hechos = 0
 
 
@@ -58,6 +76,8 @@ def render(write_still):
         os._exit(11)
     if MODO == "lento":
         time.sleep(0.3)
+    if MODO == "cuelga" and hechos:
+        time.sleep(60)
     ruta = escena.render.filepath
     if not ruta.endswith(".png"):
         ruta += ".png"

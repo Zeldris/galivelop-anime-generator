@@ -2,6 +2,7 @@
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -16,7 +17,7 @@ with open(os.environ["GVAG_REGISTRO"], "a") as f:
     f.write('{"tipo": "gvrun", "recurso": "%s"}\\n' % sys.argv[2])
 if os.environ.get("GVAG_GVRUN"):
     sys.exit(int(os.environ["GVAG_GVRUN"]))
-hijo = subprocess.Popen(sys.argv[sys.argv.index("--") + 1:])
+hijo = subprocess.Popen(sys.argv[sys.argv.index("--") + 1:], close_fds=False)  # como el real
 for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
     signal.signal(s, lambda sig, _: hijo.send_signal(sig))
 rc = hijo.wait()
@@ -74,6 +75,33 @@ class Arbol(unittest.TestCase):
     def gvag(self, *args, **env):
         return subprocess.run(self.orden(*args), env=dict(self.env, **env), cwd=self.tmp, capture_output=True,
                               text=True, timeout=60)
+
+    def parcheado(self, parche, *args, **env):
+        """gvag con `parche` corrido antes, para forzar lo que pasa en un hueco de milisegundos."""
+        guion = self.tmp / "parcheado.py"
+        guion.write_text(f"import os, signal, subprocess, sys\nsys.path.insert(0, {str(self.repo)!r})\n"
+                         f"from gvag import cli, plano, tandas\n{parche}\nsys.exit(cli.main())\n")
+        return subprocess.run([sys.executable, str(guion), *args], env=dict(self.env, **env), cwd=self.tmp,
+                              capture_output=True, text=True, timeout=60)
+
+    def vivos(self):
+        """Los procesos de este árbol: {pid: argumentos}."""
+        salida = {}
+        for d in Path("/proc").glob("[0-9]*"):
+            try:
+                args = (d / "cmdline").read_bytes().decode("utf-8", "replace").split("\0")
+            except OSError:
+                continue
+            if any(str(self.tmp) in a for a in args):
+                salida[int(d.name)] = args
+        return salida
+
+    def matar_vivos(self):
+        for pid in self.vivos():
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
 
     def bien(self, *args, **env):
         r = self.gvag(*args, **env)

@@ -9,3 +9,5 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - Las skills `gvsd-*` van por la 0.5.0 y ya hay una 0.7.0: actualizarlas con `gvsd`.
 - Petición P-z3bfyc a `galivelop-image-generator` (aprender a hacer fijas en 3D con aspecto de grabado): contestar dudas en su hilo y, cuando entreguen, comprobarlo y cerrarla con `gvsd close`.
 - Aviso A-7s1jej (`galivelop-social-manage`): su primer uso sería un bucle de 4 a 6 s a 1920×1080, sin personajes (farol o fragua de noche, viento y ascuas); después, un gesto corto de un personaje. Al cerrar la 0.1.0, contestar en el hilo con tiempos y licencia para que manden la Petición.
+- Dos `aprobar` a la vez en la misma Escena pueden perder un sí: `aprobado.json` se lee y se reescribe sin cerrojo.
+- El tiempo que falta en `estado` se queda corto: no cuenta el arranque de Blender ni la cola de `gvrun`.

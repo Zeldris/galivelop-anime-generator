@@ -31,6 +31,69 @@ class Sies(Arbol):
         self.falla("el sí del fotograma en estable (falta)", "render", "demo/uno", "--nivel", "estable")
         self.falla("no hace el Nivel previo", "render", "demo/uno", "--nivel", "previo")
 
+    def test_sin_los_sies_pocos_fotogramas_sueltos(self):
+        todos = [str(n) for n in range(6)]
+        for nivel in ("alto", "estable"):
+            error = self.falla(f"admite 5 fotogramas sueltos en {nivel}", "fotograma", "demo/uno", *todos,
+                               "--nivel", nivel)
+            self.assertIn("el sí del Previo (falta)", error)
+            self.assertIn("bin/gvag aprobar demo/uno previo", error)
+            self.assertIn("bin/gvag aprobar demo/uno fotograma <n>", error)
+        self.assertEqual(self.apuntes("tanda"), [])
+        self.bien("fotograma", "demo/uno", *todos[:5], "0")
+        self.falla("con los 5 ya hechos serían 6", "fotograma", "demo/uno", "5")
+        self.bien("fotograma", "demo/uno", *todos, "--nivel", "previo")
+        self.bien("previo", "demo/uno")
+        self.bien("aprobar", "demo/uno", "previo")
+        self.falla("el sí del fotograma en alto (falta)", "fotograma", "demo/uno", "5")
+        self.bien("aprobar", "demo/uno", "fotograma", "3")
+        self.bien("fotograma", "demo/uno", "5")
+
+    def test_el_tope_de_sueltos_segun_el_plano(self):
+        self.planos({"uno": dict(ENTRADA, frames=1), "dos": dict(ENTRADA, frames=2), "diez": dict(ENTRADA, frames=10)})
+        self.bien("fotograma", "demo/uno", "0")
+        self.falla("admite 1 fotogramas", "fotograma", "demo/dos", "0", "1")
+        self.falla("admite 5 fotogramas", "fotograma", "demo/diez", *map(str, range(6)))
+
+    def test_render_no_usa_otra_version_que_la_del_si(self):
+        self.aprobar_ambos()
+        antes = len(self.apuntes("render"))
+        r = self.parcheado(f"""
+mirar = plano.si_fotograma
+def y_editar(*a):
+    estado = mirar(*a)
+    with open({str(self.escena / "escena.py")!r}, "a") as f:
+        f.write("VERSION = 'sin aprobar'\\n")
+    return estado
+plano.si_fotograma = y_editar""", "render", "demo/uno")
+        self.assertEqual({d["version"] for d in self.apuntes("render")[antes:]}, {"1"})
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_los_restos_no_cambian_la_version(self):
+        self.aprobar_ambos()
+        (self.escena / ".oculta").mkdir()
+        (self.escena / "sub").mkdir()
+        for resto in ("x.blend1", "x.blend32", "escena.py~", ".escena.py.swp", "aprobado.json.parcial", "sub/x.blend2",
+                      ".oculta/x.py"):
+            (self.escena / resto).write_text("x")
+        salida = self.bien("estado", "demo/uno")
+        self.assertIn("previo: 6 hechos", salida)
+        self.assertIn("sí del fotograma: válido", salida)
+        for propio in ("x.blend", "x.blend33"):
+            (self.escena / propio).write_text("x")
+            self.assertIn("sí del fotograma: caducado", self.bien("estado", "demo/uno"))
+            (self.escena / propio).unlink()
+
+    def test_aprobar_previo_pide_el_video_y_dice_que_aprueba(self):
+        self.falla("el vídeo no salió", "previo", "demo/uno", GVAG_FFMPEG="falla")
+        self.falla("falta el vídeo del Previo", "aprobar", "demo/uno", "previo")
+        self.assertFalse((self.escena / "aprobado.json").exists())
+        self.bien("previo", "demo/uno")
+        self.assertIn(str(self.series()[0] / "video.mp4"), self.bien("aprobar", "demo/uno", "previo"))
+        self.bien("fotograma", "demo/uno", "2")
+        self.assertIn(str(self.series(nivel="alto")[0] / "0002.png"),
+                      self.bien("aprobar", "demo/uno", "fotograma", "2"))
+
     def test_sies_caducados(self):
         self.aprobar_ambos()
         (self.escena / "escena.py").write_text(ESCENA + "# otra\n")

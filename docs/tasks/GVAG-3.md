@@ -10,10 +10,10 @@
 
 | Orden | Qué hace |
 |---|---|
-| `fotograma <plano> <n>... [--nivel estable]` | Saca los fotogramas `n` en ese Nivel |
+| `fotograma <plano> <n>... [--nivel estable]` | Saca los fotogramas `n` en ese Nivel. En `estable` y `alto`, sin los dos síes, 5 por Serie como mucho y nunca el Plano entero (salvo que tenga uno) |
 | `previo <plano>` | Todos los fotogramas en Nivel `previo` y un vídeo ligero |
 | `render <plano> [--nivel estable]` | Todos los fotogramas y un vídeo ligero. Se niega sin los dos síes |
-| `aprobar <plano> previo` · `aprobar <plano> fotograma <n> [--nivel estable]` | Apunta el sí **de la persona**; el agente no lo escribe por ella |
+| `aprobar <plano> previo` · `aprobar <plano> fotograma <n> [--nivel estable]` | Apunta el sí **de la persona** y dice a qué vídeo o fotograma; el agente no lo escribe por ella. El del Previo pide también su vídeo |
 | `estado [<plano>]` | Hechos y pendientes, segundos por fotograma, tiempo que falta y síes |
 | `limpiar [--borrar <código>]` | Enseña lo que sobra y cuánto ocupa; solo borra con el código de esa misma lista |
 
@@ -30,7 +30,9 @@
 
 1. **La Serie es la unidad en disco:** `<salida>/planos/<escena>/<plano>/<nivel>-<huella>/0000.png…`. La huella sale del código de la Escena, la entrada
    del Plano, el Nivel, el Motor y el guion que corre dentro de Blender. Si algo de eso cambia, es otra Serie: nunca se mezclan fotogramas de dos versiones.
+   No cuentan como Escena, ni para la huella ni para la copia: archivos y carpetas ocultos, `*.blend1` a `*.blend32`, `*~` y `*.parcial`.
 2. **Se renderiza una copia** de la Escena guardada en la Serie, no el archivo de trabajo: editar a media noche no estropea el Render en marcha.
+   Al reanudar se comprueba que la copia sigue siendo la de esa huella; si no, y ya hay fotogramas, la orden para y lo dice.
 3. **Tandas por tiempo** (300 s): cada una es un proceso de Blender con su turno de `gvrun hold gpu`, que se suelta al acabar para que entren otros repos.
    Una tanda sin ningún fotograma nuevo para la orden con el motivo; no reintenta sin fin.
 4. **Un fotograma está hecho cuando existe con su nombre final:** se escribe aparte y se renombra. Al reanudar se comprueba que el PNG acaba bien.
@@ -56,4 +58,4 @@ Capas, Ficha y comprobación de repetidos (GVAG-7); Medidas (GVAG-10); cola que 
 - [ ] Sin la tarjeta montada no se crea ni una carpeta.
 - [ ] `limpiar` sin código no borra; con un código de otra lista, tampoco; no toca lo ajeno, lo aprobado ni lo que está en uso.
 - [ ] Segundos por fotograma de cada Nivel, medidos.
-- [ ] Los tests corren en el check y en el CI sin Blender ni GPU.
+- [ ] Los tests corren en el check y en el CI sin Blender ni GPU; lo que piden Blender y la GPU se comprueba en la máquina y se apunta aquí.

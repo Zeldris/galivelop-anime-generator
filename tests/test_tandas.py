@@ -1,12 +1,13 @@
 import fcntl
 import json
 import os
+import shutil
 import signal
 import subprocess
 import time
 import unittest
 
-from dobles import ENTRADA, Arbol
+from dobles import ENTRADA, ESCENA, Arbol
 
 
 class Tandas(Arbol):
@@ -19,6 +20,7 @@ class Tandas(Arbol):
         self.assertEqual([d["recurso"] for d in self.apuntes("gvrun")], ["gpu", "cpu"])
         tanda, = self.apuntes("tanda")
         self.assertEqual(tanda["pantalla"], [])
+        self.assertEqual(tanda["bloqueadas"], 0)
         self.assertEqual(tanda["guion"], str(serie / "dentro.py"))
         self.assertEqual(tanda["argv"][:4], ["--background", "--factory-startup", "--gpu-backend", "vulkan"])
         self.assertEqual(tanda["pedido"]["valores"], {"porcentaje": 50, "muestras": 8})
@@ -101,6 +103,130 @@ class Tandas(Arbol):
         self.assertTrue(0 < len(self.pngs(self.series()[0])) < 6)
         with self.assertRaises(ProcessLookupError):
             os.kill(self.apuntes("tanda")[0]["pid"], 0)
+
+    def test_una_senal_mientras_arranca_el_hijo_lo_para(self):
+        self.addCleanup(self.matar_vivos)
+        r = self.parcheado("""
+arrancar = subprocess.Popen._execute_child
+def y_cortar(self, *a, **k):
+    arrancar(self, *a, **k)
+    os.kill(os.getpid(), signal.SIGTERM)
+subprocess.Popen._execute_child = y_cortar""", "previo", "demo/uno", GVAG_FALSO="cuelga")
+        self.assertEqual(self.vivos(), {})
+        self.assertIn("cortado", r.stderr)
+        self.assertEqual(r.returncode, 143)
+
+    def test_una_senal_con_el_hijo_ya_recogido(self):
+        r = self.parcheado("""
+esperar = subprocess.Popen.wait
+def y_cortar(self, *a):
+    rc = esperar(self, *a)
+    os.kill(os.getpid(), signal.SIGTERM)
+    return rc
+subprocess.Popen.wait = y_cortar""", "previo", "demo/uno")
+        self.assertIn("cortado", r.stderr)
+        self.assertEqual(r.returncode, 143)
+
+    def test_si_matan_a_gvag_la_serie_sigue_en_uso(self):
+        self.addCleanup(self.matar_vivos)
+        p = subprocess.Popen(self.orden("previo", "demo/uno"), env=dict(self.env, GVAG_FALSO="cuelga"),
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        limite = time.monotonic() + 30
+        while not list(self.salida.glob("planos/demo/uno/*/0000.png")):
+            self.assertLess(time.monotonic(), limite)
+            time.sleep(0.05)
+        p.kill()
+        p.wait()
+        self.falla("está en uso", "previo", "demo/uno")
+        # También sin gvrun: el cerrojo llega hasta Blender.
+        gvrun, = [pid for pid, args in self.vivos().items() if str(self.tmp / "fakes" / "gvrun") in args[:2]]
+        os.kill(gvrun, signal.SIGKILL)
+        while gvrun in self.vivos():
+            self.assertLess(time.monotonic(), limite)
+            time.sleep(0.02)
+        self.falla("está en uso", "previo", "demo/uno")
+        self.assertIn(self.apuntes("tanda")[0]["pid"], self.vivos())
+        self.matar_vivos()
+        while self.vivos():
+            self.assertLess(time.monotonic(), limite)
+            time.sleep(0.02)
+        self.bien("previo", "demo/uno")
+
+    def test_el_azar_de_frame_set_no_depende_del_corte(self):
+        (self.escena / "escena.py").write_text(
+            ESCENA + "\n\ndef fotograma(n):\n    import random\n    for _ in range(n + 1):\n        random.random()\n")
+        self.falla("falló con código 11", "previo", "demo/uno", GVAG_FALSO="muere:3")
+        self.bien("previo", "demo/uno")
+        cortado = {d["n"]: d["valor"] for d in self.apuntes("azar")}
+        shutil.rmtree(self.salida)
+        self.registro.unlink()
+        self.bien("previo", "demo/uno")
+        self.assertEqual(cortado, {d["n"]: d["valor"] for d in self.apuntes("azar")})
+
+    def test_una_copia_tocada_no_se_mezcla(self):
+        self.bien("fotograma", "demo/uno", "0")
+        serie, = self.series(nivel="alto")
+        copia, ficha = serie / "escena" / "escena.py", serie / "serie.json"
+        buena = ficha.read_text()
+        copia.write_text(ESCENA.replace("'1'", "'tocada'"))
+        error = self.falla("la copia de la Escena", "fotograma", "demo/uno", "1")
+        self.assertIn(f"Mueve o borra {serie}", error)
+        copia.write_text(ESCENA)
+        for texto, motivo in (("", "no se puede leer"), ("[]", "no es de esta versión"),
+                              (buena.replace('"semilla": 1', '"semilla": 2'), "no es de esta versión")):
+            ficha.write_text(texto)
+            self.falla(motivo, "fotograma", "demo/uno", "1")
+        self.assertEqual(self.pedidos(), [[0]])
+        # Sin fotogramas no hay nada que mezclar: se copia otra vez.
+        (serie / "0000.png").unlink()
+        ficha.write_text("")
+        copia.write_text("rota")
+        self.bien("fotograma", "demo/uno", "1")
+        self.assertEqual(copia.read_text(), ESCENA)
+        self.assertEqual(json.loads(ficha.read_text())["huella"], serie.name.split("-")[1])
+
+    def test_lo_guardado_llega_al_disco_antes_de_contar(self):
+        registro = self.tmp / "disco.txt"
+        r = self.parcheado(f"""
+def apuntar(que, ruta):
+    with open({str(registro)!r}, "a") as f:
+        f.write(que + " " + os.path.basename(str(ruta)) + "\\n")
+fsync, replace = os.fsync, os.replace
+def fsync_apuntado(fd):
+    apuntar("fsync", os.readlink("/proc/self/fd/%d" % fd))
+    fsync(fd)
+def replace_apuntado(a, b):
+    apuntar("replace", b)
+    replace(a, b)
+os.fsync, os.replace = fsync_apuntado, replace_apuntado""", "fotograma", "demo/uno", "0")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        serie, = self.series(nivel="alto")
+        self.assertEqual(registro.read_text().splitlines(), [
+            "fsync escena.py", "fsync dentro.py", "fsync escena", f"fsync {serie.name}", "fsync serie.parcial.json",
+            "replace serie.json", f"fsync {serie.name}"])
+        # El fotograma, todavía con su nombre provisional.
+        self.assertEqual([d["ruta"] for d in self.apuntes("fsync")], [str(serie / "0000.parcial.png")])
+
+    @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "falta el ffmpeg de verdad")
+    def test_video_con_el_ffmpeg_de_verdad(self):
+        (self.tmp / "fakes" / "ffmpeg").unlink()
+        impar = dict(ENTRADA, size=[66, 38])  # 33×19 en previo
+        self.planos({"uno": impar, "velo": dict(impar, background="transparent")})
+        for plano in ("uno", "velo"):
+            self.bien("previo", f"demo/{plano}")
+            video = self.series(plano)[0] / "video.mp4"
+            datos = json.loads(subprocess.run(
+                ["ffprobe", "-v", "error", "-count_frames", "-show_streams", "-of", "json", str(video)],
+                capture_output=True, check=True, timeout=30).stdout)["streams"][0]
+            self.assertEqual([datos[k] for k in ("codec_name", "width", "height", "pix_fmt", "color_space",
+                                                 "r_frame_rate", "nb_read_frames")],
+                             ["h264", 34, 20, "yuv420p", "bt709", "12/1", "6"])
+            crudo = subprocess.run(["ffmpeg", "-v", "error", "-i", str(video), "-frames:v", "1", "-f", "rawvideo",
+                                    "-pix_fmt", "rgb24", "-"], capture_output=True, check=True, timeout=30).stdout
+            centro = crudo[(10 * 34 + 16) * 3:][:3]
+            # Rojo si es opaco; el gris de fondo si el fotograma es transparente.
+            for valor, bien in zip(centro, (255, 0, 0) if plano == "uno" else (128, 128, 128)):
+                self.assertAlmostEqual(valor, bien, delta=12, msg=f"{plano}: {tuple(centro)}")
 
     def test_si_ffmpeg_falla_quedan_los_fotogramas(self):
         self.falla("el vídeo no salió", "previo", "demo/uno", GVAG_FFMPEG="falla")

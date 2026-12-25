@@ -8,7 +8,7 @@ import shutil
 
 from . import plano as p
 from .config import Fallo, comprobar_montaje
-from .dentro import png_completo
+from .dentro import asegurar, png_completo
 
 
 class Serie:
@@ -68,23 +68,55 @@ class Serie:
         finally:
             os.close(fd)
 
+    def _ficha(self):
+        return {"escena": self.plano.escena, "plano": self.plano.nombre, "nivel": self.nivel, "huella": self.huella,
+                "entrada": self.plano.entrada, "valores": self.valores, "motor": p.motor()}
+
+    def _huella_de_la_copia(self):
+        return p.huella(self.ruta / "escena", self.ruta / "dentro.py", self.plano.entrada, self.valores, p.motor())
+
+    def _fallo_de_la_copia(self):
+        """Por qué no vale lo guardado en la Serie, o None si vale."""
+        ruta = self.ruta / "serie.json"
+        try:
+            datos = json.loads(ruta.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as e:
+            return f"no se puede leer {ruta} ({e})"
+        if not isinstance(datos, dict) or {**datos, **self._ficha()} != datos:
+            return f"{ruta} no es de esta versión"
+        try:
+            igual = self._huella_de_la_copia() == self.huella
+        except OSError as e:
+            return f"no se puede leer la copia de la Escena ({e})"
+        return None if igual else f"la copia de la Escena en {self.ruta} ha cambiado"
+
     def preparar(self):
         """Copia la Escena y el guion en la Serie; `serie.json`, lo último, dice que la copia está entera."""
         for resto in self.ruta.glob("*.parcial.*"):
             resto.unlink()
         if (self.ruta / "serie.json").exists():
-            return
+            fallo = self._fallo_de_la_copia()
+            if fallo is None:
+                return
+            if self.hechos():
+                raise Fallo(f"{fallo}, y ya hay fotogramas: no se sigue, para no mezclar versiones. Mueve o borra "
+                            f"{self.ruta} y repite la orden")
         copia, guion = self.ruta / "escena", self.ruta / "dentro.py"
         shutil.rmtree(copia, ignore_errors=True)
         for rel in p.archivos_de_escena(self.plano.carpeta):
             (copia / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(self.plano.carpeta / rel, copia / rel)
+            asegurar(copia / rel)
         shutil.copyfile(p.PAQUETE / "dentro.py", guion)
-        if p.huella(copia, guion, self.plano.entrada, self.valores, p.motor()) != self.huella:
+        asegurar(guion)
+        for raiz, _, _ in os.walk(copia):
+            asegurar(raiz)
+        asegurar(self.ruta)
+        if self._huella_de_la_copia() != self.huella:
             raise Fallo("la Escena cambió mientras se copiaba: repite la orden")
-        datos = {"escena": self.plano.escena, "plano": self.plano.nombre, "nivel": self.nivel, "huella": self.huella,
-                 "entrada": self.plano.entrada, "valores": self.valores, "motor": p.motor(),
-                 "creada": datetime.datetime.now().isoformat(timespec="seconds")}
+        datos = {**self._ficha(), "creada": datetime.datetime.now().isoformat(timespec="seconds")}
         parcial = self.ruta / "serie.parcial.json"
         parcial.write_text(json.dumps(datos, indent=2) + "\n", encoding="utf-8")
+        asegurar(parcial)
         os.replace(parcial, self.ruta / "serie.json")
+        asegurar(self.ruta)

@@ -24,6 +24,15 @@ def png_completo(ruta):
         return False
 
 
+def asegurar(ruta):
+    """Lleva al disco un archivo o una carpeta: un apagón ya no lo deja vacío."""
+    fd = os.open(ruta, os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
 def comprobar_motor(bpy, motor):
     version = bpy.app.version_string.split()[0]
     if version != motor["version"]:
@@ -88,8 +97,10 @@ def main(ruta_pedido):
     with open(os.path.join(serie, "tandas.jsonl"), "a", encoding="utf-8") as tiempos:
         for n in pedido["fotogramas"]:
             antes = time.monotonic()
+            # La misma semilla en cada fotograma: depende solo de n, se reanude donde se reanude. También antes de
+            # `frame_set`, que corre los manejadores y drivers de la Escena.
+            sembrar(plano["semilla"])
             escena.frame_set(n)
-            # La misma semilla en cada fotograma: depende solo de n, se reanude donde se reanude.
             sembrar(plano["semilla"])
             if hasattr(modulo, "fotograma"):
                 modulo.fotograma(n)
@@ -98,6 +109,7 @@ def main(ruta_pedido):
             bpy.ops.render.render(write_still=True)
             if not png_completo(parcial):
                 sys.exit(f"gvag: el fotograma {n} no salió entero en {parcial}")
+            asegurar(parcial)
             os.replace(parcial, os.path.join(serie, f"{n:04d}.png"))
             tiempos.write(json.dumps({"n": n, "s": round(time.monotonic() - antes, 3)}) + "\n")
             tiempos.flush()

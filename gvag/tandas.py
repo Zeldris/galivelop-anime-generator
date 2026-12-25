@@ -1,10 +1,14 @@
 """Tandas de Blender con turno de gvrun, y el vídeo con ffmpeg."""
+import contextlib
 import json
 import os
 import signal
 import subprocess
 
 from .config import Fallo, comprobar_montaje
+
+
+SENALES = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 
 
 class Cortado(BaseException):
@@ -14,35 +18,48 @@ class Cortado(BaseException):
 
 
 def _cortar(sig, _marco):
-    for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+    for s in SENALES:
         signal.signal(s, signal.SIG_IGN)
     raise Cortado(sig)
 
 
 def atender_senales():
-    for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+    for s in SENALES:
         if s != signal.SIGHUP or signal.getsignal(s) != signal.SIG_IGN:  # respeta `nohup`
             signal.signal(s, _cortar)
+
+
+def _al_grupo(hijo, sig):
+    with contextlib.suppress(ProcessLookupError):  # ya había acabado
+        os.killpg(hijo.pid, sig)
 
 
 def lanzar(orden, registro, cerrojo, env=None):
     """Lanza en su propio grupo, con la salida al registro; al cortar, para el grupo entero."""
     with open(registro, "ab") as salida:
+        hijo = None
+        # Una señal mientras arranca el hijo espera a que `hijo` exista: si no, nadie lo pararía.
+        previa = signal.pthread_sigmask(signal.SIG_BLOCK, SENALES)
         try:
-            hijo = subprocess.Popen(orden, stdin=subprocess.DEVNULL, stdout=salida, stderr=subprocess.STDOUT,
-                                    env=env, start_new_session=True, pass_fds=(cerrojo,))
-        except FileNotFoundError:
-            raise Fallo(f"no se encuentra «{orden[0]}»", 127)
-        try:
+            try:
+                # La máscara se hereda y dejaría sordo al hijo. `preexec_fn` solo es peligroso con hilos: aquí no hay.
+                hijo = subprocess.Popen(orden, stdin=subprocess.DEVNULL, stdout=salida, stderr=subprocess.STDOUT,
+                                        env=env, start_new_session=True, pass_fds=(cerrojo,),
+                                        preexec_fn=lambda: signal.pthread_sigmask(signal.SIG_SETMASK, previa))
+            except FileNotFoundError:
+                raise Fallo(f"no se encuentra «{orden[0]}»", 127)
+            finally:
+                signal.pthread_sigmask(signal.SIG_SETMASK, previa)
             return hijo.wait()
         except Cortado:
-            # gvrun reenvía la señal a `timeout`, y este a su hijo.
-            os.killpg(hijo.pid, signal.SIGTERM)
-            try:
-                hijo.wait(30)
-            except subprocess.TimeoutExpired:
-                os.killpg(hijo.pid, signal.SIGKILL)
-                hijo.wait()
+            if hijo is not None:
+                # gvrun reenvía la señal a `timeout`, y este a su hijo.
+                _al_grupo(hijo, signal.SIGTERM)
+                try:
+                    hijo.wait(30)
+                except subprocess.TimeoutExpired:
+                    _al_grupo(hijo, signal.SIGKILL)
+                    hijo.wait()
             raise
 
 

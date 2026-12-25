@@ -12,6 +12,8 @@ PAQUETE = Path(__file__).resolve().parent
 ESCENAS = PAQUETE.parent / "escenas"
 NOMBRE = re.compile(r"[a-z0-9][a-z0-9_-]*")
 FUERA_DE_LA_ESCENA = ("planos.json", "aprobado.json")
+# Ocultos, copias de Blender y del editor, y escrituras a medias.
+RESTOS = re.compile(r"\..*|.*\.blend([1-9]|[12][0-9]|3[0-2])|.*~|.*\.parcial", re.DOTALL)
 
 
 def leer_json(ruta):
@@ -100,10 +102,10 @@ def archivos_de_escena(carpeta):
     """Rutas relativas de lo que forma la Escena, en orden fijo."""
     salida = []
     for raiz, dirs, files in os.walk(carpeta, followlinks=True):
-        dirs[:] = [d for d in dirs if d != "__pycache__"]
+        dirs[:] = [d for d in dirs if d != "__pycache__" and not d.startswith(".")]
         for f in files:
             rel = os.path.relpath(os.path.join(raiz, f), carpeta)
-            if rel not in FUERA_DE_LA_ESCENA:
+            if rel not in FUERA_DE_LA_ESCENA and not RESTOS.fullmatch(f):
                 salida.append(rel)
     return sorted(salida)
 
@@ -157,8 +159,8 @@ def si_previo(plano):
     return "válido" if si.get("entrada") == plano.entrada else "caducado"
 
 
-def si_fotograma(plano, nivel):
+def si_fotograma(plano, nivel, huella_):
     si = leer_sies(plano).get(plano.nombre, {}).get("fotograma", {}).get(nivel)
     if not si:
         return "falta"
-    return "válido" if si.get("huella") == huella_actual(plano, nivel) else "caducado"
+    return "válido" if si.get("huella") == huella_ else "caducado"

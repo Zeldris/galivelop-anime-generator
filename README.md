@@ -32,7 +32,7 @@ La configuración es de cada máquina: `~/.config/galivelop-anime/config.json`, 
 El Plano se nombra `<escena>/<plano>`; las Escenas están en [`escenas/`](escenas/).
 
 ```sh
-bin/gvag fotograma prueba/cubo 0 6           # fotogramas sueltos (--nivel estable)
+bin/gvag fotograma prueba/cubo 0 6           # fotogramas sueltos (--nivel estable); sin los síes, pocos
 bin/gvag previo prueba/cubo                  # todos en previo y un vídeo ligero
 bin/gvag aprobar prueba/cubo previo          # el sí de la persona
 bin/gvag aprobar prueba/cubo fotograma 6     # el sí de la persona a un fotograma (--nivel estable)

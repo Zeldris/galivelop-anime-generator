@@ -69,7 +69,8 @@ creada.
 
 - Un componente que los tests sustituyen por un doble (fake, mock, stub) tiene también una prueba de humo contra el
   real: arrancarlo y hacer una llamada de punta a punta. Se omite en local si falta el real y falla en el CI.
-  (criterio)
+  Excepción razonada: Blender y la GPU no están en el CI (la ficha GVAG-3 pide un CI sin ellos); su prueba de verdad se
+  hace en la máquina y se apunta en la ficha de la tarea. (criterio)
 - Un test no depende de que exista lo que comprueba (`if (existsSync(...))`, `if os.path.exists(...)`): si falta, el
   test falla o se marca pendiente a la vista, no se apaga en silencio. (criterio)
 

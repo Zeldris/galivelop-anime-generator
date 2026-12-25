@@ -10,6 +10,7 @@ from .serie import Serie
 
 SEGUNDOS_POR_TANDA = 300
 NIVEL = "alto"  # sin --nivel
+SUELTOS_SIN_SIES = 5  # fotogramas por Serie en estable y alto
 
 
 def _pedir(serie, numeros, tanda, video=False):
@@ -30,9 +31,37 @@ def _en_rango(plano, numeros):
             raise Fallo(f"fotograma {n} fuera de rango: {plano.id} va de 0 a {plano.frames - 1}")
 
 
+def _faltan_sies(serie):
+    """Los síes que le faltan a esta Serie para un Render, con las órdenes que los dan."""
+    plano, nivel = serie.plano, serie.nivel
+    opcion = "" if nivel == NIVEL else f" --nivel {nivel}"
+    faltan = []
+    estado = p.si_previo(plano)
+    if estado != "válido":
+        faltan.append(f"el sí del Previo ({estado}): bin/gvag previo {plano.id} y, con el sí de la persona, "
+                      f"bin/gvag aprobar {plano.id} previo")
+    estado = p.si_fotograma(plano, nivel, serie.huella)
+    if estado != "válido":
+        faltan.append(f"el sí del fotograma en {nivel} ({estado}): bin/gvag fotograma {plano.id} <n>{opcion} y, con "
+                      f"el sí de la persona, bin/gvag aprobar {plano.id} fotograma <n>{opcion}")
+    return "\n".join("- " + f for f in faltan)
+
+
+def _comprobar_tope(serie, numeros):
+    """Sin los dos síes, los fotogramas sueltos no pueden acabar siendo un Render."""
+    faltan = _faltan_sies(serie)
+    hechos = serie.hechos()
+    tope = max(1, min(SUELTOS_SIN_SIES, serie.plano.frames - 1))
+    if faltan and len(hechos | set(numeros)) > tope:
+        raise Fallo(f"sin los dos síes, {serie.plano.id} admite {tope} fotogramas sueltos en {serie.nivel}, y con los "
+                    f"{len(hechos)} ya hechos serían {len(hechos | set(numeros))}; falta:\n{faltan}")
+
+
 def o_fotograma(cfg, plano, a):
     _en_rango(plano, a.n)
     serie = Serie(cfg, plano, a.nivel)
+    if a.nivel != "previo":
+        _comprobar_tope(serie, a.n)
     _pedir(serie, a.n, a.tanda)
     for n in sorted(set(a.n)):
         print(serie.fotograma(n))
@@ -47,19 +76,10 @@ def o_previo(cfg, plano, a):
 def o_render(cfg, plano, a):
     if a.nivel == "previo":
         raise Fallo(f"`render` no hace el Nivel previo: usa bin/gvag previo {plano.id}")
-    opcion = "" if a.nivel == NIVEL else f" --nivel {a.nivel}"
-    faltan = []
-    estado = p.si_previo(plano)
-    if estado != "válido":
-        faltan.append(f"el sí del Previo ({estado}): bin/gvag previo {plano.id} y, con el sí de la persona, "
-                      f"bin/gvag aprobar {plano.id} previo")
-    estado = p.si_fotograma(plano, a.nivel)
-    if estado != "válido":
-        faltan.append(f"el sí del fotograma en {a.nivel} ({estado}): bin/gvag fotograma {plano.id} <n>{opcion} y, con "
-                      f"el sí de la persona, bin/gvag aprobar {plano.id} fotograma <n>{opcion}")
-    if faltan:
-        raise Fallo("no se hace el Render; falta:\n" + "\n".join("- " + f for f in faltan))
     serie = Serie(cfg, plano, a.nivel)
+    faltan = _faltan_sies(serie)
+    if faltan:
+        raise Fallo(f"no se hace el Render; falta:\n{faltan}")
     _pedir(serie, range(plano.frames), a.tanda, video=True)
     print(f"Render de {plano.id} en {a.nivel}: {serie.ruta}\nVídeo: {serie.video}")
 
@@ -73,6 +93,10 @@ def o_aprobar(cfg, plano, a):
         if faltan:
             raise Fallo(f"el Previo de esta versión no está entero (faltan {faltan} en {serie.ruta}): "
                         f"bin/gvag previo {plano.id}")
+        if not serie.video.is_file():
+            raise Fallo(f"falta el vídeo del Previo, que es donde se juzga el movimiento ({serie.video}): "
+                        f"bin/gvag previo {plano.id}")
+        aprobado = serie.video
         ruta = p.apuntar_si(plano, "previo", serie.huella)
     else:
         if a.n is None:
@@ -84,8 +108,9 @@ def o_aprobar(cfg, plano, a):
         serie = Serie(cfg, plano, nivel)
         if a.n not in serie.hechos():
             raise Fallo(f"no existe {serie.fotograma(a.n)}: bin/gvag fotograma {plano.id} {a.n} --nivel {nivel}")
+        aprobado = serie.fotograma(a.n)
         ruta = p.apuntar_si(plano, "fotograma", serie.huella, n=a.n, nivel=nivel)
-    print(f"apuntado el sí en {ruta}")
+    print(f"apuntado en {ruta} el sí a {aprobado}")
 
 
 def o_estado(cfg, plano, a):
@@ -101,7 +126,7 @@ def o_estado(cfg, plano, a):
             if s is not None:
                 linea += f"; {s:.2f} s por fotograma, faltan {s * quedan:.0f} s"
             if nivel != "previo":
-                linea += f"; sí del fotograma: {p.si_fotograma(uno, nivel)}"
+                linea += f"; sí del fotograma: {p.si_fotograma(uno, nivel, serie.huella)}"
             if hechos:
                 linea += f"; {serie.ruta}"
             print(linea)
