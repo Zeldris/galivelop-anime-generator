@@ -53,18 +53,16 @@ class Cascada:
                 + (img[(j + 1) & n, i & n] * (1 - a) + img[(j + 1) & n, (i + 1) & n] * a) * b)
 
 
-SEA = [Cascada(430, 14, 150, seed=4, hs=3.0), Cascada(101, 3.0, 14, seed=5, hs=0.8), Cascada(23, 0.35, 3.0, seed=6, hs=0.17, spread=2)]
+SEA = [Cascada(430, 14, 150, seed=4, hs=1.9, wind=(0.35, 1.0)), Cascada(101, 3.0, 14, seed=5, hs=0.62, wind=(0.35, 1.0)), Cascada(23, 0.35, 3.0, seed=6, hs=0.17, spread=2)]
 
 
-def malla(cam, f_px, hor, shore, t, rows=760, cols=1150, below=430, half=1120):
-    """cam = (x, y, z); f_px = focal en píxeles; hor = fila del horizonte; shore(X, Y) = metros hasta la roca."""
-    sy = np.concatenate([np.linspace(below, 1.0, rows - 14), np.geomspace(0.9, 0.04, 14)])
-    d = f_px * cam[2] / sy
-    sx = np.linspace(-half, half, cols)
-    X = (cam[0] + sx[None, :] * d[:, None] / f_px).astype(np.float32)
-    Y = np.repeat((cam[1] + d)[:, None], cols, 1).astype(np.float32)
-    cell = np.maximum(np.abs(np.gradient(d)) * 0.35, (sx[1] - sx[0]) * d / f_px)[:, None]
-    s = shore(X, Y)
+def _ruido(X, sc, seed):
+    r = np.random.default_rng(seed)
+    return sum(np.sin(X / (sc * q) + r.uniform(0, 6.28)) / (i + 1.5) for i, q in enumerate((1.0, 0.47, 0.21, 0.09))).astype(np.float32)
+
+
+def campo(X, Y, cell, t, shore, frente):
+    """Altura, arrastre horizontal, pliegue y rompiente en cualquier punto del mundo; cell = tamaño de la malla ahí (filtra lo que no cabe)."""
     H = np.zeros_like(X)
     DX, DY, fold = np.zeros_like(X), np.zeros_like(X), np.zeros_like(X)
     for c, lam in zip(SEA, (14, 3.0, 0.5)):
@@ -74,17 +72,29 @@ def malla(cam, f_px, hor, shore, t, rows=760, cols=1150, below=430, half=1120):
         DX += att * c.sample(dx, X, Y)
         DY += att * c.sample(dy, X, Y)
         fold += att * np.clip(1 - c.sample(j, X, Y), -1, 2) * (1.0 if lam > 1 else 0.3)
-    # rompientes: líneas de ola que corren hacia la roca y dejan espuma detrás
-    r = np.random.default_rng(11)
-    wav = lambda sc: sum(np.sin(X / (sc * q) + r.uniform(0, 6.28)) / (i + 1.5) for i, q in enumerate((1.0, 0.47, 0.21, 0.09))).astype(np.float32)
-    rompe = np.zeros_like(X)
-    for y0, amp in ((-52, 1.5), (-84, 2.1), (-128, 2.0), (-178, 1.3)):
-        u = Y - (y0 + 7 * wav(34.0))
-        p = np.clip(0.9 * wav(26.0) + 0.1, 0, 1)
-        H += amp * (0.45 + 0.55 * p) * np.exp(-np.where(u > 0, u / 2.2, u / 8.0) ** 2)
-        rompe = np.maximum(rompe, p * np.where(u > 0, np.exp(-(u / 1.5) ** 2), np.exp(u / 9.0)))
-    near = np.exp(-np.maximum(s, 0) / 5.0)
-    H = H * (1 + 0.35 * near) + 0.7 * near ** 2
+    # rompientes: líneas de ola que corren hacia el nombre y dejan espuma detrás; avanzan con el tiempo
+    s, rompe = shore(X, Y), np.zeros_like(X)
+    lado = np.clip((235 - np.abs(X)) / 60, 0, 1)
+    for n, amp in enumerate((0.9, 1.5, 1.5, 1.0)):
+        y0 = -20 - 34 * n + (t * 4.0) % 34
+        u = Y - frente(X) - (y0 + 6 * _ruido(X, 34.0, 11 + n))
+        p = np.clip(0.9 * _ruido(X, 26.0, 31 + n) + 0.1, 0, 1) * lado
+        H += amp * lado * (0.35 + 0.65 * p) * np.exp(-np.where(u > 0, u / 2.2, u / 8.0) ** 2)
+        rompe = np.maximum(rompe, p * np.where(u > 0, np.exp(-(u / 1.5) ** 2), np.exp(np.minimum(u, 0) / 9.0)))
+    near = np.exp(-np.maximum(s, 0) / 4.5)
+    # al pie de la piedra el agua se amontona y la espuma tiene bulto
+    bulto = near ** 1.5 * (0.5 + 0.6 * np.clip(_ruido(X + 0.7 * Y, 3.1, 51) * _ruido(X - 1.3 * Y, 2.3, 52) * 2 + 0.4, 0, 1))
+    return H * (1 + 0.3 * near) + 0.9 * bulto, DX, DY, fold, rompe, s
+
+
+def malla(cam, giro, t, shore, frente, rows=1150, cols=900, medio=math.radians(43), cerca=2.5):
+    """Abanico centrado en la cámara: cualquier sitio y giro valen, y el oleaje es siempre el mismo mar. frente(X) = y de la costa."""
+    d = np.concatenate([np.geomspace(cerca, 620, rows - 60), np.geomspace(630, 60000, 60)])
+    a = giro + np.linspace(-medio, medio, cols)
+    X = (cam[0] + np.sin(a)[None] * d[:, None]).astype(np.float32)
+    Y = (cam[1] + np.cos(a)[None] * d[:, None]).astype(np.float32)
+    cell = np.maximum(np.gradient(d), (a[1] - a[0]) * d)[:, None].astype(np.float32)
+    H, DX, DY, fold, rompe, s = campo(X, Y, cell, t, shore, frente)
     calm = np.clip(s / 6, 0, 1)
     V = np.stack([X + DX * calm, Y + DY * calm, H], -1).reshape(-1, 3)
     i = np.arange(rows * cols).reshape(rows, cols)

@@ -99,6 +99,17 @@ class G:
         n.attribute_name = name
         return n.outputs["Fac"]
 
+    def obj(self):
+        """Coordenadas propias de la pieza: no cambian cuando sube, baja o gira."""
+        return self.N.new("ShaderNodeTexCoord").outputs["Object"]
+
+    def pieza(self):
+        """Los cuatro mandos de cada pieza, en obj.color: giro de la veta, tono, cantidad de veta, agua que le cae."""
+        n = self.N.new("ShaderNodeObjectInfo").outputs["Color"]
+        v = self.N.new("ShaderNodeSeparateColor")
+        self.put(v.inputs[0], n)
+        return v.outputs[0], v.outputs[1], v.outputs[2], self.N.new("ShaderNodeObjectInfo").outputs["Alpha"]
+
     def image(self, path, v, data=True, box=True):
         n = self.N.new("ShaderNodeTexImage")
         n.image = bpy.data.images.load(path, check_existing=True)

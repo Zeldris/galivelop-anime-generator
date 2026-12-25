@@ -1,22 +1,24 @@
-# Imagen final de la intro, «el nombre es la costa» (GVAG-36)
+# La intro desde una barca, «el nombre es la costa» (GVAG-36)
 
-Prueba para tirar: no se fusiona. Hace una imagen fija de 1920×1080 con EEVEE. Nada de lo que genera o descarga va en git.
+Prueba para tirar: no se fusiona. Hace imágenes fijas de 1920×1080 con EEVEE. Nada de lo que genera o descarga va en git. La versión 1 (roca oscura, cámara de
+frente) está en el commit 425f5ff.
 
 | Archivo | Qué hace |
 |---|---|
 | `contornos.py` | saca los contornos del nombre con el peso 800 de la tipografía (`contornos.json`) |
-| `rocas.py` | talla cada letra como un acantilado: campo de distancia con estratos, bloques y grietas, y su malla (`.npz`) |
-| `mar.py` | oleaje por FFT en tres tamaños, rompientes y espuma, sobre una malla repartida según la pantalla |
+| `plano.py` | las medidas del plano: sitio y giro de cada letra, punto de la I, logotipo, barca y faro; sin argumentos, dice dónde cae cada cosa en pantalla |
+| `tallar.py` | talla en mármol las nueve letras, la piedra redonda con el GV grabado y cuatro bloques sueltos (`.npz`) |
+| `mar.py` | oleaje por FFT en tres tamaños, rompientes y espuma, sobre un abanico centrado en la barca: vale cualquier cámara |
 | `nodos.py` | atajos para montar materiales |
-| `escena.py` | monta la Escena (letras, faro, baliza con el logotipo, mar, bruma, haz, cielo) y la renderiza |
-| `calibra.py` | busca el color que hay que emitir para que AgX devuelva los colores exactos de la marca |
-| `blender.sh`, `medir.py` | abren Blender sin ventana, con turno de `gvrun`, y miden tiempo y memoria |
+| `escena.py` | monta la Escena y la renderiza; los mandos para el vídeo, en su cabecera |
+| `calibra.py` | busca el color que hay que emitir para que AgX devuelva los colores exactos de la marca (versión 1) |
+| `blender.sh`, `medir.py` | esperan memoria libre y turno de `gvrun`, abren Blender sin ventana y miden tiempo y memoria |
 
 ## Cómo se repite
 
-1. Descarga lo que lista `LICENCIAS.md` en una carpeta, `GVAG_DATOS`, con un directorio por nombre.
-2. Reduce cada textura `*_4k` a `*_2k` (ffmpeg), y `cliff_side` también a datos crudos:
-   `ffmpeg -i cliff_side_disp_4k.png -vf scale=2048:2048 -f rawvideo -pix_fmt gray16le alturas.raw`.
-3. `python3 rocas.py contornos.json alturas.raw rocas.npz 0.28`, con el Python que trae Blender (tiene numpy). Unos 5 minutos y 2 procesos; no a la vez que
-   un Render: entre los dos agotan la memoria.
-4. `GVAG_OUT=… GVAG_DATOS=… GVAG_ROCAS=rocas.npz ./blender.sh fija 900 escena.py --scale 100 --samples 128`.
+1. Descarga lo que lista `LICENCIAS.md` en una carpeta, `GVAG_DATOS`, con un directorio por nombre, y reduce los `*_4k` a `*_2k` con ffmpeg.
+2. De cada `marble_*` con relieve, sus alturas en crudo:
+   `ffmpeg -i marble_cliff_06_disp_2k.png -vf scale=1024:1024 -f rawvideo -pix_fmt gray16le alturas_1k.raw`.
+3. `GVAG_PROC=3 python3 tallar.py $GVAG_DATOS piedras.npz 0.3`, con el Python que trae Blender (tiene numpy). Se talla una vez; con un cuarto argumento
+   (`39`, en hexadecimal) solo se rehacen esas piezas. No a la vez que un Render.
+4. `GVAG_OUT=… GVAG_DATOS=… GVAG_ROCAS=piedras.npz ./blender.sh fija 900 escena.py --scale 100 --samples 128`.
