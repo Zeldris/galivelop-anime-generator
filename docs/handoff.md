@@ -11,7 +11,7 @@
 | **Rama** | `gvag-5-faro` → PR → `v/0.1.0` |
 | **Fase / tarea** | **GVAG-5**, la Escena del faro (ficha `docs/tasks/GVAG-5.md`): hechas las partes 1 y 2 de 4 (`faro/entrada` entera, con la ola), sigue la 3. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | Parte 2 de GVAG-5 en `gvag-5-faro`; GVAG-3 fusionada en `v/0.1.0` (PR 5) |
-| **Siguiente paso** | Parte 3 de la ficha: `faro/cierre`, empezando por los hallazgos F, G y H, apuntados en ella (la ola ya baja sola con `toma` `"cierre"`). Luego medir; revisión y PR a `v/0.1.0` |
+| **Siguiente paso** | Parte 3 de la ficha: `faro/cierre`, empezando por los hallazgos F, G y H, apuntados en ella (la ola ya baja sola con `toma` `"cierre"`). Luego medir; revisión de bloque desde `5b652ba` (la ola aún no está revisada) y PR a `v/0.1.0`. En la ola: la bajada es la subida al revés (cresta derecha), y si marea en el vídeo se bajan las filas de crestas (`FILAS`); saltarse la Escena cuando la ola llena el cuadro se decide en GVAG-7 |
 | **Check** | `bash .claude/gw/scripts/check.sh`: verde |
 
 ## Para la próxima publicación
