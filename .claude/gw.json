@@ -64,6 +64,9 @@
   "releaseTagPattern": "v[0-9]*",
   "pushToProtected": "pr",
   "install": [],
+  "ciInstall": [
+    "command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg; }"
+  ],
   "setup": [],
   "check": [
     "python3 .claude/gw/scripts/config.py validate",

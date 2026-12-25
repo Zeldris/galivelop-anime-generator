@@ -207,7 +207,9 @@ os.fsync, os.replace = fsync_apuntado, replace_apuntado""", "fotograma", "demo/u
         # El fotograma, todavía con su nombre provisional.
         self.assertEqual([d["ruta"] for d in self.apuntes("fsync")], [str(serie / "0000.parcial.png")])
 
-    @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "falta el ffmpeg de verdad")
+    # En el CI no se omite: allí lo instala `ciInstall`, y si falta tiene que fallar.
+    @unittest.skipUnless(os.environ.get("CI") or shutil.which("ffmpeg") and shutil.which("ffprobe"),
+                         "falta el ffmpeg de verdad")
     def test_video_con_el_ffmpeg_de_verdad(self):
         (self.tmp / "fakes" / "ffmpeg").unlink()
         impar = dict(ENTRADA, size=[66, 38])  # 33×19 en previo
