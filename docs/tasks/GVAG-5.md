@@ -3,13 +3,17 @@
 **Objetivo:** una sola Escena, `escenas/faro/`, de la que salen los dos Planos de P-m0jhh7 (`gvsd show P-m0jhh7`), con el aspecto de grabado que eligió la
 persona (D-18) y los tiempos como datos. Aquí se construye y se mide; el Visionado de la persona es GVAG-6, y las capas en PNG, GVAG-7.
 
-**Estado:** en marcha; hecha la parte 1.
+**Estado:** en marcha; hechas las partes 1 y 2.
 
 ## Partes, en este orden
 
 1. **Entrada sin ola:** los módulos de abajo salvo `ola.py` y `dia.py`; torre, rocas, mar, haz, linterna y cámara de `faro/entrada`.
 2. **Ola:** `ola.py`, para los dos Planos.
-3. **Cierre:** `dia.py` y lo que cambia del día a la noche en los demás; `faro/cierre`.
+3. **Cierre:** `dia.py` y lo que cambia del día a la noche en los demás; `faro/cierre`. Se empieza por tres hallazgos de la revisión de la parte 1:
+   - F (bloquea): la altura de la linterna está a mano en `torre.py` (270); sacarla de `LINTERNA[toma][1]` y ajustar la vertical por toma, la misma en `rayo`.
+     Si no, en `cierre` saldría en 270 y no en 236, y el haz entraría en la zona del enlace.
+   - G (leve): la cuenta de `cono` y `_desvio`, a un módulo sin `bpy` ni `mathutils`, con test: los bordes proyectados caen en `angulo` ± `medio`.
+   - H: el test lee `CIERRE` de `planos.json`, como `ENTRADA`.
 4. **Medir:** el Previo entero de los dos Planos y las cifras a 1080p de los tres Niveles, en esta ficha.
 
 ## Archivos de `escenas/faro/`
@@ -18,7 +22,8 @@ persona (D-18) y los tiempos como datos. Aquí se construye y se mide; el Vision
 |---|---|
 | `planos.json` | `entrada` (96 fotogramas) y `cierre` (180), a 30 fps, 1920×1080, `opaque`, semilla 7 |
 | `tiempos.py` | De `tiempos` y `n` saca los valores del fotograma. **Solo biblioteca estándar**, para probarlo en el check sin Blender |
-| `tinta.py` | Los materiales de grabado |
+| `borde.py` | Por dónde van los bordes de la ola, en píxeles. **Solo biblioteca estándar**, como `tiempos.py` |
+| `tinta.py` | Los materiales de grabado y los colores de la ola (`OLA`) |
 | `torre.py`, `mar.py`, `haz.py`, `ola.py`, `dia.py` | Torre y rocas; mar y espuma; haz, halo y foco; ola de la transición; muelle, consola y gaviotas |
 | `escena.py` | `montar` y `fotograma(n)`: cámara, luces y cielo, y pone lo que da `tiempos.py` |
 
@@ -49,9 +54,10 @@ Un cierre de 8 s tiene que salir cambiando solo `frames` y estas cifras.
    cómo se separan torre, rocas y fondo.
 4. **La ola es una banda con dos bordes.** En `entrada` el de delante sube y tapa la escena; el de detrás sube después y destapa el vídeo. En `cierre` baja: delante tapa
    el vídeo y detrás aparece la escena. En algún fotograma la ola llena el cuadro ella sola. El hueco del vídeo se pinta liso, `#cfd8dd`.
+   En los dos, la cresta va arriba, junto a la Escena, y el encaje de espuma abajo, junto al vídeo: `cierre` es la subida al revés, no la ola boca abajo.
 5. **Día y noche con el mismo material:** la línea aparece donde falta luz, así que el día es más luz, cielo de papel y contorno de tinta. El anochecer mueve el
    sol y cambia los colores; nunca funde dos imágenes.
-6. **Capas preparadas:** cada objeto cuelga de una colección `fondo`, `haz` u `ola`. Los colores de la ola, juntos en un sitio, para poder teñirla.
+6. **Capas preparadas:** cada objeto cuelga de una colección `fondo`, `haz` u `ola`. Los colores de la ola, juntos en `tinta.OLA`: teñirla es cambiar `canto`.
 7. **El cielo del cierre en el fotograma 87:** el Encargo lo pide oscuro ahí, pero anochece del 78 al 110. Se cumple cuando importa: el haz llega al texto hacia
    el 100, y ahí ya es oscuro. Se le dice a vídeo con el Previo.
 
@@ -82,3 +88,14 @@ Capas en PNG, máscara de la ola y Ficha (GVAG-7); vertical, cuadrado y cierre d
 - `medio` es la mitad de la abertura **en pantalla**. En la fija de GVAG-4 los 6,5° eran del cono en 3D, unos 8,7° en pantalla; por eso `entrada` lleva 8,5 y no 6,5.
   Las cifras de arriba son de antes de ensancharlo.
 - A lo lejos el mar es un tono liso: allí los trazos miden menos de un píxel y chispeaban.
+
+**Parte 2, la ola** (2026-12-25; la bajada, con un `cierre` provisional sin subir, aún de noche y con la linterna en su altura de `entrada`):
+
+- `entrada`: la cresta asoma en el fotograma 75 y ha salido por arriba en el 80; la ola llena el cuadro sola del 80 al 87; el encaje se ve del 88 al 92 y
+  del 93 al 95 es todo vídeo. Los tres primeros y los tres últimos del tramo son el arranque y la llegada, fuera del cuadro.
+- `cierre`: del 0 al 2, todo vídeo; la Escena queda libre en el 21.
+- El hueco sale en `#cfd8dd` con ±1 por canal, por el tramado de Blender.
+- Los fotogramas 76 y 90 en `previo`, sueltos y en la tanda de 96: los mismos píxeles. Del 0 al 71 solo cambia el mar, por su semilla nueva (mirado en el
+  5, el 49 y el 60). Zona del texto, del 50 al 71: luz máxima 22.
+- Segundos por fotograma, con la máquina ocupada: `alto`, 2,3 sin ola (71) y 3,5, 6,3 y 4,3 con ella (76, 84 y 90); `previo`, mediana 0,88 sin y 1,26 con.
+  Con el cuadro lleno se sigue calculando la Escena de detrás, que no se ve.
