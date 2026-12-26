@@ -14,7 +14,7 @@ import tiempos  # noqa: E402
 
 DATOS = json.loads((FARO / "planos.json").read_text(encoding="utf-8"))
 ENTRADA, CIERRE = DATOS["entrada"], DATOS["cierre"]
-CIERRE_8S = {"frames": 240, "tiempos": {
+CIERRE_8S = {"frames": 240, "fps": 30, "tiempos": {
     "toma": "cierre", "linterna": [100, 120], "barrido": [110, 160], "haz": {"desde": 205, "hasta": 124, "medio": 6},
     "apaga": [205, 228], "ola": [0, 23], "anochece": [100, 135]}}
 PLANOS = {"entrada": ENTRADA, "cierre": CIERRE, "cierre de 8 s": CIERRE_8S}
@@ -92,7 +92,8 @@ class Tramos(unittest.TestCase):
     def test_la_ola_minima_llena_el_cuadro_empiece_donde_empiece(self):
         for a in range(5):
             plano = copy.deepcopy(ENTRADA)
-            plano["tiempos"]["ola"] = [a, a + tiempos.OLA_MINIMA]
+            plano["frames"] = a + tiempos.OLA_MINIMA + 1  # en `entrada` la ola acaba con el Plano
+            plano["tiempos"].update(linterna=[0, 1], barrido=[1, 2], ola=[a, a + tiempos.OLA_MINIMA])
             self.assertTrue(any(v.ola_delante == 1 and v.ola_detras == 0 for v in todos(plano)), a)
 
     def test_anochece_en_su_tramo_y_la_entrada_es_siempre_de_noche(self):
@@ -200,7 +201,7 @@ class Ola(unittest.TestCase):
             baja = plano["tiempos"]["toma"] == "cierre"
             lista = []
             for n in range(a, b + 1):
-                ola, s = tiempos.valores(plano, n).ola, (n - a) / 30
+                ola, s = tiempos.valores(plano, n).ola, (n - a) / plano["fps"]
                 filas = [[borde.cresta(x, ola, s, i, baja) for x in self.X] for i in range(len(borde.FILAS))]
                 lista.append((n, filas, [borde.encaje(x, ola, s, baja) for x in self.X]))
             yield nombre, baja, lista
@@ -268,8 +269,8 @@ class Ola(unittest.TestCase):
 
 
 class Datos(unittest.TestCase):
-    def falla(self, motivo, **cambios):
-        plano = copy.deepcopy(ENTRADA)
+    def falla(self, motivo, plano=ENTRADA, **cambios):
+        plano = copy.deepcopy(plano)
         plano["tiempos"].update(cambios)
         with self.assertRaisesRegex(ValueError, motivo):
             tiempos.comprobar(plano)
@@ -289,6 +290,11 @@ class Datos(unittest.TestCase):
         del plano["tiempos"]["barrido"]
         with self.assertRaisesRegex(ValueError, "faltan .'barrido'"):
             tiempos.comprobar(plano)
+
+    def test_la_ola_toca_el_extremo_del_video(self):
+        self.falla("tiene que acabar en el 119", plano={**ENTRADA, "frames": 120})
+        self.falla("tiene que acabar en el 95", ola=[72, 94])
+        self.falla("tiene que empezar en el 0", plano=CIERRE, ola=[10, 33])
 
 
 if __name__ == "__main__":

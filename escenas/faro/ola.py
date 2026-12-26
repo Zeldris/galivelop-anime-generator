@@ -20,7 +20,7 @@ LEJOS = 2.0  # de la cámara a la primera fila; todo va delante de la Escena
 GOTAS = 11  # por garra
 LADOS_GOTA = 16
 
-_capa = _filas = _hueco = None
+_capa = _filas = _hueco = _hueco_x = None
 
 
 class _Fila:
@@ -148,10 +148,11 @@ def _gotas(nombre, cuantas, material, coleccion):
 
 
 def construir(m, coleccion, semilla):
-    global _capa, _filas, _hueco
+    global _capa, _filas, _hueco, _hueco_x
     _capa = coleccion
     _filas = [_Fila(i, semilla, m, coleccion) for i in range(len(borde.FILAS))]
-    _hueco = _rejilla("hueco", 2, ANCHO // 20 + 3, m["video"], coleccion)
+    _hueco_x = np.arange(-20.0, ANCHO + 21, 20)
+    _hueco = _rejilla("hueco", 2, len(_hueco_x), m["video"], coleccion)
     coleccion.hide_render = True
 
 
@@ -166,7 +167,7 @@ def mover(m, camara, v, segundos, baja):
 
     for fila in _filas:
         fila.mover(v.ola, segundos, baja, sitio)
-    x = np.arange(-20.0, ANCHO + 21, 20)
+    x = _hueco_x
     alto = np.array([borde.encaje(u, v.ola, segundos, baja) for u in x])
     y = np.stack([alto - borde.TAPADO, np.maximum(alto, ALTO + 40)])
     _hueco.vertices.foreach_set("co", sitio(np.stack([x, x]), y, LEJOS + 0.2))
