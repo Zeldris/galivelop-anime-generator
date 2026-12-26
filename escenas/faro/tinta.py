@@ -398,13 +398,13 @@ def cielo():
     return g.material
 
 
-def _madera(nombre, hacia, lineas):
-    """Vetas onduladas; `hacia` dice en qué dirección se suceden."""
+def _madera(nombre, hacia, lineas, veta):
+    """Vetas finas; `hacia` dice en qué dirección se suceden y `veta`, cuánto se estira el dibujo que las tuerce."""
     g = Nodos(nombre)
     sitio = g.geometria()
     s = g.mat("MULTIPLY", g.vec("DOT_PRODUCT", sitio, hacia, "Value"), lineas)
-    s = g.mat("ADD", s, g.mat("MULTIPLY", g.ruido(sitio, 1.0, 3, 0.55, (2.5, 2.5, 2.5)), 0.8))
-    return g.grabado(s, 0.95, -0.07, 0.3, GRIS)
+    s = g.mat("ADD", s, g.mat("MULTIPLY", g.ruido(sitio, 1.0, 3, 0.55, veta), 5.0))
+    return g.grabado(s, 0.95, -0.02, 0.6, GRIS)
 
 
 def _carcasa():
@@ -438,6 +438,6 @@ def materiales():
         "lente": _lente(), "cristal": _cristal(), "haz": _haz(), "halo": _halo(), "contorno": _contorno(),
         "ola": _ola(), "gota": Nodos("gota").liso(rgb(OLA["espuma"])), "canto": Nodos("canto").liso(rgb(OLA["canto"])),
         "video": Nodos("video").liso(rgb(OLA["video"])),
-        "tabla": _madera("tabla", (0.25, 0.0, 1.0), 12.0), "pilote": _madera("pilote", (1.0, 0.6, 0.0), 9.0),
+        "tabla": _madera("tabla", (0.0, 0.4, 1.0), 21.0, (0.8, 4, 4)), "pilote": _madera("pilote", (1.0, 0.6, 0.0), 17.0, (4, 4, 0.8)),
         "carcasa": _carcasa(), "pantalla": _pantalla(), "pluma": _pluma(), "pico": _pico(),
     }
