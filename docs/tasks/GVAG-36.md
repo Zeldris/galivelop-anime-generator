@@ -209,3 +209,16 @@ P-m0jhh7 sigue en grabado. Espera que la calidad final tenga el realismo y las t
   Render entero.
 - **Coste del Render, estimado:** a 30 fotogramas por segundo son unos 670. Con lo medido en la imagen final v2 (124 a 187 s, 128 muestras), de 23 a 35 horas; con 32 muestras (35 a 50 s, sin medir), de 7 a
   9. Se vuelve a calcular con las fijas nuevas.
+
+## Aspecto del agua, primera versión (2026-12-26)
+
+En `spike/gvag-36-cine` (574ee68). En la carpeta de salidas, `gvag-36/aspecto-v1/`. **A medias:** Claude Code paró la tanda por falta de memoria en la máquina.
+
+- **Hecho a 1920×1080:** 2,5, 9,5 y 15,3 s. **Falta:** 18,7, 19,3 y 20,3, y la prueba de desenfoque de movimiento (`--obturador 180:8:24`, escrita y sin ejecutar; hoy la escena no tiene).
+- **La resolución sola no arregla la ola:** a 1920×1080 seguía pareciendo hielo y nieve. Con el material nuevo, en ensayos a 960×540: a 19,3 se lee como agua; a 20,3, como agua revuelta con humo plano
+  (ensayo anterior al último retoque); a 18,7 la cresta aún recuerda a roca. La ola nueva no se ha visto en movimiento.
+- **Espuma final** 0,5 s más larga: 269 fotogramas a 12 por segundo, 22,42 s.
+- **Lo que aún delata el CGI:** 2,5, acantilado con pliegues de cortina y haz de borde limpio; 9,5, poca agua cayendo de las letras; 15,3, mármol muy blanco e igual; 18,7, el agua no se abre contra
+  las letras; 19,3, junta recta con el mar; 20,3, falta encaje y gotas cerca.
+- **Coste a 128 muestras, con la máquina cargada:** de 147 a 213 s por fotograma y 412 a 20,3 (la ola, medida con el material anterior), más 5 a 10 s de montaje. A 30 fotogramas por segundo son unos 673:
+  **alrededor de 40 horas**, estimado. Con menos muestras, sin medir.
