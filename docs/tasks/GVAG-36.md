@@ -151,3 +151,15 @@ Mandan sobre todo lo anterior donde no coincidan. Lo que no se nombra aquí «lo
 
 **Cómo lo llevamos (propuesta nuestra):** la barca recorre una sola línea hacia el faro y acaba donde pide el encuadre final, así que empieza más lejos; la proa queda abajo a la
 derecha, bajo el faro, cuando la mirada va al mar. Si un faro enorme al principio y el plano continuo chocan, gana el plano continuo.
+
+## Previo en movimiento, tercera versión (2026-12-26)
+
+En `spike/gvag-36-cine` (2c82d25), un solo plano. En la carpeta de salidas, `gvag-36/previo-v3/`: `previo-v3.mp4` (245 fotogramas, 20,42 s, 640×360, 12 por segundo),
+`hoja-v3.png` y `pase/`. **Por ver la persona;** nosotros solo lo hemos mirado en hojas, no en reproducción.
+
+- **Tiempos:** blanco a 3,58 s; faro borroso desde 4,0; el faro sale de cuadro a 5,5; vista recuperada a 6,0; haz parado en el mar a 6,75; la G se ve desde 7,6; GV sobre la I a 10,3;
+  nombre entero a 13,6; la ola se ve desde 15,3; gaviotas en fuga de 15,3 a 16,75; la ola cubre las letras hacia 18; todo espuma desde 19,83.
+- **Comprobado fotograma a fotograma, de 3,3 a 8,25 s:** no hay corte; el haz pasa de largo y llega al mar, a la vista; de ese punto sale la G; la proa queda abajo a la derecha.
+- **Flojo, según quien lo hizo:** la pared rota de la ola sigue pareciendo hielo (18,2 a 19,5); gaviotas pequeñas hasta las 17 s; el haz vuelve deprisa al GV (12,7 a 13,3); la lámpara del
+  faro asoma en la espuma 2 fotogramas (19,67 y 19,75).
+- **Medido:** 7,6 s por fotograma de media (la mitad que la v2, por la bruma); 2,6 GB de RAM y 4,3 GB de GPU.
