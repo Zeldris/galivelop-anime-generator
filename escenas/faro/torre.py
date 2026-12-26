@@ -1,4 +1,4 @@
-"""La torre, su linterna y las rocas, con las medidas de la lámina 2D: 84 px por unidad y el horizonte en y = 880 (`optica.py`)."""
+"""La torre, su linterna y las rocas, con las medidas de la lámina 2D (`optica.py`)."""
 import math
 
 import bmesh
