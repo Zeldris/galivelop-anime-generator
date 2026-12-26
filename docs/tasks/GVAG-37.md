@@ -5,7 +5,7 @@
 **Objetivo:** que el muelle del `cierre` se vea hecho a mano y metido en el agua. Lo pide la persona al ver el Previo (2026-12-26): «el puente creo que se puede
 mejorar la calidad no?».
 
-**Estado:** en curso.
+**Estado:** hecha y fusionada en `gvag-5-faro` (`a7ca847`, 2026-12-26); falta verla en movimiento y el sí de la persona al Previo, junto con GVAG-38.
 
 ## Qué falla hoy
 
@@ -29,8 +29,8 @@ La consola, las gaviotas, la cámara y los `tiempos` no cambian. El muelle sigue
 
 ## Aceptación
 
-- [ ] A 1080p, en `cierre` 40, 92 y 117, los cinco fallos de arriba ya no se ven.
-- [ ] La veta no parpadea ni hace aguas entre fotogramas seguidos (cámara en movimiento).
-- [ ] `entrada`, sin cambios: 5, 37 y 60, los mismos píxeles.
-- [ ] Un fotograma depende solo de `n`; check en verde.
+- [x] A 1080p, en `cierre` 40, 92 y 117, los cinco fallos de arriba ya no se ven.
+- [ ] La veta no parpadea ni hace aguas entre fotogramas seguidos (cámara en movimiento). Medido solo en 40 a 43, en `previo`: diferencia media de 5,11 a 5,13, antes de la tarea 5,45; falta verlo entero en el Previo.
+- [x] `entrada`, sin cambios: 5, 37 y 60, los mismos píxeles.
+- [x] Un fotograma depende solo de `n`; check en verde.
 - [ ] Previo de `cierre` visto y aprobado por la persona.

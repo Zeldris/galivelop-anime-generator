@@ -5,7 +5,7 @@
 **Objetivo:** el faro de `escenas/faro/` pasa a ser la Torre de Hércules (A Coruña). Lo pide la persona (2026-12-26): «que el faro sea la torre de hercules», en la apertura y
 en el cierre.
 
-**Estado:** por empezar, detrás de GVAG-37 (las dos tocan `tinta.py`).
+**Estado:** por empezar; GVAG-37 ya está fusionada.
 
 ## Alcance
 
@@ -55,3 +55,8 @@ La obra es del siglo XVIII y se modela desde cero: no entra ningún Modelo, foto
 - [ ] Las gaviotas no la tocan.
 - [ ] Ventanas, barandas y banda no parpadean entre fotogramas seguidos.
 - [ ] Check en verde; Previo de los dos Planos visto y aprobado por la persona.
+
+## Ojo
+
+- `tests/test_faro.py` da por hecho que lo más ancho de la torre está a 100 px de la linterna, para que las gaviotas no la toquen: con la Torre hay que ajustarlo, y quizá `vuelo.py`.
+- `muelle.py`, `haz.py` y `escena.py` usan funciones de `torre.py`.
