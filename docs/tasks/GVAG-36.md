@@ -167,3 +167,13 @@ En `spike/gvag-36-cine` (2c82d25), un solo plano. En la carpeta de salidas, `gva
   encuadre final y la ola creciendo hasta los 18 s.
 - **Se corrige en la v3b** (`gvag-36/previo-v3b/`, mismo subagente): la ola no llega a la barca, sino que la espuma brota de golpe ante la cámara (18,4 a 19,8); la lámpara se ve
   a través de la espuma; el mar se ve nítido antes que el faro (4,9 a 5,8). Las cuestiones de gusto, preguntadas a la persona en `docs/questions.md`.
+
+## Previo v3b: el final de la ola (2026-12-26)
+
+En `spike/gvag-36-cine` (091c8d8). En la carpeta de salidas, `gvag-36/previo-v3b/`: `previo-v3b.mp4` (252 fotogramas, 21 s) y `hoja-v3b.png`. **Es la que tiene que ver la persona.** Igual que la
+v3 salvo de 3,58 a 6,25 s (desenfoque) y desde 18,42 (ola).
+
+- **Comprobado en hoja:** el agua llega al islote a 19,25 s, cubre y apaga el faro hacia 19,5, toca la barca a 19,67 y lo llena todo desde 20,2; no queda punto blanco de la lámpara; el
+  desenfoque es parejo.
+- **Flojo:** picos en la espuma que parecen tela o montañas (19,58 a 19,75); el frente, plano y gris de 19,2 a 19,5; el faro desaparece en unos 3 fotogramas.
+- **Medido:** 8,0 s por fotograma; 2,8 GB de RAM y 4,3 GB de GPU. Las carpetas `ensayo-v3b-*` se pueden borrar cuando la persona dé el sí.

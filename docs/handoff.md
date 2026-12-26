@@ -11,7 +11,7 @@
 | **Rama** | `gvag-5-faro` → PR → `v/0.1.0` |
 | **Fase / tarea** | **GVAG-36**, intro de estudio realista con cámara de cine (ficha `docs/tasks/GVAG-36.md`), pedida por la persona al ver el grabado. **GVAG-5, parada**: hechas las partes 1 y 2 de 4; el cierre no se empieza hasta que elija aspecto. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | Parte 2 de GVAG-5 en `gvag-5-faro`; GVAG-3 fusionada en `v/0.1.0` (PR 5) |
-| **Siguiente paso** | GVAG-36: el Previo v3 está entero (`2c82d25` en `spike/gvag-36-cine`; carpeta de salidas, `gvag-36/previo-v3/`) y apuntado en la ficha. Revisión de director hecha. En marcha la v3b (final de la ola, lámpara y desenfoque; mismo subagente y rama, deja `gvag-36/previo-v3b/`): al recogerla, mirar de 18,3 s al final fotograma a fotograma. La persona tiene la v3 por ver y las preguntas de `docs/questions.md` sin contestar. Sin Render entero hasta su sí al movimiento. Si vuelve el grabado: parte 3 de GVAG-5 (hallazgos F, G y H) y revisión de bloque desde `5b652ba` (la ola no está revisada) |
+| **Siguiente paso** | GVAG-36: la persona ve el Previo v3b (`091c8d8` en `spike/gvag-36-cine`; carpeta de salidas, `gvag-36/previo-v3b/previo-v3b.mp4`) y contesta las preguntas 22 a 25 de `docs/questions.md`. Con su respuesta, una v4 con lo que pida y los picos de la espuma (19,58 a 19,75), encargada a un subagente; la ficha tiene lo flojo. Sin Render entero hasta su sí al movimiento. Si vuelve el grabado: parte 3 de GVAG-5 (hallazgos F, G y H) y revisión de bloque desde `5b652ba` (la ola no está revisada) |
 | **Check** | `bash .claude/gw/scripts/check.sh`: verde |
 
 ## Para la próxima publicación
