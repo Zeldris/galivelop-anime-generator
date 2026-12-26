@@ -6,6 +6,7 @@ import math
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 FARO = Path(__file__).resolve().parent.parent / "escenas" / "faro"
 sys.path.insert(0, str(FARO))
@@ -389,6 +390,38 @@ class Gaviotas(unittest.TestCase):
         hombro = max(range(16), key=lambda i: tres[i].hombro)
         punta = max(range(hombro - 3, hombro + 8), key=lambda i: tres[i].hombro + tres[i].codo)
         self.assertGreater(punta, hombro)
+
+
+class Muelle(unittest.TestCase):
+    """Lo que se sabe del muelle sin Blender: las medidas de las tablas y los pilotes."""
+
+    @classmethod
+    def setUpClass(cls):
+        with mock.patch.dict(sys.modules, {n: mock.MagicMock() for n in ("bpy", "bmesh", "mathutils", "torre")}):
+            import muelle
+        cls.muelle = muelle
+
+    def test_cada_tabla_es_distinta_y_no_se_pisan(self):
+        tablas = self.muelle.tablas()
+        self.assertEqual(tablas, self.muelle.tablas())  # un fotograma depende solo de `n`
+        for campo in ("ancho", "alto", "grueso", "delante", "ladeo"):
+            self.assertEqual(len({getattr(t, campo) for t in tablas}), len(tablas), campo)
+        self.assertEqual({t.rota for t in tablas}, {"", "mella", "raja"})
+        for una, otra in zip(tablas, tablas[1:]):
+            self.assertGreater(una.x - una.ancho / 2, otra.x + otra.ancho / 2)
+        self.assertLess(abs(tablas[-1].x - self.muelle.IZQUIERDA), 0.6)
+
+    def test_los_pilotes_son_conicos_y_quedan_bajo_el_texto(self):
+        pilotes = self.muelle.pilotes()
+        self.assertEqual(pilotes, self.muelle.pilotes())
+        for p in pilotes:
+            self.assertLess(p.punta, p.radio)
+            self.assertNotEqual(p.vence, 0)
+            x, radio = self.muelle.eje(p, p.alto)
+            desde, hasta = optica.PASEO["cierre"]
+            for camara in (desde, hasta):
+                _, py = proyecta("cierre", camara, (x, p.y - radio, p.alto + 0.04))
+                self.assertGreater(py, ENLACE[3], p)
 
 
 class Datos(unittest.TestCase):

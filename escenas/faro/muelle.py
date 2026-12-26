@@ -4,10 +4,12 @@ El muelle y la consola están quietos en el mundo. Las gaviotas van pegadas a la
 están y cómo tienen las alas.
 """
 import math
+import random
+from typing import NamedTuple
 
 import bmesh
 import bpy
-from mathutils import Euler, Matrix
+from mathutils import Euler, Matrix, Vector
 
 import torre
 import vuelo
@@ -20,6 +22,7 @@ TABLERO, GRUESO, TABLA = 0.95, 0.25, 0.44  # altura del piso, grueso y ancho de 
 PILOTES = (-16.1, -14.2, -12.4, -10.55, -8.55)
 AMARRES = (PILOTES[1], PILOTES[-1])  # los de delante que asoman por encima del piso, a los lados de la consola
 RADIO, HONDO = 0.17, -0.6
+AZAR = 37  # la semilla de lo irregular: cada fotograma monta el mismo muelle
 
 # La consola: dónde apoya, cuánto está echada atrás y girada, y su tamaño.
 APOYO, ECHADA, GIRADA = (-11.8, -6.7, TABLERO), math.radians(-11), math.radians(13)
@@ -62,29 +65,193 @@ def _palo(desde, hasta, radio, material, coleccion, lados=20):
     return _objeto("palo", bm, material, coleccion)
 
 
-def _muelle(m, coleccion):
-    piezas = []
-    fondo = DETRAS - DELANTE
-    n = 0
-    while (x := DERECHA - TABLA * (n + 0.5)) > IZQUIERDA:
-        sale = 0.05 * math.sin(n * 2.3)  # ninguna tabla asoma lo mismo
-        piezas.append(_caja((x, DELANTE + fondo / 2 + sale, TABLERO - GRUESO / 2), (TABLA - 0.07, fondo, GRUESO),
-                            m["tabla"], coleccion))
-        n += 1
-    medio, largo = (IZQUIERDA + DERECHA) / 2, DERECHA - IZQUIERDA - 0.2
-    for y in (DELANTE + 0.14, DETRAS - 0.14):
-        piezas.append(_caja((medio, y, TABLERO - GRUESO - 0.11), (largo, 0.16, 0.2), m["tabla"], coleccion))
-    delante, detras = DELANTE + 0.02, DETRAS - 0.05
+class Tabla(NamedTuple):
+    x: float
+    ancho: float
+    alto: float  # la cara de arriba
+    grueso: float
+    delante: float
+    detras: float
+    ladeo: float  # giro visto de frente
+    sesgo: float  # giro visto desde arriba
+    rota: str  # "", "mella" o "raja"
+
+
+class Pilote(NamedTuple):
+    x: float
+    y: float
+    radio: float  # abajo
+    punta: float  # radio arriba
+    alto: float
+    vence: float  # cuánto se va de lado la cabeza
+    amarre: bool
+
+
+def tablas():
+    """De derecha a izquierda, cada una con sus medidas."""
+    azar, lista, borde = random.Random(AZAR), [], DERECHA
+    while borde - TABLA * 0.8 > IZQUIERDA:
+        ancho = TABLA * azar.uniform(0.8, 1.22)
+        hueco = azar.uniform(0.035, 0.07)
+        rota = {2: "mella", 5: "raja", 9: "raja", 12: "mella", 16: "raja"}.get(len(lista), "")
+        lista.append(Tabla(borde - ancho / 2, ancho - hueco, TABLERO - azar.uniform(0, 0.05),
+                           GRUESO * azar.uniform(0.82, 1.08), DELANTE + azar.uniform(-0.09, 0.09),
+                           DETRAS + azar.uniform(-0.06, 0.06), math.radians(azar.uniform(-1.8, 1.8)),
+                           math.radians(azar.uniform(-1.2, 1.2)), rota))
+        borde -= ancho
+    return lista
+
+
+def pilotes():
+    """Los de delante y los de detrás, hincados cada uno a su manera."""
+    azar, lista = random.Random(AZAR + 1), []
     for x in PILOTES:
-        for y in (delante, detras):
-            alto = TABLERO + 0.55 if y == delante and x in AMARRES else TABLERO - GRUESO
-            piezas.append(_palo((x, y, HONDO), (x, y, alto), RADIO, m["pilote"], coleccion))
-            if alto > TABLERO:
-                piezas.append(_palo((x, y, alto - 0.14), (x, y, alto + 0.04), RADIO * 1.2, m["pilote"], coleccion))
-    for a, b in zip(PILOTES, PILOTES[1:]):
-        piezas.append(_palo((a, delante, 0.16), (b, delante, TABLERO - 0.36), 0.055, m["pilote"], coleccion, 10))
+        for delante, y in ((True, DELANTE + 0.02), (False, DETRAS - 0.05)):
+            amarre = delante and x in AMARRES
+            radio = RADIO * azar.uniform(1.02, 1.2)
+            lista.append(Pilote(x + azar.uniform(-0.05, 0.05), y, radio, radio * azar.uniform(0.76, 0.86),
+                                TABLERO + azar.uniform(0.5, 0.58) if amarre else TABLERO - GRUESO - 0.02,
+                                azar.uniform(0.025, 0.07) * azar.choice((-1, 1)), amarre))
+    return lista
+
+
+def eje(p, z):
+    """(x, radio) del pilote a la altura `z`."""
+    t = (z - HONDO) / (p.alto - HONDO)
+    return p.x + p.vence * (t * t - 0.3), p.radio + (p.punta - p.radio) * t
+
+
+def _pieza(nombre, bm, materiales, coleccion, sitio=(0, 0, 0), giro=(0, 0, 0), suave=30):
+    """Como `_objeto`, con su sitio y giro, para que el dibujo vaya con ella, y más de un material."""
+    objeto = _objeto(nombre, bm, materiales[0], coleccion, suave)
+    for material in materiales[1:]:
+        objeto.data.materials.append(material)
+    objeto.location, objeto.rotation_euler = sitio, giro
+    return objeto
+
+
+def _tabla(t, m, coleccion, azar):
+    medio, a = t.ancho / 2, t.grueso / 2
+    arriba = [(medio, a), (-medio, a)]
+    if t.rota == "mella":  # le falta una esquina
+        arriba = [(medio, a - 0.11), (medio - 0.07, a - 0.07), (medio - 0.12, a), (-medio, a)]
+    elif t.rota == "raja":
+        x = azar.uniform(-0.3, 0.3) * medio
+        arriba = [(medio, a), (x + 0.035, a), (x - 0.012, a - 0.17), (x - 0.02, a), (-medio, a)]
+    perfil = [(-medio, -a), (medio, -a), *arriba]
+    largo = (t.detras - t.delante) / 2
+    bm = bmesh.new()
+    caras = [[bm.verts.new((x, y, z)) for x, z in perfil] for y in (-largo, largo)]
+    bm.faces.new(caras[0]).material_index = 1
+    bm.faces.new(caras[1][::-1]).material_index = 1
+    for i in range(len(perfil)):
+        j = (i + 1) % len(perfil)
+        bm.faces.new((caras[0][j], caras[0][i], caras[1][i], caras[1][j]))
+    sitio = (t.x, t.delante + largo, t.alto - a)
+    return _pieza("tabla", bm, (m["tabla"], m["testa"]), coleccion, sitio, (0, t.ladeo, t.sesgo))
+
+
+def _pilote(p, m, coleccion, azar, lados=9):
+    """Tronco con facetas, algo cónico y torcido; el de amarre, con la cabeza gastada."""
+    giros = [(i + azar.uniform(-0.2, 0.2)) / lados * math.tau for i in range(lados)]
+    bulto = [azar.uniform(0.9, 1.08) for _ in range(lados)]
+    alturas = [(HONDO, 1.0), (0.0, 1.0), (0.3, 1.0), (p.alto - 0.45, 1.0), (p.alto - 0.08, 1.0)]
+    alturas = [(z, k) for z, k in alturas if HONDO <= z < p.alto - 0.05] + [(p.alto, 0.68 if p.amarre else 1.0)]
+    bm = bmesh.new()
+    aros = []
+    for z, k in alturas:
+        x, radio = eje(p, z)
+        mella = 0.035 if p.amarre and z == p.alto else 0.0
+        aros.append([bm.verts.new((x - p.x + radio * k * b * math.cos(g), radio * k * b * math.sin(g),
+                                   z + azar.uniform(-mella, mella))) for g, b in zip(giros, bulto)])
+    for a, b in zip(aros, aros[1:]):
+        for i in range(lados):
+            bm.faces.new((a[i], a[(i + 1) % lados], b[(i + 1) % lados], b[i]))
+    bm.faces.new(aros[0][::-1])
+    bm.faces.new(aros[-1]).material_index = 1
+    return _pieza("pilote", bm, (m["pilote"], m["cabeza"]), coleccion, (p.x, p.y, 0), suave=25)
+
+
+def _viga(desde, hasta, alto, fondo, m, coleccion, azar):
+    """Madero escuadrado entre dos puntos de un plano de frente; las vetas corren a lo largo."""
+    dx, dz = hasta[0] - desde[0], hasta[2] - desde[2]
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1, matrix=Matrix.Diagonal((math.hypot(dx, dz), fondo, alto, 1)))
+    for v in bm.verts:
+        v.co.z += azar.uniform(-0.01, 0.01)
+    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=0.015, segments=1, affect="EDGES", profile=0.5)
+    sitio = [(a + b) / 2 for a, b in zip(desde, hasta)]
+    return _pieza("viga", bm, (m["viga"],), coleccion, sitio, (0, -math.atan2(dz, dx), 0))
+
+
+def _cabeza(x, y, z, radio, m, coleccion, lados=6):
+    """La de un clavo o un perno, que sobresale hacia delante."""
+    return _palo((x, y, z), (x, y - 0.025, z), radio, m["hueco"], coleccion, lados)
+
+
+def _tubo(puntos, radio, material, coleccion, lados=7):
+    bm = bmesh.new()
+    aros = []
+    for i, p in enumerate(puntos):
+        sigue = (Vector(puntos[min(i + 1, len(puntos) - 1)]) - Vector(puntos[max(i - 1, 0)])).normalized()
+        uno = sigue.orthogonal().normalized() if i == 0 else (uno - sigue * uno.dot(sigue)).normalized()
+        otro = sigue.cross(uno)
+        aros.append([bm.verts.new(Vector(p) + (uno * math.cos(a) + otro * math.sin(a)) * radio)
+                     for a in (j / lados * math.tau for j in range(lados))])
+    for a, b in zip(aros, aros[1:]):
+        for i in range(lados):
+            bm.faces.new((a[i], a[(i + 1) % lados], b[(i + 1) % lados], b[i]))
+    bm.faces.new(aros[0][::-1])
+    bm.faces.new(aros[-1])
+    return _objeto("maroma", bm, material, coleccion, 60)
+
+
+def _maroma(p, m, coleccion, vueltas=2.8, paso=20):
+    """Vueltas alrededor del pilote y un cabo que cuelga hasta el piso."""
+    puntos = []
+    for i in range(int(vueltas * paso) + 1):
+        a = math.radians(-70) - i / paso * math.tau  # acaba delante
+        z = TABLERO + 0.1 + 0.074 * i / paso
+        x, radio = eje(p, z)
+        puntos.append((x + (radio + 0.03) * math.cos(a), p.y + (radio + 0.03) * math.sin(a), z))
+    x, y, z = puntos[0]
+    lado = 1 if p.x < APOYO[0] else -1  # hacia la consola
+    cabo = [(x + lado * dx, y - dy, h) for dx, dy, h in
+            ((0.34, 0.0, TABLERO + 0.02), (0.22, 0.04, TABLERO + 0.015), (0.12, 0.05, TABLERO + 0.05))]
+    return _tubo(cabo + puntos, 0.036, m["maroma"], coleccion)
+
+
+def _muelle(m, coleccion):
+    azar = random.Random(AZAR + 2)
+    piezas, herraje = [], []
+    for t in tablas():
+        piezas.append(_tabla(t, m, coleccion, azar))
+        for lado in (-0.22, 0.22) if t.ancho > TABLA else (0.0,):
+            herraje.append(_cabeza(t.x + (lado + azar.uniform(-0.08, 0.08)) * t.ancho, t.delante,
+                                   t.alto - t.grueso * azar.uniform(0.28, 0.4), 0.028, m, coleccion, 8))
+    for y in (DELANTE + 0.14, DETRAS - 0.14):
+        z = TABLERO - GRUESO - 0.11
+        corte = PILOTES[2] + azar.uniform(-0.1, 0.1)  # el larguero va en dos maderos
+        for desde, hasta in ((IZQUIERDA + 0.1, corte - 0.01), (corte + 0.01, DERECHA - 0.1)):
+            piezas.append(_viga((desde, y, z), (hasta, y, z), 0.19, 0.16, m, coleccion, azar))
+    hincados = pilotes()
+    for p in hincados:
+        piezas.append(_pilote(p, m, coleccion, azar))
+        if p.amarre:
+            piezas.append(_maroma(p, m, coleccion))
+    frente = [p for p in hincados if p.y < (DELANTE + DETRAS) / 2]
+    abajo, arriba = -0.04, TABLERO - GRUESO - 0.17
+    for a, b in zip(frente, frente[1:]):
+        for y, z0, z1 in ((a.y - 0.19, abajo, arriba), (a.y - 0.1, arriba, abajo)):
+            y += azar.uniform(-0.01, 0.01)
+            piezas.append(_viga((a.x, y, z0), (b.x, y, z1), 0.105, 0.08, m, coleccion, azar))
+        herraje.append(_cabeza((a.x + b.x) / 2, a.y - 0.23, (abajo + arriba) / 2, 0.04, m, coleccion))
+    for p in frente:
+        herraje.append(_cabeza(eje(p, arriba)[0], p.y - 0.23, arriba, 0.045, m, coleccion))
     for pieza in piezas:
-        torre._contorno(pieza, m["contorno"], coleccion, 0.016)
+        torre._contorno(pieza, m["contorno"], coleccion, 0.015)
+    for pieza in herraje:
+        torre._contorno(pieza, m["contorno"], coleccion, 0.008)
 
 
 def _consola(m, coleccion):
