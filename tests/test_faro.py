@@ -1,5 +1,6 @@
 """Los tiempos de la Escena del faro, sin Blender."""
 import copy
+import itertools
 import json
 import math
 import sys
@@ -355,6 +356,13 @@ class Gaviotas(unittest.TestCase):
                 for g in tres:
                     self.assertLess(g.x + g.envergadura / 2, torre, f"fotograma {n}")
                     self.assertTrue(90 <= g.envergadura <= 170, g)
+
+    def test_no_se_pegan_unas_a_otras(self):
+        for plano in self.CIERRES:
+            for n, tres in enumerate(bandadas(plano)):
+                for a, b in itertools.combinations(filter(a_la_vista, tres), 2):
+                    hueco = math.hypot(b.x - a.x, b.y - a.y) - (a.envergadura + b.envergadura) / 2
+                    self.assertGreater(hueco, 30, f"fotograma {n}: {a} y {b}")
 
     def test_ni_la_posicion_ni_el_ala_saltan(self):
         for plano in self.CIERRES:

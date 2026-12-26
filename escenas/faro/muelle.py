@@ -9,7 +9,6 @@ import bmesh
 import bpy
 from mathutils import Euler, Matrix
 
-import tinta
 import torre
 import vuelo
 from optica import FOCAL
@@ -19,7 +18,7 @@ IZQUIERDA, DERECHA = -17.0, -8.3
 DELANTE, DETRAS = -7.2, -5.2
 TABLERO, GRUESO, TABLA = 0.95, 0.25, 0.44  # altura del piso, grueso y ancho de cada tabla
 PILOTES = (-16.1, -14.2, -12.4, -10.55, -8.55)
-AMARRES = (-14.2, -8.55)  # los de delante que asoman por encima del piso, a los lados de la consola
+AMARRES = (PILOTES[1], PILOTES[-1])  # los de delante que asoman por encima del piso, a los lados de la consola
 RADIO, HONDO = 0.17, -0.6
 
 # La consola: dónde apoya, cuánto está echada atrás y girada, y su tamaño.
@@ -63,14 +62,6 @@ def _palo(desde, hasta, radio, material, coleccion, lados=20):
     return _objeto("palo", bm, material, coleccion)
 
 
-def _anillo(x, y, material, coleccion, lados=40):
-    """La línea del agua alrededor de un pilote."""
-    vueltas = [i / lados * math.tau for i in range(lados)]
-    vertices = [(x + r * math.cos(a), y + r * math.sin(a), 0.07) for r in (RADIO * 1.25, RADIO * 1.55) for a in vueltas]
-    caras = [(i, lados + i, lados + (i + 1) % lados, (i + 1) % lados) for i in range(lados)]
-    tinta.malla("anillo", vertices, caras, material, coleccion)
-
-
 def _muelle(m, coleccion):
     piezas = []
     fondo = DETRAS - DELANTE
@@ -90,7 +81,6 @@ def _muelle(m, coleccion):
             piezas.append(_palo((x, y, HONDO), (x, y, alto), RADIO, m["pilote"], coleccion))
             if alto > TABLERO:
                 piezas.append(_palo((x, y, alto - 0.14), (x, y, alto + 0.04), RADIO * 1.2, m["pilote"], coleccion))
-            _anillo(x, y, m["contorno"], coleccion)
     for a, b in zip(PILOTES, PILOTES[1:]):
         piezas.append(_palo((a, delante, 0.16), (b, delante, TABLERO - 0.36), 0.055, m["pilote"], coleccion, 10))
     for pieza in piezas:
@@ -117,16 +107,15 @@ def _consola(m, coleccion):
         brazos.append(placa(x, 0.2, 0.04, 0.13, m["hueco"], 0.012))
     for pieza in piezas + brazos:
         pieza.location, pieza.rotation_euler = APOYO, (ECHADA, 0, GIRADA)
-    for pieza in piezas:
+    for pieza in (piezas[0], *piezas[3:]):  # el hueco y la pantalla, sin línea: la suya asoma por el marco
         torre._contorno(pieza, m["contorno"], coleccion, 0.018)
 
 
 def _con_contorno(objeto, m, coleccion, grueso):
     """La línea de una pieza que se mueve: cuelga de ella."""
-    antes = set(coleccion.objects)
-    torre._contorno(objeto, m["contorno"], coleccion, grueso)
-    (copia,) = set(coleccion.objects) - antes
+    copia = torre._contorno(objeto, m["contorno"], coleccion, grueso)
     copia.parent = objeto
+    copia.matrix_basis.identity()  # trae el sitio de la pieza, que ya pone el colgarla de ella
     objeto.visible_shadow = False
     return [objeto, copia]
 
@@ -148,7 +137,7 @@ BRAZO = 0.23  # del hombro al codo; la envergadura es 1
 HOMBRO = 0.035
 DENTRO = ((0, 0.075), (0.09, 0.115), (BRAZO, 0.11), (BRAZO, -0.045), (0.12, -0.085), (0, -0.095))
 FUERA = ((0, 0.11), (0.09, 0.09), (0.19, 0.035), (0.265, -0.075), (0.17, -0.055), (0.08, -0.068), (0, -0.062))
-PUNTA = ((0.19, 0.035), (0.265, -0.075), (0.17, -0.055))  # lo negro, encima del final del ala
+PUNTA = ((0.12, 0.0735), (0.19, 0.035), (0.265, -0.075), (0.17, -0.055), (0.12, -0.062))  # lo negro, encima del final del ala
 CUERPO = ((-0.2, 0.004), (-0.13, 0.026), (-0.04, 0.05), (0.05, 0.052), (0.11, 0.034), (0.145, 0.037), (0.18, 0.028),
           (0.2, 0.008))  # (hacia delante, radio)
 COLA = ((0, -0.12), (0.035, -0.16), (0.07, -0.265), (0, -0.245), (-0.07, -0.265), (-0.035, -0.16))

@@ -13,9 +13,9 @@ Gaviota = namedtuple("Gaviota", "x y envergadura hombro codo")
 # Cada una: envergadura en px, segundos por aleteo, fase, planeo (centro y medio ancho, en partes del tramo) y por
 # dónde pasa en cada `PASOS`. Entran por la izquierda y salen por arriba, antes de la torre.
 BANDADA = (
-    (165, 0.54, 0.00, (0.52, 0.16), ((-170, 450), (230, 420), (880, 300), (1180, -140))),
-    (128, 0.47, 0.37, (0.30, 0.12), ((-310, 250), (150, 200), (720, 110), (960, -125))),
-    (102, 0.43, 0.71, (0.70, 0.13), ((-230, 590), (330, 540), (1040, 390), (1215, -100))),
+    (150, 0.54, 0.00, (0.52, 0.16), ((-170, 380), (170, 410), (880, 300), (1130, -140))),
+    (128, 0.47, 0.37, (0.30, 0.12), ((-310, 250), (150, 180), (720, 110), (930, -125))),
+    (102, 0.43, 0.71, (0.70, 0.13), ((-230, 590), (330, 550), (1190, 390), (1265, -60))),
 )
 PASOS = (0.0, 0.24, 0.8, 1.0)  # partes del tramo: fuera, ya dentro, todavía dentro, fuera
 BAJA = 0.4  # parte del aleteo en que el ala baja: más deprisa que sube
