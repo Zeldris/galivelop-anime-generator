@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `gvag-5-faro` → PR → `v/0.1.0` |
-| **Fase / tarea** | **GVAG-36**, intro de estudio realista con cámara de cine (ficha `docs/tasks/GVAG-36.md`), pedida por la persona al ver el grabado. **GVAG-5**, hecha y medida: espera el Visionado de la persona (GVAG-6). Presupuesto de compactaciones: 1 |
+| **Fase / tarea** | **GVAG-36**, intro de estudio realista con cámara de cine (ficha `docs/tasks/GVAG-36.md`), pedida por la persona al ver el grabado. **GVAG-5**, hecha y medida; tras el Visionado (GVAG-6), la persona pide GVAG-37 y GVAG-38. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | GVAG-5 medida a 1080p en `estable` y `alto`, con todas sus casillas; los dos Planos completos en `gvag-5-faro`; GVAG-3 fusionada en `v/0.1.0` (PR 5) |
-| **Siguiente paso** | **GVAG-6**: `entrada` tiene el sí del Previo; `cierre`, cambiado (roca más clara de día), espera que la persona vea su Previo nuevo (`bin/gvag previo faro/cierre`) y el sí al fotograma en `estable`: 60 de `entrada` y 40 de `cierre`. Con los síes (`bin/gvag aprobar`), Render de los dos en `estable` (unos 15 min). **GVAG-36**, parada hasta que la persona avise (memoria): en `spike/gvag-36-cine` (`574ee68`), con 3 de 6 fijas, relanzar Blender (2,9 GB de RAM) y hacer 18,7, 19,3 y 20,3 y la prueba de desenfoque; revisión de director con Fable y a la persona, que apruebe el fotograma con el coste del Render (unas 40 h a 128 muestras, estimado). Sin Render entero hasta ese sí |
+| **Siguiente paso** | La persona pide mejor muelle (**GVAG-37**, en curso) y que el faro sea la Torre de Hércules (**GVAG-38**, detrás: las dos tocan `tinta.py`); cada una, en su ficha. Después, Previo nuevo de `entrada` y `cierre`, el sí de la persona a los dos y a un fotograma en `estable`, y solo entonces el Render (**GVAG-6**, unos 15 min). El sí al Previo de `entrada` era con el faro viejo. **GVAG-36**, parada hasta que la persona avise (memoria): en `spike/gvag-36-cine` (`574ee68`), con 3 de 6 fijas, relanzar Blender (2,9 GB de RAM) y hacer 18,7, 19,3 y 20,3 y la prueba de desenfoque; revisión de director con Fable y a la persona, que apruebe el fotograma con el coste del Render (unas 40 h a 128 muestras, estimado). Sin Render entero hasta ese sí |
 | **Check** | `bash .claude/gw/scripts/check.sh`: verde |
 
 ## Para la próxima publicación
