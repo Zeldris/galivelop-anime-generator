@@ -3,7 +3,7 @@
 **Objetivo:** una sola Escena, `escenas/faro/`, de la que salen los dos Planos de P-m0jhh7 (`gvsd show P-m0jhh7`), con el aspecto de grabado que eligió la
 persona (D-18) y los tiempos como datos. Aquí se construye y se mide; el Visionado de la persona es GVAG-6, y las capas en PNG, GVAG-7.
 
-**Estado:** en marcha; hechas las partes 1 y 2.
+**Estado:** en marcha; hechas las partes 1, 2 y 3.
 
 ## Partes, en este orden
 
@@ -13,7 +13,7 @@ persona (D-18) y los tiempos como datos. Aquí se construye y se mide; el Vision
    - [x] Hallazgos F, G y H de la revisión de la parte 1: las cuentas de la cámara, en `optica.py` y con tests sin Blender; la vertical sale de
      `LINTERNA` por toma; `cierre`, en `planos.json`.
    - [x] El día y el anochecer, en `dia.py`.
-   - [ ] El muelle con la consola y las tres gaviotas, en `muelle.py`.
+   - [x] El muelle con la consola y las tres gaviotas, en `muelle.py` y `vuelo.py`.
 4. **Medir:** el Previo entero de los dos Planos y las cifras a 1080p de los tres Niveles, en esta ficha.
 
 ## Archivos de `escenas/faro/`
@@ -25,6 +25,7 @@ persona (D-18) y los tiempos como datos. Aquí se construye y se mide; el Vision
 | `borde.py` | Por dónde van los bordes de la ola, en píxeles. **Solo biblioteca estándar**, como `tiempos.py` |
 | `dia.py` | Los colores, el sol y la luz de ambiente según `noche`. **Solo biblioteca estándar**, como `tiempos.py` |
 | `optica.py` | Las cuentas de la cámara: horizonte, desvío de la lente, rayos y cono del haz. **Solo biblioteca estándar**, como `tiempos.py` |
+| `vuelo.py` | Por dónde va cada gaviota y cómo bate las alas, en píxeles. **Solo biblioteca estándar**, como `tiempos.py` |
 | `tinta.py` | Los materiales de grabado y los colores de la ola (`OLA`) |
 | `torre.py`, `mar.py`, `haz.py`, `ola.py`, `muelle.py` | Torre y rocas; mar y espuma; haz, halo y foco; ola de la transición; muelle, consola y gaviotas |
 | `escena.py` | `montar` y `fotograma(n)`: cámara, luces y cielo, y pone lo que da `tiempos.py` |
@@ -44,6 +45,7 @@ Fotogramas, los dos extremos incluidos. Los ángulos, en pantalla: 0° es la der
 | `apaga` (el haz) | no tiene | [147, 168] |
 | `ola` | [72, 95] | [0, 23] |
 | `anochece` | no tiene | [78, 110] |
+| `gaviotas` (60 fotogramas o más) | no tiene | [12, 85] |
 
 Un cierre de 8 s tiene que salir cambiando solo `frames` y estas cifras.
 
@@ -114,3 +116,10 @@ Capas en PNG, máscara de la ola y Ficha (GVAG-7); vertical, cuadrado y cierre d
 - Zona del texto sin el haz, luz máxima y media: 61 y 46 en el 100; 22 y 21 en el 110 y el 150.
 - `entrada` 5, 37 y 84, y `cierre` 110 y 150: los mismos píxeles que antes del cambio.
 - De día, la cara en sombra de la roca de detrás de la torre sale casi negra; se aclara con `AMBIENTE`, en `dia.py`. Se decide al ver el Previo.
+
+**Parte 3, el muelle, la consola y las gaviotas** (2026-12-26; `previo`; sin mirar en `estable`, en `alto` ni en movimiento):
+
+- `cierre`, mirados 13 fotogramas del 18 al 150: consola y muelle se reconocen de día y de noche; las gaviotas salen por arriba antes de la torre.
+- Calculado con la geometría, a 1080p: envergaduras a la vista de 139 a 167, de 119 a 143 y de 95 a 114 px; entre dos gaviotas quedan siempre 53 px
+  o más, descontadas las medias envergaduras.
+- `entrada` 5, 37 y 84: los mismos píxeles que antes del cambio.
