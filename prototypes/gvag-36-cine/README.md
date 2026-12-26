@@ -49,6 +49,8 @@ rodea las letras ni se conserva. Dura 1,74 veces más que en `ola-v1`: llega a u
 Medido a 640×360 con 28 muestras: 11,9 s por fotograma, 10,5 min los 51; 2,6 GB de RAM y 4,2 GB de GPU. Flojo: de 14 a 15 s la pared rota parece hielo o nieve más que agua, con
 motas oscuras en los pliegues; de cerca no tiene detalle; el agua no se abre al chocar con las letras.
 
-## Medidas del Previo v2
+## Medidas del Previo v3
 
-194 fotogramas, 16,17 s, a 640×360 con 28 muestras: 15,7 s por fotograma de media (23,1 el peor) y 51 min en total; 2,6 GB de RAM y 4,8 GB de GPU. Es más lento que el v1 (9,9 s) por la bruma fina.
+245 fotogramas, 20,42 s, a 640×360 con 28 muestras: 7,6 s por fotograma de media (12,5 el peor), medido en los 207 del pase final; esos 207 tardaron 26,5 min.
+2,6 GB de RAM y 4,3 GB de GPU. El v2 tardaba 15,7 s: la bruma va ahora con teselas de 4 y 16 pasos de sombra en vez de 2 y 32, sin diferencia a la vista
+a este tamaño (`--bruma 2:256:32,4:256:16` saca los dos para compararlos; a otro tamaño hay que volver a mirarlo).
