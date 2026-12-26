@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `gvag-5-faro` → PR → `v/0.1.0` |
-| **Fase / tarea** | **GVAG-36**, intro de estudio realista con cámara de cine (ficha `docs/tasks/GVAG-36.md`), pedida por la persona al ver el grabado. **GVAG-5, en curso** mientras tanto: hechas las partes 1, 2 y 3 de 4; queda medir. Presupuesto de compactaciones: 1 |
+| **Fase / tarea** | **GVAG-36**, intro de estudio realista con cámara de cine (ficha `docs/tasks/GVAG-36.md`), pedida por la persona al ver el grabado. **GVAG-5, en curso** mientras tanto: hechas las partes 1, 2 y 3 de 4 y el Previo de la 4; queda medir a 1080p. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | El muelle, la consola y las gaviotas de `faro/cierre` fusionados en `gvag-5-faro`, revisados; GVAG-3 fusionada en `v/0.1.0` (PR 5) |
-| **Siguiente paso** | **GVAG-5**, sin esperar a la persona: parte 4, `bin/gvag previo` de `faro/entrada` y `faro/cierre`, mirar el movimiento y medir los tres Niveles a 1080p, en su ficha; luego, Visionado de la persona (GVAG-6). **GVAG-36**, parada hasta que la persona avise (memoria): en `spike/gvag-36-cine` (`574ee68`), con 3 de 6 fijas, relanzar Blender (2,9 GB de RAM) y hacer 18,7, 19,3 y 20,3 y la prueba de desenfoque; revisión de director con Fable y a la persona, que apruebe el fotograma con el coste del Render (unas 40 h a 128 muestras, estimado). Sin Render entero hasta ese sí |
+| **Siguiente paso** | **GVAG-5**, sin esperar a la persona: el Previo de los dos Planos está hecho (`bin/gvag estado` da la ruta) y falta lo de «Falta» al final de su ficha, con `bin/gvag fotograma --nivel estable` y `alto`; luego, Visionado de la persona (GVAG-6): preguntarle por la roca casi negra de día. **GVAG-36**, parada hasta que la persona avise (memoria): en `spike/gvag-36-cine` (`574ee68`), con 3 de 6 fijas, relanzar Blender (2,9 GB de RAM) y hacer 18,7, 19,3 y 20,3 y la prueba de desenfoque; revisión de director con Fable y a la persona, que apruebe el fotograma con el coste del Render (unas 40 h a 128 muestras, estimado). Sin Render entero hasta ese sí |
 | **Check** | `bash .claude/gw/scripts/check.sh`: verde |
 
 ## Para la próxima publicación

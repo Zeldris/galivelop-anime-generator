@@ -123,3 +123,15 @@ Capas en PNG, máscara de la ola y Ficha (GVAG-7); vertical, cuadrado y cierre d
 - Calculado con la geometría, a 1080p: envergaduras a la vista de 139 a 167, de 119 a 143 y de 95 a 114 px; entre dos gaviotas quedan siempre 53 px
   o más, descontadas las medias envergaduras.
 - `entrada` 5, 37 y 84: los mismos píxeles que antes del cambio.
+
+**Parte 4, el Previo entero de los dos Planos** (2026-12-26; 96 y 180 fotogramas a 960×540; mirado en tiras de fotogramas, no reproducido):
+
+- Las gaviotas aletean y planean sin saltos ni tocarse; el día pasa a noche de forma continua, por azules; el haz sale entero de la zona del texto.
+- Cambio medio entre fotogramas seguidos (de 255): zona del texto de `entrada` tras el barrido, 0,0; cielo del `cierre` desde el 126, 0,1 o menos;
+  torre en calma, 0,7 o menos. Sin parpadeo a la vista.
+- La ola no destella a cuadro completo: su luz media sube seguida de 47 a 97 y a 200. Por cuartos de pantalla oscila entre 70 y 117 al pasar las crestas;
+  no es una prueba formal de destellos.
+- Segundos por fotograma en `previo`, con la máquina ocupada (otro repo usaba la GPU): mediana 1,95 (1,31 a 3,69) en `entrada` y 1,72 (0,72 a 3,00) en
+  `cierre`. Más lento que el 0,92 de la parte 1; no se sabe cuánto es de la Escena y cuánto de la máquina.
+- **Falta:** `estable` y `alto` a 1080p. Sin los dos síes solo se admiten 5 fotogramas sueltos por Plano y Nivel: 20, 60, 76, 84 y 90 de `entrada`; 10, 40,
+  92, 117 y 150 de `cierre`. Y que un fotograma suelto de `cierre` tenga los mismos píxeles que en la tanda.
