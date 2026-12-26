@@ -49,6 +49,11 @@ def comprobar(plano):
             raise ValueError(f"tiempos: {clave} es {tramo!r} y tiene que ser [primero, último], entre 0 y {ultimo}")
     if tiempos["ola"][1] - tiempos["ola"][0] < OLA_MINIMA:
         raise ValueError(f"tiempos: ola es {tiempos['ola']} y necesita {OLA_MINIMA} fotogramas o más")
+    # El vídeo está al final de `entrada` y al principio de `cierre`: fuera de la ola no puede volver a verse el faro.
+    if tiempos["toma"] == "entrada" and tiempos["ola"][1] != ultimo:
+        raise ValueError(f"tiempos: ola es {tiempos['ola']} y en entrada tiene que acabar en el {ultimo}")
+    if tiempos["toma"] == "cierre" and tiempos["ola"][0] != 0:
+        raise ValueError(f"tiempos: ola es {tiempos['ola']} y en cierre tiene que empezar en el 0")
     if "apaga" in tiempos and tiempos["apaga"][0] < tiempos["barrido"][1]:
         raise ValueError(f"tiempos: apaga es {tiempos['apaga']} y empieza antes de acabar el barrido")
     haz = tiempos["haz"]

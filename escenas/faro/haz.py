@@ -4,13 +4,12 @@ import math
 import bpy
 from mathutils import Matrix, Vector
 
+import optica
 import tinta
 from torre import LAMPARA
 
 LARGO = 30.0
-# El eje se mueve en este plano, que pasa por la linterna: lo que baja viene hacia quien mira y acaba en el agua
-# de delante de la torre.
-PLANO = Vector((0, 1, -4.7 / LAMPARA.z)).normalized()
+PLANO = Vector(optica.PLANO)
 SALIDA = 1.9  # el foco nace fuera del balcón
 
 _cono = _halo = _foco = None
@@ -34,26 +33,10 @@ def construir(m, coleccion, lados=180, anillos=60):
     coleccion.objects.link(_foco)
 
 
-def cono(ojo, rayo, linterna, angulo, medio):
-    """Eje y media abertura del cono que en pantalla ocupa justo `angulo` ± `medio`, vista la linterna en ese píxel.
-
-    Cada borde es un plano por el ojo y la linterna; el eje va en `PLANO`, a igual distancia de los dos.
-    """
-    def borde(grados):
-        a = math.radians(grados)
-        otro = rayo(linterna[0] + 100 * math.cos(a), linterna[1] + 100 * math.sin(a))
-        return (LAMPARA - ojo).cross(otro).normalized()
-
-    uno, otro = borde(angulo - medio), -borde(angulo + medio)
-    eje = PLANO.cross(uno - otro).normalized()
-    if eje.dot(uno) < 0:
-        eje.negate()
-    return eje, math.asin(eje.dot(uno))
-
-
 def apuntar(m, ojo, rayo, linterna, v):
     """`ojo` y `rayo(x, y)` son los de la cámara de este fotograma; `v`, los valores de `tiempos`."""
-    eje, medio = cono(ojo, rayo, linterna, v.angulo, v.medio)
+    eje, medio = optica.cono(ojo, rayo, linterna, v.angulo, v.medio)
+    eje, ojo = Vector(eje), Vector(ojo)
     giro = Matrix((PLANO.cross(eje), PLANO, eje)).transposed().to_4x4()
     abre = math.tan(medio)
     _cono.matrix_world = Matrix.Translation(LAMPARA) @ giro @ Matrix.Diagonal((abre, abre, 1, 1))

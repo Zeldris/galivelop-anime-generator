@@ -8,9 +8,9 @@ import math
 import random
 from collections import namedtuple
 
+from optica import ALTO, ANCHO
 from tiempos import OLA_LLENA, suave
 
-ANCHO, ALTO = 1920, 1080
 FILAS = (0.0, 0.34, 0.62)  # turno de la cresta de cada fila, de 0, la primera en subir, a 1, la última
 ENCAJE = 1.0  # turno del borde de abajo
 SENOS = ((24, 760, 2.1), (13, 330, -3.4), (5, 140, 5.2))  # alto en px, largo en px y radianes por segundo

@@ -4,8 +4,10 @@ import math
 import bpy
 import numpy as np
 
+import optica
 import tinta
-from torre import OJO, ROCAS
+from optica import DISTANCIA, FOCAL, OJO
+from torre import ROCAS
 
 FILAS, COLUMNAS = 520, 760
 MARGEN = 90  # px de más a cada lado del cuadro
@@ -15,9 +17,10 @@ ADELANTO = 0.8  # segundos que lleva ya andando el mar en el fotograma 0
 _datos = _sitios = _senos = _cosenos = _ritmos = _roca = _junto = None
 
 
-def _distancias(focal):
+def _distancias(toma):
     """De la cámara a cada fila: cada medio píxel, y más juntas al llegar al horizonte."""
-    return focal * OJO / np.concatenate([np.linspace(235, 1.0, FILAS - 12), np.geomspace(0.9, 0.05, 12)])
+    filas = np.linspace(optica.pie_del_agua(toma), 1.0, FILAS - 12)
+    return FOCAL * OJO / np.concatenate([filas, np.geomspace(0.9, 0.05, 12)])
 
 
 def _a_la_roca(x, y):
@@ -51,13 +54,13 @@ def _malla(material, coleccion):
     return datos
 
 
-def construir(m, coleccion, focal, distancia_camara, lados, semilla):
+def construir(m, coleccion, toma, lados, semilla):
     """`lados(d)`: de dónde a dónde se ve el agua a la distancia `d`, contando todo el paseo de la cámara."""
     global _datos, _sitios, _senos, _cosenos, _ritmos, _roca, _junto
-    d = _distancias(focal)
+    d = _distancias(toma)
     izquierda, derecha = lados(d, MARGEN)
     x = izquierda[:, None] + (derecha - izquierda)[:, None] * np.linspace(0, 1, COLUMNAS)
-    y = np.repeat((d - distancia_camara)[:, None], COLUMNAS, 1)
+    y = np.repeat((d - DISTANCIA)[:, None], COLUMNAS, 1)
     _sitios = np.stack([x, y, np.zeros_like(x)], -1).reshape(-1, 3).astype(np.float32)
 
     # sen(a - wt) = sen a · cos wt - cos a · sen wt: por fotograma queda una suma con pesos.
