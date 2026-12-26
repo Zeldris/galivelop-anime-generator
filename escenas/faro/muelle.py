@@ -121,6 +121,13 @@ def eje(p, z):
     return p.x + p.vence * (t * t - 0.3), p.radio + (p.punta - p.radio) * t
 
 
+def hincados(toma):
+    """(x, y, radio) de cada pilote a ras de agua, para su espuma; el muelle solo está en `cierre`."""
+    if toma != "cierre":
+        return []
+    return [(x, p.y, radio) for p in pilotes() for x, radio in (eje(p, 0.0),)]
+
+
 def _pieza(nombre, bm, materiales, coleccion, sitio=(0, 0, 0), giro=(0, 0, 0), suave=30):
     """Como `_objeto`, con su sitio y giro, para que el dibujo vaya con ella, y más de un material."""
     objeto = _objeto(nombre, bm, materiales[0], coleccion, suave)
@@ -208,17 +215,18 @@ def _tubo(puntos, radio, material, coleccion, lados=7):
 
 
 def _maroma(p, m, coleccion, vueltas=2.8, paso=20):
-    """Vueltas alrededor del pilote y un cabo que cuelga hasta el piso."""
+    """Vueltas alrededor del pilote y un cabo que baja a descansar en el piso."""
     puntos = []
     for i in range(int(vueltas * paso) + 1):
         a = math.radians(-70) - i / paso * math.tau  # acaba delante
         z = TABLERO + 0.1 + 0.074 * i / paso
         x, radio = eje(p, z)
         puntos.append((x + (radio + 0.03) * math.cos(a), p.y + (radio + 0.03) * math.sin(a), z))
-    x, y, z = puntos[0]
+    x, _ = eje(p, TABLERO)
     lado = 1 if p.x < APOYO[0] else -1  # hacia la consola
-    cabo = [(x + lado * dx, y - dy, h) for dx, dy, h in
-            ((0.34, 0.0, TABLERO + 0.02), (0.22, 0.04, TABLERO + 0.015), (0.12, 0.05, TABLERO + 0.05))]
+    cabo = [(x + lado * dx, y, h) for dx, y, h in
+            ((0.52, DELANTE + 0.3, TABLERO + 0.02), (0.4, DELANTE + 0.1, TABLERO + 0.015),
+             (0.26, DELANTE - 0.1, TABLERO + 0.05))]
     return _tubo(cabo + puntos, 0.036, m["maroma"], coleccion)
 
 

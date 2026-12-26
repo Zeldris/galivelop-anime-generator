@@ -55,9 +55,8 @@ def montar(plano, nivel):
     for capa in capas.values():
         escena.collection.children.link(capa)
     torre.construir(_materiales, capas["fondo"], plano["semilla"])
-    hincados = [(muelle.eje(p, 0.0)[0], p.y, muelle.eje(p, 0.0)[1]) for p in muelle.pilotes()]
     mar.construir(_materiales, capas["fondo"], plano["tiempos"]["toma"], _agua_a_la_vista, plano["semilla"],
-                  hincados if plano["tiempos"]["toma"] == "cierre" else ())
+                  muelle.hincados(plano["tiempos"]["toma"]))
     haz.construir(_materiales, capas["haz"])
     ola.construir(_materiales, capas["ola"], plano["semilla"])
     _sol = _nuevo_sol(capas["fondo"])

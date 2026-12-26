@@ -54,7 +54,7 @@ def _malla(material, coleccion):
     datos.update(calc_edges=True)
     datos.shade_smooth()
     datos.materials.append(material)
-    for nombre in ("espuma", "cresta", "cerca"):
+    for nombre in ("espuma", "pie", "cresta", "cerca"):
         datos.attributes.new(nombre, "FLOAT", "POINT")
     objeto = bpy.data.objects.new("mar", datos)
     objeto.visible_shadow = False
@@ -105,14 +105,15 @@ def mover(m, segundos):
     orilla = np.clip(1 - (_roca + vaiven) / 1.05, 0, 1) ** 1.3
     espuma = np.zeros_like(alto)
     espuma[_junto] = orilla
-    # Alrededor de cada pilote, un anillo que se abre y se cierra, como el de las rocas pero más corto.
+    # Al pie de cada pilote, otra aparte, que no levanta el agua: cuánto se está cerca, con su vaivén.
     x, y = _sitios[_al_pie, 0], _sitios[_al_pie, 1]
     vaiven = 0.05 * np.sin(1.9 * segundos + 2.3 * x + 0.7 * y)
-    pie = np.clip(1 - (_palo + vaiven) / 0.55, 0, 1) ** 0.8
-    espuma[_al_pie] = np.maximum(espuma[_al_pie], pie)
+    pie = np.zeros_like(alto)
+    pie[_al_pie] = np.clip(1 - (_palo + vaiven) / 0.55, 0, 1)
     _sitios[:, 2] = alto * (1 + 0.6 * espuma) + 0.10 * espuma ** 2
     _datos.vertices.foreach_set("co", _sitios.ravel())
     _datos.attributes["espuma"].data.foreach_set("value", espuma)
+    _datos.attributes["pie"].data.foreach_set("value", pie)
     _datos.attributes["cresta"].data.foreach_set("value", cresta)
     _datos.update()
     tinta.poner(m["mar"], "segundos", segundos)

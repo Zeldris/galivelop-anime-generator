@@ -423,6 +423,12 @@ class Muelle(unittest.TestCase):
                 _, py = proyecta("cierre", camara, (x, p.y - radio, p.alto + 0.04))
                 self.assertGreater(py, ENLACE[3], p)
 
+    def test_hay_espuma_al_pie_de_cada_pilote_y_sin_muelle_ninguna(self):
+        self.assertEqual(self.muelle.hincados("entrada"), [])
+        hincados = self.muelle.hincados("cierre")
+        for p, (x, y, radio) in zip(self.muelle.pilotes(), hincados, strict=True):
+            self.assertEqual((x, radio, y), (*self.muelle.eje(p, 0.0), p.y))
+
 
 class Datos(unittest.TestCase):
     def falla(self, motivo, plano=ENTRADA, **cambios):
