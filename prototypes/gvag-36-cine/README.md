@@ -28,11 +28,11 @@ frente) está en el commit 425f5ff.
 5. Una letra a medio salir, con el agua cayendo: añade a lo anterior
    `--alturas 1,1,.55,0,0,0,0,0,0,0 --agua .5,.65,1,0,0,0,0,0,0,0 --mira 2 --todo 0.12 --dia 0.45 --abre 15`. El GV sin color: `--logo piedra`.
 6. El Previo entero, del faro a la espuma, en un solo proceso (los fotogramas que ya estén no se repiten, así que tras un corte basta con lanzarlo otra vez):
-   `./blender.sh previo 5400 escena.py --serie 0,21.8333,12 --scale 33.3334 --samples 28`. Un ensayo barato, unos 3,5 s por fotograma: `--serie 0,21.8333,2 --scale 17 --samples 8 --sin trazado,brillo,foco`;
+   `./blender.sh previo 5400 escena.py --serie 0,22.3333,12 --scale 33.3334 --samples 28`. Un ensayo barato, unos 3,5 s por fotograma: `--serie 0,22.3333,2 --scale 17 --samples 8 --sin trazado,brillo,foco`;
    segundos sueltos, siempre de menor a mayor: `--guion 1.6,7,12` (la ola, una vez creada, se queda en la escena).
-7. El vídeo: `ffmpeg -framerate 12 -i previo_%04d.png -c:v libx264 -crf 16 -pix_fmt yuv420p previo-v4.mp4`.
-8. La ola: `./blender.sh ola 5400 escena.py --serie 15,21.8333,12 --scale 33.3334 --samples 28`. Un ensayo de su forma:
-   `--guion 16,17,18,19,19.5,20,20.5 --scale 17 --samples 8 --sin volumen,trazado,brillo,foco`. Con `OLA_NIEBLA=700`, bruma por delante de la pared: tapa el aspecto de hielo, pero también el relieve; va apagada.
+7. El vídeo: `ffmpeg -framerate 12 -i previo_%04d.png -c:v libx264 -crf 16 -pix_fmt yuv420p previo-v5.mp4`.
+8. La ola: `./blender.sh ola 5400 escena.py --serie 15,22.3333,12 --scale 33.3334 --samples 28`. Un ensayo de su forma:
+   `--guion 16,17,18,19,19.5,20,20.5 --scale 17 --samples 8 --sin volumen,trazado,brillo,foco`. La bruma de la ola se gradúa con `OLA_BRUMA` (0,05).
 
 ## Cómo está hecho el principio
 
@@ -72,3 +72,29 @@ La v3b son 252 fotogramas, 21 s. Solo se rehicieron 64 (3,58 a 6,25 s y desde 18
 Flojo: de 20,2 a 20,6 s el frente parece ladera nevada más que agua; de 20,8 a 21 s la espuma se ve lisa, como nubes.
 
 Medido: 220 fotogramas nuevos en 38 min, 10,2 s de media (17,3 el peor, con la máquina cargada); 2,6 GB de RAM y 4,3 GB de GPU. Del 0 al 43 se copiaron de la v3b, menos el 20, repetido para comparar: 78 dB.
+
+## La v5: el agua de la ola
+
+269 fotogramas, 22,42 s: `COLA` alarga 0,5 s la espuma del final, y el tope de duración de `guion.py` sube de 22 a 22,5 s. Cámara, ritmo y avance de la ola, los de la v4.
+
+- **Agua:** oscura y translúcida, con espuma en vetas y encaje y velo de burbujas (`ola_mat`). El relieve hirviente queda solo en la cresta y el pie; la cara lleva pliegues largos.
+- **Rociones:** bruma en volumen en la cresta y la base, y gotas como trazos en la dirección en que vuelan.
+- **Mancha del haz:** el haz y su falda se apagan al acercarse la pared.
+- **Sombras:** las de tres luces débiles se apagan al final; a calidad final, el código anterior llenaba el búfer de sombras en 20,3 s.
+- **Desenfoque de movimiento:** la escena no tiene. `--obturador 180:8:24` (grados, pasos, fps) suma en luz lineal la escena en varios instantes. **Sin probar.**
+
+A 1920×1080 con 128 muestras, segundos por fotograma, sin contar 5 a 10 s de montaje:
+
+| Segundo | Código anterior | v5 |
+|---|---|---|
+| 2,5 | | 147 |
+| 9,5 | | 163 |
+| 15,3 | 168 | 176 |
+| 18,7 | 194 | sin medir |
+| 19,3 | 213 | sin medir |
+| 20,3 | 412 | sin medir |
+
+Código anterior: 2,9 GB de RAM y 5,4 GB de GPU. La máquina iba cargada en las dos tandas.
+
+**Falta:** 18,7, 19,3 y 20,3 a calidad final y 18,7 y 20,3 con `--obturador`: la tanda se cortó porque la máquina se quedaba sin memoria. Su aspecto solo está mirado en ensayos de 960×540.
+Flojo: motas de humo sueltas en la cara a 19,3 s; la cresta aún algo rocosa a 18,2 s; la junta de la ola con el mar, recta; el agua no se abre contra las letras.
