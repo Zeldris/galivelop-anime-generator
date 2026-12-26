@@ -9,6 +9,7 @@ from pathlib import Path
 FARO = Path(__file__).resolve().parent.parent / "escenas" / "faro"
 sys.path.insert(0, str(FARO))
 import borde  # noqa: E402
+import dia  # noqa: E402
 import optica  # noqa: E402
 import tiempos  # noqa: E402
 
@@ -266,6 +267,52 @@ class Ola(unittest.TestCase):
                 self.assertGreater(borde.alzada(una.x, una), 0.94)
                 self.assertEqual(borde.alzada(una.x + una.baja, una), 0)
                 self.assertLessEqual(una.largo, borde.GARRA[i])
+
+
+def visto(color):
+    """El color lineal, como se ve: canales de 0 a 255."""
+    return [255 * (12.92 * c if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055) for c in color[:3]]
+
+
+def claridad(color):
+    return sum(k * c for k, c in zip((0.2126, 0.7152, 0.0722), visto(color)))
+
+
+class Anochecer(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tonos = [dia.tonos(v.noche) for v in todos(CIERRE)]
+
+    def test_de_dia_papel_y_tinta_y_de_noche_cielo_liso(self):
+        de_dia, de_noche = self.tonos[77], self.tonos[110]
+        self.assertEqual((de_dia["alto"], de_dia["bajo"], de_dia["contorno"]), (*[dia.rgb("#fbfcfd")] * 2, dia.rgb("#13212b")))
+        noche = dia.rgb("#0d171e")
+        self.assertEqual((de_noche["alto"], de_noche["bajo"], de_noche["ambiente"]), (noche,) * 3)
+
+    def test_el_sol_solo_baja_y_acaba_de_luna(self):
+        alturas = [-dia.sol(v.noche)[0][2] / math.hypot(*dia.sol(v.noche)[0]) for v in todos(CIERRE)]
+        self.assertEqual(alturas, sorted(alturas, reverse=True))
+        self.assertEqual(dia.sol(1), (dia.LUNA, dia.FUERZA[1]))
+
+    def test_la_zona_del_texto_llega_oscura(self):
+        for n, tope in [(100, 70)] + [(n, 40) for n in range(110, CIERRE["frames"])]:
+            self.assertLessEqual(claridad(self.tonos[n]["alto"]), tope, f"fotograma {n}")
+
+    def test_la_linea_solo_se_pierde_un_instante_y_nunca_en_todo_el_cielo(self):
+        def separa(t, cielo):
+            return abs(claridad(t["contorno"]) - claridad(t[cielo]))
+
+        for cielo in ("alto", "bajo"):
+            perdida = [n for n, t in enumerate(self.tonos) if separa(t, cielo) < 40]
+            self.assertLessEqual(len(perdida), 2, f"{cielo}: {perdida}")
+        for n, t in enumerate(self.tonos):
+            self.assertGreaterEqual(max(separa(t, "alto"), separa(t, "bajo")), 40, f"fotograma {n}")
+
+    def test_ningun_tono_salta(self):
+        for n, (a, b) in enumerate(zip(self.tonos, self.tonos[1:])):
+            for nombre in dia.TONOS:
+                salto = max(abs(i - j) for i, j in zip(visto(a[nombre]), visto(b[nombre])))
+                self.assertLessEqual(salto, 60, f"{nombre}, del {n} al {n + 1}")
 
 
 class Datos(unittest.TestCase):
