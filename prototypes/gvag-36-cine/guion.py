@@ -140,7 +140,7 @@ def destello(t):
     ang = abs(d) * OMEGA                                   # lo que le falta al haz para darnos: el deslumbre crece con él
     if d <= 0.13:
         k = math.exp(-(max(ang - 4.0, 0) / 8.0) ** 2)               # antes de cegar, la linterna crece y se quema
-        v = 14 * k ** 6
+        v = 14 * k ** 10
     else:                                                  # el haz ya ha pasado: la luz se va antes que la quemadura del ojo
         k = 0.88 * math.exp(-(d - 0.13) / 0.75) + 0.12 * math.exp(-(d - 0.13) / 0.1)
         v = 14 * math.exp(-(d - 0.13) / 0.033)
@@ -188,7 +188,7 @@ def comprueba_aves(todo=False):
         px, sale, vent = 0.0, None, 1e9
         for t, m in zip(tt, M):
             pon(m)
-            p = aves.ave(j, t)[0]
+            p, *_, esc_ = aves.ave(j, t)
             r = ola.reloj(t)
             q = P0.pantalla(p)
             ve = q[2] > 1 and 0 < q[0] < 1920 and 0 < q[1] < 1080
@@ -196,7 +196,7 @@ def comprueba_aves(todo=False):
                 y, h, vu, ro = ola.cresta(np.array([p[0]]), r)
                 pared = [np.interp(p[2], ola.puntos(np.array([p[0]]), r)[:11, 0, 1], ola.puntos(np.array([p[0]]), r)[:11, 0, 0]) if p[2] < h[0] else 1e3]
                 vent = min(vent, pared[0] - p[1])
-                px = max(px, 2.5 * aves.BANDADA[j]["s"] * 400 / q[2])
+                px = max(px, 2.5 * esc_ * 400 / q[2])
                 sale = t
         peor, dentro = min(peor, vent), dentro + (sale > ola.INICIO + 4.75)
         tam.append(px)
@@ -252,7 +252,7 @@ if __name__ == "__main__":
     peor, dentro, tam = comprueba_aves()
     ok("gaviotas: ventaja mínima sobre la pared mientras se las ve, m", peor, 8, 1e9)
     ok("gaviotas en cuadro cuando la ola llega a la barca", dentro, 0, 2)
-    ok("gaviotas: la quinta más grande, px de 640", tam[4], 12, 90)
+    ok("gaviotas: la quinta más grande, px de 640", tam[4], 20, 110)
     ok("espuma del último fotograma", ola.pantalla(ola.reloj(tt[-1])), 1, 1)
     ok("duración, s", len(tt) / 12, 18, 22)
     ok("error del encuadre final", np.abs(np.array(mandos(FIN)["barca"])[[0, 1, 5, 2, 3, 4]] - [*CAM, GIRO, ALZA, BAL]).max(), 0, 0.15)

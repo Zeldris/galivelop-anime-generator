@@ -965,7 +965,7 @@ e.volumetric_tile_size, e.volumetric_samples, e.volumetric_shadow_samples = os.e
 e.shadow_pool_size = "1024"
 scene.world.use_sun_shadow = False
 
-BRILLO, E_BORRA = None, os.environ.get("BORRA_TIPO", "Gaussian")
+BRILLO, E_BORRA = None, os.environ.get("BORRA_TIPO", "Fast Gaussian")
 if True:
     t = bpy.data.node_groups.new("comp", "CompositorNodeTree")
     t.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")

@@ -20,10 +20,12 @@ def _bandada():
     for n, j in enumerate(sorted(range(15), key=lambda j: -out[j]["c"][1] + q.uniform(-12, 12))):       # antes las que la ola tiene más cerca
         a = out[j]
         a["ts"] = PRIMERA + REPARTO * n / 14 + q.uniform(-0.06, 0.06)
-        cerca = n % 2 == 0 and n < 10                     # cinco de las primeras pasan bajas, sobre la barca; las demás se abren
+        cerca = n in (0, 1, 2, 4, 6)                      # cinco de las primeras pasan bajas, sobre la barca; las demás se abren
         lado = q.uniform(-10, 22) if cerca else q.uniform(-85, 75)
-        a["meta"] = BARCA + [lado, 0, q.uniform(26, 44) if cerca else q.uniform(130, 185)]
-        a["v"] = q.uniform(74, 82) if cerca else q.uniform(58, 68)
+        a["meta"] = BARCA + [lado, 0, q.uniform(20, 32) if cerca else q.uniform(130, 185)]
+        a["v"] = q.uniform(80, 88) if cerca else q.uniform(58, 68)
+        if cerca:                                         # la que sale de más lejos aprieta: todas pasan antes que la ola
+            a["v"] = max(a["v"], np.linalg.norm(a["meta"] - a["c"]) / (ola.INICIO + 4.55 - a["ts"]))
     return out
 
 
@@ -56,7 +58,7 @@ def ave(j, t):
     planea = 0.35 * (0.4 + 0.6 * math.sin(0.9 * t + j) ** 2)
     alas = 0.2 + (planea * (1 - k) + 0.80 * k) * math.sin(fase)
     sube = max(-0.35, min(0.5, math.atan2(v[2], math.hypot(v[0], v[1])))) * k
-    return _sitio(j, t), math.atan2(-v[0], v[1]), sube, alabeo, alas, a["s"]
+    return _sitio(j, t), math.atan2(-v[0], v[1]), sube, alabeo, alas, a["s"] * (1 + 0.8 * (1 - math.exp(-(d / 1.3) ** 2)))        # al huir crecen algo más de lo que pide la distancia: a 640 px no se verían
 
 
 if __name__ == "__main__":
