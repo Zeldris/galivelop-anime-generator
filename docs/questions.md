@@ -194,28 +194,36 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-22
 - Refs: GVAG-36
-- Status: open
+- Status: answered
 - Asked: 2026-12-26
 - Question: Previo v3, gaviotas: escapan a tiempo pero se ven muy pequeñas. ¿Las hacemos más grandes o cercanas, y que se vean antes de la huida?
 - Recommendation: Sí a las dos cosas: el doble de grandes o más cerca, y 3 o 4 a la vista desde el segundo 13, para que la huida tenga un antes.
+- Answer: ok
+- Answered: 2026-12-26
 
 ## Q-23
 - Refs: GVAG-36
-- Status: open
+- Status: answered
 - Asked: 2026-12-26
 - Question: Previo v3, vista deslumbrada: el faro sale de cuadro (5,4 s) antes de verse del todo nítido (hacia 5,8). ¿Lo retenemos un poco más en pantalla?
 - Recommendation: Sí: unos 0,4 s más, para que se note que se recupera la vista.
+- Answer: ok
+- Answered: 2026-12-26
 
 ## Q-24
 - Refs: GVAG-36
-- Status: open
+- Status: answered
 - Asked: 2026-12-26
 - Question: Previo v3, pared rota de la ola (18 a 19,4 s): sigue pareciendo hielo. ¿Lo atacamos ya o después de aprobar el movimiento?
 - Recommendation: Dejarlo para después del sí al movimiento: la forma está aprobada y es cosa de acabado, no de ritmo.
+- Answer: ok
+- Answered: 2026-12-26
 
 ## Q-25
 - Refs: GVAG-36
-- Status: open
+- Status: answered
 - Asked: 2026-12-26
 - Question: Previo v3, final del haz: tras la última letra vuelve deprisa hasta el GV (12,7 a 13,3 s). ¿Se queda en el GV o al final del nombre?
 - Recommendation: Mantenerlo en el GV, como en el encuadre que ya viste, y hacer la vuelta más lenta.
+- Answer: ok
+- Answered: 2026-12-26

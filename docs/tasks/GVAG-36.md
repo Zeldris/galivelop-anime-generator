@@ -177,3 +177,13 @@ v3 salvo de 3,58 a 6,25 s (desenfoque) y desde 18,42 (ola).
   desenfoque es parejo.
 - **Flojo:** picos en la espuma que parecen tela o montañas (19,58 a 19,75); el frente, plano y gris de 19,2 a 19,5; el faro desaparece en unos 3 fotogramas.
 - **Medido:** 8,0 s por fotograma; 2,8 GB de RAM y 4,3 GB de GPU. Las carpetas `ensayo-v3b-*` se pueden borrar cuando la persona dé el sí.
+
+## Cambios para la v4 (2026-12-26)
+
+La persona contesta «ok» a las preguntas 22 a 25. No ha dicho aún el sí al movimiento: se le pide con la v4.
+
+1. **Gaviotas:** el doble de grandes en el cuadro, o más cerca, y 3 o 4 a la vista desde el segundo 13, para que la huida tenga un antes.
+2. **Faro borroso:** unos 0,4 s más en pantalla mientras se recupera la vista. La pausa del mar vacío y el ritmo de las letras no se acortan: lo de detrás se retrasa.
+3. **Haz final:** se queda en el GV; la vuelta desde la última letra, más lenta.
+4. **Nuestro:** quitar los picos de la espuma (19,58 a 19,75 de la v3b), dar relieve al frente gris (19,2 a 19,5) y que el faro tarde algo más en desaparecer.
+5. **La pared que parece hielo** se deja para después del sí al movimiento.
