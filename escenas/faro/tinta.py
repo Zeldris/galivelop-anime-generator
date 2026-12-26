@@ -218,31 +218,30 @@ class Nodos:
         return self.liso(self.mezcla(1.0, self.mezcla(linea, oscura, clara), tinte, "MULTIPLY"))
 
 
-def _torre():
-    g = Nodos("torre")
-    temblor = g.mat("MULTIPLY", g.ruido(g.geometria(), 1.0, 3, 0.6, (6, 6, 1.2)), 1.3)
-    return g.grabado(g.mat("ADD", g.alrededor(118), temblor), 1.25, -0.02, 0.5)
-
-
-def _piedra(por_vuelta=26, hilada=0.27):
-    g = Nodos("piedra")
-    sitio = g.geometria()
+def _sillar(hilada=0.22, largo=0.46):
+    """Sillares a matajunta sobre caras planas: `u` corre a lo largo de la cara y `z` sube, así que nada se estira."""
+    g = Nodos("sillar")
+    sitio, normal = g.geometria(), g.geometria("True Normal")
+    u = g.vec("DOT_PRODUCT", sitio, g.vec("NORMALIZE", g.vec("CROSS_PRODUCT", (0.0, 0.0, 1.0), normal)), "Value")
     z = g.xyz(sitio)[2]
-    v = g.mat("ADD", g.mat("DIVIDE", z, hilada), g.mat("MULTIPLY", g.ruido(sitio, 3.0, 2), 0.12))
+    nx, ny, _ = g.xyz(normal)
+    cara = g.mat("FLOOR", g.mat("MULTIPLY_ADD", g.mat("ARCTAN2", nx, g.mat("MULTIPLY", ny, -1.0)), 8 / math.tau, 0.3))
+    v = g.mat("DIVIDE", z, hilada)
     fila = g.mat("FLOOR", v)
-    u = g.mat("ADD", g.alrededor(por_vuelta), g.mat("MULTIPLY", g.mat("MODULO", fila, 2.0), 0.5))
+    u = g.mat("ADD", g.mat("DIVIDE", u, largo), g.mat("ADD", g.mat("MULTIPLY", g.mat("MODULO", fila, 2.0), 0.5), 0.25))
 
-    def al_borde(x):
+    def al_borde(x, mide):
         x = g.mat("FRACT", x)
-        return g.mat("MINIMUM", x, g.mat("SUBTRACT", 1.0, x))
+        return g.mat("MULTIPLY", g.mat("MINIMUM", x, g.mat("SUBTRACT", 1.0, x)), mide)
 
-    borde = g.mat("MINIMUM", g.mat("MULTIPLY", al_borde(u), 1.6), al_borde(v))
-    junta = g.mat("MULTIPLY_ADD", borde, 14.0, -0.7, tope=True)
+    borde = g.mat("MINIMUM", al_borde(u, largo), al_borde(v, hilada))
+    junta = g.mat("MULTIPLY_ADD", borde, 80.0, -0.3, tope=True)
+    junta = g.mat("MULTIPLY_ADD", junta, 0.5, 0.5)  # suave: un grabado, no un muro de ladrillo
     azar = g.nuevo("TexWhiteNoise")
-    g.conectar(azar.inputs["Vector"], g.junta(g.mat("FLOOR", u), fila, 3.0))
-    tono = g.mat("MULTIPLY_ADD", azar.outputs["Value"], 0.55, -0.22)
-    s = g.mat("ADD", g.mat("MULTIPLY", z, 24.0), g.mat("MULTIPLY", g.ruido(sitio, 4.0), 2.5))
-    return g.grabado(s, 0.80, tono, 0.6, GRIS, junta)
+    g.conectar(azar.inputs["Vector"], g.junta(g.mat("FLOOR", u), fila, cara))
+    tono = g.mat("MULTIPLY_ADD", azar.outputs["Value"], 0.22, -0.13)
+    s = g.mat("ADD", g.mat("MULTIPLY", z, 18.0), g.mat("MULTIPLY", g.ruido(sitio, 3.0), 1.4))
+    return g.grabado(s, 1.2, tono, 0.3, PAPEL, junta)
 
 
 def _alrededor(nombre, lineas, fuerza, fondo):
@@ -491,8 +490,8 @@ def _pico():
 
 def materiales():
     return {
-        "torre": _torre(), "piedra": _piedra(), "roca": _roca(), "mar": _mar(),
-        "hierro": _alrededor("hierro", 70, 0.75, -0.03), "cupula": _alrededor("cupula", 64, 0.6, 0.0),
+        "sillar": _sillar(), "roca": _roca(), "mar": _mar(),
+        "hierro": _alrededor("hierro", 70, 0.75, -0.03), "cupula": _alrededor("cupula", 40, 1.05, 0.12),
         "hueco": Nodos("hueco").liso(rgb("#081015")), "marco": Nodos("marco").liso(rgb("#a9b8c0")),
         "lente": _lente(), "cristal": _cristal(), "haz": _haz(), "halo": _halo(), "contorno": _contorno(),
         "ola": _ola(), "gota": Nodos("gota").liso(rgb(OLA["espuma"])), "canto": Nodos("canto").liso(rgb(OLA["canto"])),

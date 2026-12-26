@@ -334,6 +334,88 @@ def entera(g):
     return medio <= g.x <= optica.ANCHO - medio and medio <= g.y <= optica.ALTO - medio
 
 
+def importa_torre():
+    """La torre sin Blender."""
+    with mock.patch.dict(sys.modules, {n: mock.MagicMock() for n in ("bpy", "bmesh", "mathutils", "numpy")}):
+        import torre
+    return torre
+
+
+def en_pantalla(toma, puntos):
+    """Los píxeles de esos puntos en los dos extremos del paseo y en el centro."""
+    desde, hasta = optica.PASEO[toma]
+    return [proyecta(toma, x, p) for x in (desde, (desde + hasta) / 2, hasta) for p in puntos]
+
+
+class Torre(unittest.TestCase):
+    """Las medidas y el reparto de la Torre de Hércules."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.torre = importa_torre()
+
+    def test_la_banda_enlaza_en_las_esquinas(self):
+        t = self.torre
+        for cara, t0, t1, k in t.tramos_de_banda():
+            if t1 < 1:
+                continue
+            otra = (cara + 1) % 4
+            acaba = t.banda_z(cara, 1.0, k)
+            self.assertTrue(any(c == otra and a == 0 and abs(t.banda_z(c, 0.0, j) - acaba) < 1e-9
+                                for c, a, _, j in t.tramos_de_banda()), f"cara {cara}, línea {k}")
+            for a, b in zip(t.en_cara(cara, t.MEDIO, t.MEDIO, acaba), t.en_cara(otra, -t.MEDIO, t.MEDIO, acaba)):
+                self.assertAlmostEqual(a, b)
+        for cara in range(4):
+            self.assertGreater(t.banda_z(cara, 1.0, 0), t.banda_z(cara, 0.0, 0))  # sube hacia la derecha
+            self.assertIn(sum(c == cara for c, *_ in t.tramos_de_banda()), (5, 6))
+
+    def test_las_ventanas_no_pisan_la_banda_ni_los_cantos(self):
+        t = self.torre
+        lista = t.ventanas()
+        self.assertEqual(lista, t.ventanas())  # un fotograma depende solo de `n`
+        for cara in range(4):
+            suyas = [v for v in lista if v[0] == cara]
+            self.assertEqual(len(suyas), 8)
+            self.assertEqual({v[3] for v in suyas}, {True, False})
+        for cara, u, z, _ in lista:
+            medio = t.VENTANA_W / 2 + 0.04  # con el dintel
+            self.assertLess(abs(u) + medio, t.MEDIO - 0.2)
+            abajo, arriba = z - t.VENTANA_H / 2, z + t.VENTANA_H / 2 + t.DINTEL_H
+            self.assertTrue(t.PIE_Z + 0.2 < abajo and arriba < t.CORNISA_Z - 0.1, (cara, u, z))
+            for k in range(-4, 8):
+                for lado in (u - medio, u + medio):
+                    linea = t.banda_z(cara, (lado / t.MEDIO + 1) / 2, k)
+                    libre = (linea + t.BANDA_ALTO / 2 < abajo - 0.05
+                             or linea - t.BANDA_ALTO / 2 - t.FILO > arriba + 0.05)
+                    self.assertTrue(libre, (cara, u, z, k))
+
+    def test_el_pinaculo_no_tapa_la_lente_y_asoma_junto_a_la_cupula(self):
+        t = self.torre
+        self.assertGreater(t.PINACULO[1], 0)  # detrás
+        for toma, plano in (("entrada", ENTRADA), ("cierre", CIERRE)):
+            desde, hasta = optica.PASEO[toma]
+            for x in (desde, hasta):
+                lx, ly = proyecta(toma, x, optica.LAMPARA)
+                lente = t.RADIO_LENTE * optica.PX
+                suyos = [proyecta(toma, x, p) for p in t.pinaculo()]
+                self.assertGreater(min(math.hypot(px - lx, py - ly) for px, py in suyos), lente + 5, toma)
+                cupula = [proyecta(toma, x, p) for r, z in t.CUPULA for p in t._circulo(r, z)]
+                self.assertLess(min(px for px, _ in suyos), min(px for px, _ in cupula) - 3, toma)
+                self.assertLess(min(py for _, py in suyos), min(py for _, py in cupula) - 10, toma)
+
+    def test_se_ven_dos_caras_y_la_torre_no_se_ensancha_de_mas(self):
+        t = self.torre
+        for toma in ("entrada", "cierre"):
+            desde, hasta = optica.PASEO[toma]
+            for x in (desde, hasta):
+                for cara in (0, 3):  # la de sombra y la del sol
+                    ancho = (proyecta(toma, x, t.en_cara(cara, t.MEDIO, t.MEDIO, 4.0))[0]
+                             - proyecta(toma, x, t.en_cara(cara, -t.MEDIO, t.MEDIO, 4.0))[0])
+                    self.assertGreater(ancho, 60, (toma, x, cara))
+            fijo = tiempos.LINTERNA[toma][0]
+            self.assertLess(max(abs(px - fijo) for px, _ in en_pantalla(toma, t.silueta())), 160, toma)
+
+
 class Gaviotas(unittest.TestCase):
     CIERRES = (CIERRE, CIERRE_8S)
 
@@ -352,7 +434,7 @@ class Gaviotas(unittest.TestCase):
                 self.assertEqual(len(lista[n]), 3)
                 self.assertFalse(any(map(a_la_vista, lista[n])), f"fotograma {n}: {lista[n]}")
             self.assertEqual(lista[a - 1] + lista[b + 1], [])
-            torre = tiempos.LINTERNA["cierre"][0] - 100  # el balcón, lo más ancho
+            torre = min(px for px, _ in en_pantalla("cierre", importa_torre().silueta()))
             for n, tres in enumerate(lista):
                 for g in tres:
                     self.assertLess(g.x + g.envergadura / 2, torre, f"fotograma {n}")
