@@ -244,6 +244,12 @@ def _sillar(hilada=0.22, largo=0.46):
     return g.grabado(s, 1.2, tono, 0.3, PAPEL, junta)
 
 
+def _hierro():
+    """Liso: en barras de dos píxeles, cualquier rayado hierve."""
+    g = Nodos("hierro")
+    return g.liso(g.tono("trazo"))
+
+
 def _alrededor(nombre, lineas, fuerza, fondo):
     g = Nodos(nombre)
     return g.grabado(g.alrededor(lineas), fuerza, fondo, 0.3, GRIS)
@@ -491,8 +497,8 @@ def _pico():
 def materiales():
     return {
         "sillar": _sillar(), "roca": _roca(), "mar": _mar(),
-        "hierro": _alrededor("hierro", 70, 0.75, -0.03), "cupula": _alrededor("cupula", 40, 1.05, 0.12),
-        "hueco": Nodos("hueco").liso(rgb("#081015")), "marco": Nodos("marco").liso(rgb("#a9b8c0")),
+        "hierro": _hierro(), "cupula": _alrededor("cupula", 40, 1.05, 0.12),
+        "hueco": Nodos("hueco").liso(rgb("#081015")), "marco": Nodos("marco").liso(rgb("#8296a2")),
         "lente": _lente(), "cristal": _cristal(), "haz": _haz(), "halo": _halo(), "contorno": _contorno(),
         "ola": _ola(), "gota": Nodos("gota").liso(rgb(OLA["espuma"])), "canto": Nodos("canto").liso(rgb(OLA["canto"])),
         "video": Nodos("video").liso(rgb(OLA["video"])),

@@ -297,10 +297,3 @@
 {"agent":"main","branch":"gvag-5-faro","cacheRead":359350,"cacheWrite":56937,"date":"2026-12-26","input":6,"model":"claude-opus-5-6","output":716,"recorded":"2026-12-26T22:24:59Z","refs":[],"session":"b2f02839"}
 {"agent":"gw-worker","branch":"gvag-5-faro","cacheRead":64304,"cacheWrite":2613,"date":"2026-12-26","input":2,"model":"claude-sonnet-5-6","output":3746,"recorded":"2026-12-26T22:26:03Z","refs":[],"session":"b2f02839"}
 {"agent":"main","branch":"gvag-5-faro","cacheRead":167499,"cacheWrite":1179,"date":"2026-12-26","input":6,"model":"claude-opus-5-6","output":254,"recorded":"2026-12-26T22:26:03Z","refs":[],"session":"b2f02839"}
-{"agent":"gw-worker","branch":"gvag-5-faro","cacheRead":878002,"cacheWrite":23496,"date":"2026-12-26","input":24,"model":"claude-sonnet-5-6","output":6029,"recorded":"2026-12-26T22:30:22Z","refs":[],"session":"b2f02839"}
-{"agent":"main","branch":"gvag-5-faro","cacheRead":600512,"cacheWrite":28363,"date":"2026-12-26","input":12,"model":"claude-opus-5-6","output":4354,"recorded":"2026-12-26T22:30:22Z","refs":[],"session":"b2f02839"}
-{"agent":"main","branch":"gvag-5-faro","cacheRead":341805,"cacheWrite":1911,"date":"2026-12-26","input":8,"model":"claude-opus-5-6","output":354,"recorded":"2026-12-26T22:45:04Z","refs":[],"session":"b2f02839"}
-{"agent":"gw-worker","branch":"gvag-5-faro","cacheRead":35023,"cacheWrite":54519,"date":"2026-12-26","input":6,"model":"claude-sonnet-5-6","output":1641,"recorded":"2026-12-26T23:21:56Z","refs":[],"session":"56c1c161"}
-{"agent":"main","branch":"gvag-5-faro","cacheRead":761260,"cacheWrite":87279,"date":"2026-12-26","input":20,"model":"claude-opus-5-6","output":9219,"recorded":"2026-12-26T23:21:56Z","refs":[],"session":"56c1c161"}
-{"agent":"main","branch":"gvag-5-faro","cacheRead":231790,"cacheWrite":1528,"date":"2026-12-26","input":6,"model":"claude-opus-5-6","output":219,"recorded":"2026-12-26T23:22:48Z","refs":[],"session":"56c1c161"}
-{"agent":"main","branch":"gvag-5-faro","cacheRead":352160,"cacheWrite":1015,"date":"2026-12-26","input":8,"model":"claude-opus-5-6","output":252,"recorded":"2026-12-26T23:23:59Z","refs":[],"session":"56c1c161"}

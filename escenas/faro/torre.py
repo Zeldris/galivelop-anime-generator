@@ -174,6 +174,7 @@ def _ventana(cara, plano, u, z, ancho, alto, abierta, m, coleccion):
     _caja("marco", cara, plano, u, z, ancho, alto, 0.02, m["marco"], coleccion)
     _caja("vano", cara, plano, u, z, ancho - 0.09, alto - 0.09, 0.03, m["hueco" if abierta else "sillar"], coleccion)
     _caja("dintel", cara, plano, u, z + alto / 2 + DINTEL_H / 2, ancho + 0.08, DINTEL_H, 0.065, m["sillar"], coleccion)
+    _caja("filo", cara, plano, u, z + alto / 2 - FILO / 2, ancho + 0.08, FILO, 0.045, m["contorno"], coleccion)
 
 
 def _banda(m, coleccion):
@@ -212,6 +213,8 @@ def _torre(m, coleccion):
         _ventana(cara, SEGUNDO, 0.0, 7.62, 0.22, 0.36, abierta, m, coleccion)
         _ventana(cara, TERCERO, 0.0, 8.34, 0.16, 0.24, not abierta, m, coleccion)
     piezas.append(_torno("cupula", CUPULA, m["cupula"], coleccion))
+    # El techo por dentro, liso: el rayado de la cúpula se juntaría en el centro.
+    _torno("techo", ((0.47, CRISTAL_Z - 0.02), (0.47, CRISTAL_Z - 0.004)), m["hierro"], coleccion)
     piezas.append(_torno("pinaculo", PINACULO_PERFIL, m["sillar"], coleccion, 24, centro=PINACULO))
     _torno("pararrayos", ((0.014, 9.95), (0.014, PARARRAYOS)), m["hierro"], coleccion, 8, centro=PINACULO)
     _torno("baranda", _aro(0.54, SUELO_GALERIA + 0.17, 0.016), m["hierro"], coleccion)
