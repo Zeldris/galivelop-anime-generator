@@ -7,12 +7,13 @@ persona (D-18) y los tiempos como datos. Aquí se construye y se mide; el Vision
 
 ## Partes, en este orden
 
-1. **Entrada sin ola:** los módulos de abajo salvo `ola.py` y `dia.py`; torre, rocas, mar, haz, linterna y cámara de `faro/entrada`.
+1. **Entrada sin ola:** los módulos de abajo salvo `ola.py`, `dia.py` y `muelle.py`; torre, rocas, mar, haz, linterna y cámara de `faro/entrada`.
 2. **Ola:** `ola.py`, para los dos Planos.
-3. **Cierre:** `dia.py` y lo que cambia del día a la noche en los demás; `faro/cierre`.
+3. **Cierre:** `dia.py`, lo que cambia del día a la noche en los demás, y `muelle.py`; `faro/cierre`.
    - [x] Hallazgos F, G y H de la revisión de la parte 1: las cuentas de la cámara, en `optica.py` y con tests sin Blender; la vertical sale de
      `LINTERNA` por toma; `cierre`, en `planos.json`.
-   - [ ] El día, el anochecer, el muelle con la consola y las tres gaviotas. Hasta entonces `faro/cierre` sale siempre de noche.
+   - [x] El día y el anochecer, en `dia.py`.
+   - [ ] El muelle con la consola y las tres gaviotas, en `muelle.py`.
 4. **Medir:** el Previo entero de los dos Planos y las cifras a 1080p de los tres Niveles, en esta ficha.
 
 ## Archivos de `escenas/faro/`
@@ -22,9 +23,10 @@ persona (D-18) y los tiempos como datos. Aquí se construye y se mide; el Vision
 | `planos.json` | `entrada` (96 fotogramas) y `cierre` (180), a 30 fps, 1920×1080, `opaque`, semilla 7 |
 | `tiempos.py` | De `tiempos` y `n` saca los valores del fotograma. **Solo biblioteca estándar**, para probarlo en el check sin Blender |
 | `borde.py` | Por dónde van los bordes de la ola, en píxeles. **Solo biblioteca estándar**, como `tiempos.py` |
+| `dia.py` | Los colores, el sol y la luz de ambiente según `noche`. **Solo biblioteca estándar**, como `tiempos.py` |
 | `optica.py` | Las cuentas de la cámara: horizonte, desvío de la lente, rayos y cono del haz. **Solo biblioteca estándar**, como `tiempos.py` |
 | `tinta.py` | Los materiales de grabado y los colores de la ola (`OLA`) |
-| `torre.py`, `mar.py`, `haz.py`, `ola.py`, `dia.py` | Torre y rocas; mar y espuma; haz, halo y foco; ola de la transición; muelle, consola y gaviotas |
+| `torre.py`, `mar.py`, `haz.py`, `ola.py`, `muelle.py` | Torre y rocas; mar y espuma; haz, halo y foco; ola de la transición; muelle, consola y gaviotas |
 | `escena.py` | `montar` y `fotograma(n)`: cámara, luces y cielo, y pone lo que da `tiempos.py` |
 
 Se parte de `prototypes/gvag-4-aspecto/entrada.py` (rama `spike/gvag-4-aspecto`): se copia lo que vale del aspecto `grabado`; lo realista, no.
@@ -104,3 +106,11 @@ Capas en PNG, máscara de la ola y Ficha (GVAG-7); vertical, cuadrado y cierre d
 
 - `entrada`, antes y después, fotogramas 5, 37, 60 y 84: iguales salvo redondeo; cambian 67, 193, 137 y 0 píxeles de 518 400, todos en un solo nivel de 255.
 - `cierre`, fotogramas 8, 60, 100, 117 y 179, mirados: la linterna sale en (1446, 236), el agua llega al borde de abajo y el haz del 117 cae en el agua.
+
+**Parte 3, el día y el anochecer** (2026-12-26; `previo`; sin mirar en `estable`, en `alto` ni en movimiento):
+
+- `cierre`, mirados 14 fotogramas del 24 al 150: día hasta el 77, noche desde el 110 y, en medio, azules, sin gris plano. El contorno cruza el tono del
+  cielo hacia el 92 arriba y el 94 abajo, nunca en los dos a la vez.
+- Zona del texto sin el haz, luz máxima y media: 61 y 46 en el 100; 22 y 21 en el 110 y el 150.
+- `entrada` 5, 37 y 84, y `cierre` 110 y 150: los mismos píxeles que antes del cambio.
+- De día, la cara en sombra de la roca de detrás de la torre sale casi negra; se aclara con `AMBIENTE`, en `dia.py`. Se decide al ver el Previo.

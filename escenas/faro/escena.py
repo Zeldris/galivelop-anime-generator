@@ -1,10 +1,11 @@
-"""El faro de noche: cámara, luna y cielo, y lo que `tiempos` da para cada fotograma."""
+"""El faro: cámara, sol y cielo, y lo que `tiempos` da para cada fotograma."""
 import math
 
 import bpy
 import numpy as np
 from mathutils import Vector
 
+import dia
 import haz
 import mar
 import ola
@@ -14,7 +15,7 @@ import tinta
 import torre
 from optica import ALTO, ANCHO, DISTANCIA, FOCAL, OJO, PASEO
 
-_plano = _materiales = _camara = None
+_plano = _materiales = _camara = _sol = None
 
 
 def _agua_a_la_vista(d, margen):
@@ -24,12 +25,13 @@ def _agua_a_la_vista(d, margen):
     return np.min(vistas, 0), np.max(vistas, 0)
 
 
-def _luna(coleccion):
-    sol = bpy.data.lights.new("luna", "SUN")
-    sol.energy, sol.angle = 2.9, math.radians(1)
-    luna = bpy.data.objects.new("luna", sol)
-    luna.rotation_euler = Vector((0.75, 0.95, -0.55)).to_track_quat("-Z", "Y").to_euler()
-    coleccion.objects.link(luna)
+def _nuevo_sol(coleccion):
+    """Uno solo: de día es el sol, y de noche, la luna."""
+    luz = bpy.data.lights.new("sol", "SUN")
+    luz.angle = math.radians(1)
+    sol = bpy.data.objects.new("sol", luz)
+    coleccion.objects.link(sol)
+    return sol
 
 
 def _nueva_camara(coleccion, toma):
@@ -44,7 +46,7 @@ def _nueva_camara(coleccion, toma):
 
 
 def montar(plano, nivel):
-    global _plano, _materiales, _camara
+    global _plano, _materiales, _camara, _sol
     tiempos.comprobar(plano)
     _plano, _materiales = plano, tinta.materiales()
     escena = bpy.context.scene
@@ -55,13 +57,11 @@ def montar(plano, nivel):
     mar.construir(_materiales, capas["fondo"], plano["tiempos"]["toma"], _agua_a_la_vista, plano["semilla"])
     haz.construir(_materiales, capas["haz"])
     ola.construir(_materiales, capas["ola"], plano["semilla"])
-    _luna(capas["fondo"])
+    _sol = _nuevo_sol(capas["fondo"])
     escena.camera = _camara = _nueva_camara(capas["fondo"], plano["tiempos"]["toma"])
     for objeto in capas["ola"].objects:
         objeto.parent = _camara
-    escena.world = bpy.data.worlds.new("cielo")
-    escena.world.use_nodes = True
-    escena.world.node_tree.nodes["Background"].inputs["Color"].default_value = tinta.rgb(tinta.NOCHE)
+    escena.world = tinta.cielo()
     escena.eevee.use_shadows = True
 
 
@@ -81,6 +81,9 @@ def fotograma(n):
     def en_camara(px, py, lejos):
         return (px - ANCHO / 2 + desvio) * lejos / FOCAL, (horizonte - py) * lejos / FOCAL, -lejos
 
+    tinta.anochecer([*_materiales.values(), bpy.context.scene.world], v.noche)
+    hacia, _sol.data.energy = dia.sol(v.noche)
+    _sol.rotation_euler = Vector(hacia).to_track_quat("-Z", "Y").to_euler()
     torre.encender(_materiales, v.linterna)
     haz.apuntar(_materiales, ojo, rayo, tiempos.LINTERNA[toma], v)
     mar.mover(_materiales, n / _plano["fps"])

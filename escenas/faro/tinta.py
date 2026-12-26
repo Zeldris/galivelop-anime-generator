@@ -1,4 +1,6 @@
-"""Los materiales de grabado: línea clara sobre noche que engorda con la luz. Y `malla`, que los pone en un objeto.
+"""Los materiales de grabado: línea clara sobre tinta que engorda con la luz. Y `malla`, que los pone en un objeto.
+
+De día es el mismo material con más luz: las líneas se juntan en papel y la tinta queda donde falta luz.
 
 Las líneas salen de la posición en el mundo, nunca de la pantalla: no nadan cuando se mueve la cámara.
 """
@@ -6,8 +8,8 @@ import math
 
 import bpy
 
-NOCHE, PAPEL, HONDO, CIELO = "#0d171e", "#fbfcfd", "#0072a8", "#1aa6df"
-GRIS = "#c9d3d9"
+import dia
+from dia import CIELO, GRIS, HONDO, NOCHE, PAPEL, rgb
 
 # La ola de la transición. Para teñirla de otro proyecto se cambia `canto`, y solo eso.
 OLA = {
@@ -17,14 +19,6 @@ OLA = {
     "linea": "#1f6f97", "brillo": "#dceef6",  # las líneas grabadas, en sombra y a la luz
     "video": "#cfd8dd",  # provisional: hace de vídeo hasta que GVAG-7 saque la máscara
 }
-
-
-def _lineal(c):
-    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
-
-
-def rgb(hexa, k=1.0):
-    return tuple(_lineal(int(hexa[i:i + 2], 16) / 255) * k for i in (1, 3, 5)) + (1.0,)
 
 
 def malla(nombre, vertices, caras, material, coleccion, suave=None):
@@ -45,15 +39,24 @@ def poner(material, nombre, x):
     material.node_tree.nodes[nombre].outputs[0].default_value = x
 
 
-class Nodos:
-    """Un material y los atajos para montar sus nodos."""
+def anochecer(bloques, noche):
+    """Pone los `dia.tonos` en los nodos que se llaman como ellos, en materiales y cielo."""
+    tonos = dia.tonos(noche)
+    for bloque in bloques:
+        for nodo in bloque.node_tree.nodes:
+            if nodo.name in tonos:
+                nodo.outputs[0].default_value = tonos[nodo.name]
 
-    def __init__(self, nombre, mezclado=False):
-        self.material = bpy.data.materials.new(nombre)
+
+class Nodos:
+    """Un material, o el cielo, y los atajos para montar sus nodos."""
+
+    def __init__(self, nombre, mezclado=False, cielo=False):
+        self.material = (bpy.data.worlds if cielo else bpy.data.materials).new(nombre)
         self.material.use_nodes = True
         self.nodos, self.enlaces = self.material.node_tree.nodes, self.material.node_tree.links
         self.nodos.clear()
-        self.salida = self.nuevo("OutputMaterial")
+        self.salida = self.nuevo("OutputWorld" if cielo else "OutputMaterial")
         if mezclado:
             self.material.surface_render_method = "BLENDED"
 
@@ -71,6 +74,12 @@ class Nodos:
         nodo = self.nuevo("Value")
         nodo.name = nombre
         nodo.outputs[0].default_value = x
+        return nodo.outputs[0]
+
+    def tono(self, nombre):
+        """Un color de `dia.TONOS`: lo pone `anochecer`."""
+        nodo = self.nuevo("RGB")
+        nodo.name = nombre
         return nodo.outputs[0]
 
     def mat(self, operacion, a, b=None, c=None, tope=False):
@@ -119,8 +128,8 @@ class Nodos:
     def geometria(self, salida="Position"):
         return self.nuevo("NewGeometry").outputs[salida]
 
-    def local(self):
-        return self.nuevo("TexCoord").outputs["Object"]
+    def local(self, salida="Object"):
+        return self.nuevo("TexCoord").outputs[salida]
 
     def xyz(self, v):
         nodo = self.nuevo("SeparateXYZ")
@@ -199,11 +208,13 @@ class Nodos:
         if junta is not None:
             linea = self.mat("MULTIPLY", linea, junta)
         llena = self.mat("MINIMUM", luz, 1.0)
-        clara = self.mezcla(llena, rgb(papel, 0.35), rgb(papel))
-        oscura = self.mezcla(llena, rgb(NOCHE, 0.9), rgb("#4b5c66"))
-        # El color de la luz sin su cantidad: el haz tiñe de azul lo que toca.
+        noche = self.valor("noche")
+        clara = self.mezcla(llena, self.mezcla(noche, rgb(papel), rgb(papel, 0.35)), rgb(papel))
+        oscura = self.mezcla(llena, rgb(NOCHE, 0.9), self.tono("trazo"))
+        # El color de la luz sin su cantidad: el haz tiñe de azul lo que toca. De día el papel queda limpio.
         medida = self.mat("MAXIMUM", self.mat("DIVIDE", luz, fuerza), 0.05)
         tinte = self.vec("MINIMUM", self.vec("DIVIDE", color, self.junta(medida, medida, medida)), (1.0, 1.0, 1.0))
+        tinte = self.mezcla(noche, (1, 1, 1, 1), tinte)
         return self.liso(self.mezcla(1.0, self.mezcla(linea, oscura, clara), tinte, "MULTIPLY"))
 
 
@@ -259,13 +270,14 @@ def _mar():
 
     grueso = g.mat("ADD", g.mat("MULTIPLY", luz, 0.55), g.mat("MULTIPLY_ADD", g.atributo("cresta"), 0.05, -0.015))
     grueso = g.mat("ADD", grueso, g.mat("MULTIPLY", g.mat("SUBTRACT", mancha, 0.5), 0.42))
+    grueso = g.mat("ADD", grueso, g.mat("MULTIPLY_ADD", g.valor("noche"), -0.09, 0.09))  # de día, más trazos
     grueso = g.mat("MULTIPLY", grueso, g.atributo("cerca"))
     lomo = g.mat("ABSOLUTE", g.mat("MULTIPLY_ADD", trazo, 2.0, -1.0))
     linea = g.mat("MULTIPLY_ADD", g.mat("SUBTRACT", g.mat("MULTIPLY", grueso, 0.5), lomo), 22.0, 0.35, tope=True)
     # A lo lejos los trazos miden menos de un píxel y chispearían: allí queda su tono medio.
     linea = g.mezcla(g.mat("MULTIPLY_ADD", g.atributo("cerca"), 1.5, -0.3, tope=True), (0.022, 0.022, 0.022, 1), linea)
-    clara = g.mezcla(g.mat("MULTIPLY", luz, 0.9), rgb("#2f86ad"), rgb("#e6f6fd"))
-    oscura = g.mezcla(g.mat("MULTIPLY", luz, 0.7), rgb("#0b151b"), rgb(HONDO))
+    clara = g.mezcla(g.mat("MULTIPLY", luz, 0.9), g.tono("raya"), rgb("#e6f6fd"))
+    oscura = g.mezcla(g.mat("MULTIPLY", luz, 0.7), g.tono("agua"), rgb(HONDO))
 
     espuma = g.atributo("espuma")
     rota = g.ruido(sitio, 1.0, 5, 0.72, (1.7, 4.2, 1), g.mat("MULTIPLY_ADD", segundos, 0.04, 0.62))
@@ -309,7 +321,7 @@ def _halo():
 def _contorno():
     g = Nodos("contorno")
     g.material.use_backface_culling = True
-    return g.liso(rgb("#c4d0d7"))
+    return g.liso(g.tono("contorno"))
 
 
 def _ola():
@@ -369,6 +381,21 @@ def _ola():
     color = g.mezcla(filo, color, rgb(OLA["canto"]))
     hay = g.mat("MULTIPLY", g.mat("GREATER_THAN", canto, 0.0), g.mat("GREATER_THAN", queda, 0.0))
     return g.calado(color, hay)
+
+
+def cielo():
+    """La cámara ve ir de `bajo`, en el horizonte, a `alto`; lo que alumbra es `ambiente`."""
+    g = Nodos("cielo", cielo=True)
+    _, y, z = g.xyz(g.local("Generated"))
+    sube = g.nuevo("MapRange")
+    sube.interpolation_type = "SMOOTHSTEP"
+    g.conectar(sube.inputs["Value"], g.mat("DIVIDE", z, y))
+    sube.inputs["From Max"].default_value = 0.24
+    visto = g.mezcla(sube.outputs[0], g.tono("bajo"), g.tono("alto"))
+    fondo = g.nuevo("Background")
+    g.conectar(fondo.inputs[0], g.mezcla(g.nuevo("LightPath").outputs["Is Camera Ray"], g.tono("ambiente"), visto))
+    g.enlaces.new(fondo.outputs[0], g.salida.inputs[0])
+    return g.material
 
 
 def materiales():
