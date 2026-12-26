@@ -28,10 +28,10 @@ frente) está en el commit 425f5ff.
 5. Una letra a medio salir, con el agua cayendo: añade a lo anterior
    `--alturas 1,1,.55,0,0,0,0,0,0,0 --agua .5,.65,1,0,0,0,0,0,0,0 --mira 2 --todo 0.12 --dia 0.45 --abre 15`. El GV sin color: `--logo piedra`.
 6. El Previo entero, del faro a la espuma, en un solo proceso (los fotogramas que ya estén no se repiten, así que tras un corte basta con lanzarlo otra vez):
-   `./blender.sh previo 5400 escena.py --serie 0,20.3334,12 --scale 33.3334 --samples 28`. Un ensayo barato, unos 3,5 s por fotograma: `--serie 0,20,2 --scale 17 --samples 8 --sin trazado,brillo,foco`;
+   `./blender.sh previo 5400 escena.py --serie 0,20.9167,12 --scale 33.3334 --samples 28`. Un ensayo barato, unos 3,5 s por fotograma: `--serie 0,20,2 --scale 17 --samples 8 --sin trazado,brillo,foco`;
    segundos sueltos: `--guion 1.6,7,12`.
-7. El vídeo: `ffmpeg -framerate 12 -i previo_%04d.png -c:v libx264 -crf 16 -pix_fmt yuv420p previo-v3.mp4`.
-8. La ola: `./blender.sh ola 5400 escena.py --serie 14,20.3334,12 --scale 33.3334 --samples 28`. Un ensayo de su forma:
+7. El vídeo: `ffmpeg -framerate 12 -i previo_%04d.png -c:v libx264 -crf 16 -pix_fmt yuv420p previo-v3b.mp4`.
+8. La ola: `./blender.sh ola 5400 escena.py --serie 14,20.9167,12 --scale 33.3334 --samples 28`. Un ensayo de su forma:
    `--guion 15,16,17,18,18.5,19,19.5 --scale 17 --samples 8 --sin volumen,trazado,brillo,foco`. Con `OLA_NIEBLA=700`, bruma por delante de la pared: tapa el aspecto de hielo, pero también el relieve; va apagada.
 
 ## Cómo está hecho el principio
@@ -46,6 +46,9 @@ frente) está en el commit 425f5ff.
 Es una malla aparte, no el mar: su perfil sale de trece puntos y pasa de lomo a pared que vuelca y a espuma rota, con cada tramo a su compás. No es agua simulada: no
 rodea las letras ni se conserva. Dura 1,74 veces más que en `ola-v1`: llega a unos 50 m/s y golpea a unos 140.
 
+La llegada (v3b, desde 18,4 s): el pie de la ola pasa de filo a rodillo de espuma (`LLEGA`), se adelanta por el lado del faro, sube por la torre y le apaga linterna,
+ventanas y haz (`APAGA`), cruza el agua hasta la barca y la tapa (`CUBRE`). De cerca la pared toma el dibujo de la espuma de cámara (`hierve`), y esa entra de arriba abajo.
+
 Medido a 640×360 con 28 muestras: 11,9 s por fotograma, 10,5 min los 51; 2,6 GB de RAM y 4,2 GB de GPU. Flojo: de 14 a 15 s la pared rota parece hielo o nieve más que agua, con
 motas oscuras en los pliegues; de cerca no tiene detalle; el agua no se abre al chocar con las letras.
 
@@ -54,3 +57,5 @@ motas oscuras en los pliegues; de cerca no tiene detalle; el agua no se abre al 
 245 fotogramas, 20,42 s, a 640×360 con 28 muestras: 7,6 s por fotograma de media (12,5 el peor), medido en los 207 del pase final; esos 207 tardaron 26,5 min.
 2,6 GB de RAM y 4,3 GB de GPU. El v2 tardaba 15,7 s: la bruma va ahora con teselas de 4 y 16 pasos de sombra en vez de 2 y 32, sin diferencia a la vista
 a este tamaño (`--bruma 2:256:32,4:256:16` saca los dos para compararlos; a otro tamaño hay que volver a mirarlo).
+
+La v3b son 252 fotogramas, 21 s. Solo se rehicieron 64 (3,58 a 6,25 s y desde 18,42 s); el resto se copió de la v3, y los fotogramas de los bordes, repetidos con el código nuevo, salen iguales.

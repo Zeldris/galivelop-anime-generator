@@ -605,7 +605,7 @@ def ola_mat():
     # de cerca la pared hierve, con el mismo dibujo que la espuma que luego tapa la cámara
     h = g.noise(q, E("HIERVE_ESC", 0.30), 12, 0.80)
     b = g.ramp(g.sub(g.mul(h, 1.5), 0.06), 0.44, 0.88)
-    hierve = g.node("Emission", Color=g.mix(b, rgb("#7d9fae"), rgb("#ffffff")), Strength=g.mul(g.mul(g.ramp(b, 0, 1, 0.28, 1.0), g.ramp(hueco, 0.05, 0.6, 0.45, 1.0)), vivo(g, "hierve_luz")))
+    hierve = g.node("Emission", Color=g.mix(b, rgb("#6796ab"), rgb("#eaf6fb")), Strength=g.mul(g.mul(g.ramp(b, 0, 1, 0.28, 1.0), g.ramp(hueco, 0.05, 0.6, 0.45, 1.0)), vivo(g, "hierve_luz")))
     g.L.new(g.node("MixShader", 0, i0=g.mul(foam, vivo(g, "hierve")), i1=p.outputs[0], i2=hierve), g.out.inputs[0])
     return g.m
 
@@ -657,7 +657,7 @@ def pon_ola(t):
     OBJ["velo"].hide_render = k <= 0
     OBJ["velo"].matrix_world = Matrix.Translation(CAM + 0.5 * Vector(f)) @ Matrix((Vector(r), Vector(u), -Vector(f))).transposed().to_4x4() @ Matrix.Scale(0.55, 4)
     pon_vivo("velo", k)
-    pon_vivo("hierve", 0.85 * float(ola.esc(t, 14.35, 15.15)))
+    pon_vivo("hierve", 0.85 * float(ola.esc(t, 14.5, 15.2)))
     pon_vivo("hierve_luz", 0.7 + 1.9 * float(ola.esc(t, 14.8, 15.7)))
     pon_vivo("velo_zoom", 2.6 * math.exp(-1.5 * max(t - ola.CUBRE[0], 0)))
 
@@ -994,7 +994,11 @@ if True:
     BORRA = t.nodes.new("CompositorNodeBlur")              # el ojo deslumbrado: desenfoca la imagen entera, antes del velo
     BORRA.inputs["Type"].default_value = E_BORRA
     t.links.new(su.inputs[6].links[0].from_socket, BORRA.inputs["Image"])
-    t.links.new(BORRA.outputs[0], su.inputs[6])
+    otra = t.nodes.new("CompositorNodeBlur")               # dos pasadas: con una, los destellos del mar conservan un punto nítido en el centro
+    otra.inputs["Type"].default_value = E_BORRA
+    t.links.new(BORRA.outputs[0], otra.inputs["Image"])
+    t.links.new(otra.outputs[0], su.inputs[6])
+    BORRAS = BORRA, otra
 
 
 def pon(m):
@@ -1035,7 +1039,8 @@ def pon(m):
     o.data.energy = E("HAZ", 2.4e6) * max(cae ** 1.3, 0.12)
     ciega = m["ciega"] if "ciega" in m else math.exp(-(math.degrees(ax.angle(CAM - LAMP)) / 6.5) ** 2)
     VELA.default_value = (m.get("vela", 0.0),) * 3 + (1,)
-    BORRA.inputs["Size"].default_value = (E("BORRA", 0.028) * R.resolution_x * R.resolution_percentage / 100 * m.get("borra", 0.0),) * 2
+    for b in BORRAS:
+        b.inputs["Size"].default_value = (E("BORRA", 0.022) * R.resolution_x * R.resolution_percentage / 100 * m.get("borra", 0.0),) * 2
     LENTE.default_value = 90.0 * (1 + 60 * ciega) * m.get("luces", 1.0)
     VENTANA.default_value = 7.0 * m.get("luces", 1.0)
     scene.view_settings.exposure = E("EXPO", 0.0) + (3.2 if "ciega" in m else 2.8) * ciega - 0.8 * m.get("pupila", 0.0)

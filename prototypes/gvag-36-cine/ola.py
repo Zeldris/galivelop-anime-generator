@@ -79,7 +79,7 @@ ROTA = np.array([(1.15, -.06, 1, 0), (.98, 0, 1, 0), (.90, .08, 1, 0), (.84, .18
 # la llegada: el pie deja de ser un filo y es un rodillo de espuma de unos 20 m, que pasa por encima del islote y del faro y cruza el agua hasta la barca
 LLEGA = np.array([(1.10, -.06, 1, 0), (1.17, .01, 1, 0), (1.18, .07, 1, 0), (1.12, .125, 1, 0), (1.03, .17, 1, .05), (.94, .26, .95, .1), (.84, .38, .9, .15), (.72, .53, .9, .2), (.56, .70, .92, .3),
                   (.34, .88, 1, .1), (.05, 1, .95, 0), (-.7, .7, .6, 0), (-2.2, -.05, .2, 0)])
-APAGA = 15.02, 15.22                              # el agua sube por la torre y apaga la linterna, las ventanas y el haz
+APAGA = 14.88, 15.03                              # el agua sube por la torre y apaga la linterna, las ventanas y el haz
 CUBRE = 15.27, 15.92                              # el frente pasa por encima de la barca
 
 
@@ -257,7 +257,7 @@ def fichas(cam, t):
     p = N["p"][k] + N["v"][k] * a[:, None]
     p[:, 2] -= 0.5 * 26 * a * a
     q = N["cerca"][k]                                      # la del frente llega hasta la barca
-    f = 1.25 * N["f"][k] * np.minimum(u / 0.15, 1) * np.minimum((1 - u) / 0.5, 1) * np.clip((np.linalg.norm(p - cam, axis=1) - np.where(q, 3, 8)) / np.where(q, 9, 25), 0, 1)
+    f = 1.25 * N["f"][k] * np.minimum(u / 0.15, 1) * np.minimum((1 - u) / 0.5, 1) * np.clip((np.linalg.norm(p - cam, axis=1) - np.where(q, 6.5, 8)) / np.where(q, 9, 25), 0, 1)
     f = f * np.maximum(np.clip((np.linalg.norm(p - (P0.FARO + [0, 0, P0.LAMPARA_Z]), axis=1) - 14) / 40, 0, 1), 1 - luces(t))      # junto a la linterna encendida quemarían
     return np.concatenate([p, (N["lado"][k] * (0.6 + 0.9 * u))[:, None], (N["giro"][k] + 0.5 * a)[:, None], N["semilla"][k][:, None], f[:, None]], 1)
 
