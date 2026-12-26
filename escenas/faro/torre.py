@@ -1,4 +1,4 @@
-"""La torre, su linterna y las rocas, con las medidas de la lámina 2D: 84 px por unidad y el horizonte en y = 880."""
+"""La torre, su linterna y las rocas, con las medidas de la lámina 2D: 84 px por unidad y el horizonte en y = 880 (`optica.py`)."""
 import math
 
 import bmesh
@@ -6,17 +6,11 @@ import bpy
 import numpy as np
 from mathutils import Vector
 
+import optica
 import tinta
+from optica import PX, altura
 
-PX, HORIZONTE, OJO = 84.0, 880, 1.8
-
-
-def altura(y):
-    """Altura en la Escena de una fila de la lámina."""
-    return OJO + (HORIZONTE - y) / PX
-
-
-LAMPARA = Vector((0, 0, altura(270)))
+LAMPARA = Vector(optica.LAMPARA)
 FRENTE = math.radians(2)  # hacia dónde miran puerta y ventanas
 
 #         x     y     z    sx   sy   sz

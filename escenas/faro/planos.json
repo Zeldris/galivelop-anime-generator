@@ -8,5 +8,17 @@
       "haz": {"desde": -62, "hasta": 72, "medio": 8.5},
       "ola": [72, 95]
     }
+  },
+  "cierre": {
+    "frames": 180, "fps": 30, "size": [1920, 1080], "background": "opaque", "semilla": 7,
+    "tiempos": {
+      "toma": "cierre",
+      "linterna": [78, 96],
+      "barrido": [87, 128],
+      "haz": {"desde": 205, "hasta": 124, "medio": 6},
+      "apaga": [147, 168],
+      "ola": [0, 23],
+      "anochece": [78, 110]
+    }
   }
 }

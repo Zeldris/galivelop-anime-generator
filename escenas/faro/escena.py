@@ -8,26 +8,19 @@ from mathutils import Vector
 import haz
 import mar
 import ola
+import optica
 import tiempos
 import tinta
 import torre
-
-ANCHO, ALTO = 1920, 1080  # la lámina en la que están medidos los píxeles
-DISTANCIA = 31.8
-FOCAL = torre.PX * DISTANCIA  # en px
-PASEO = {"entrada": (5.7, 8.7)}  # de dónde a dónde va la cámara, de lado
+from optica import ALTO, ANCHO, DISTANCIA, FOCAL, OJO, PASEO
 
 _plano = _materiales = _camara = None
 
 
-def _desvio(x):
-    """Desplazamiento de la lente, en px, que deja la linterna fija en su sitio con la cámara en `x`."""
-    return ANCHO / 2 - tiempos.LINTERNA[_plano["tiempos"]["toma"]][0] - FOCAL * x / DISTANCIA
-
-
 def _agua_a_la_vista(d, margen):
-    vistas = [x + (px - ANCHO / 2 + _desvio(x)) * d / FOCAL
-              for x in PASEO[_plano["tiempos"]["toma"]] for px in (-margen, ANCHO + margen)]
+    toma = _plano["tiempos"]["toma"]
+    vistas = [x + (px - ANCHO / 2 + optica.desvio(toma, x)) * d / FOCAL
+              for x in PASEO[toma] for px in (-margen, ANCHO + margen)]
     return np.min(vistas, 0), np.max(vistas, 0)
 
 
@@ -39,10 +32,10 @@ def _luna(coleccion):
     coleccion.objects.link(luna)
 
 
-def _nueva_camara(coleccion):
+def _nueva_camara(coleccion, toma):
     lente = bpy.data.cameras.new("camara")
     lente.sensor_width, lente.lens = 36, FOCAL * 36 / ANCHO
-    lente.shift_y = (torre.HORIZONTE - ALTO / 2) / ANCHO
+    lente.shift_y = (optica.horizonte(toma) - ALTO / 2) / ANCHO
     lente.clip_end = 200000
     camara = bpy.data.objects.new("camara", lente)
     camara.rotation_euler = (math.pi / 2, 0, 0)
@@ -59,11 +52,11 @@ def montar(plano, nivel):
     for capa in capas.values():
         escena.collection.children.link(capa)
     torre.construir(_materiales, capas["fondo"], plano["semilla"])
-    mar.construir(_materiales, capas["fondo"], FOCAL, DISTANCIA, _agua_a_la_vista, plano["semilla"])
+    mar.construir(_materiales, capas["fondo"], plano["tiempos"]["toma"], _agua_a_la_vista, plano["semilla"])
     haz.construir(_materiales, capas["haz"])
     ola.construir(_materiales, capas["ola"], plano["semilla"])
     _luna(capas["fondo"])
-    escena.camera = _camara = _nueva_camara(capas["fondo"])
+    escena.camera = _camara = _nueva_camara(capas["fondo"], plano["tiempos"]["toma"])
     for objeto in capas["ola"].objects:
         objeto.parent = _camara
     escena.world = bpy.data.worlds.new("cielo")
@@ -77,15 +70,16 @@ def fotograma(n):
     toma = _plano["tiempos"]["toma"]
     desde, hasta = PASEO[toma]
     x = desde + (hasta - desde) * v.camara
-    ojo, desvio = Vector((x, -DISTANCIA, torre.OJO)), _desvio(x)
+    ojo, desvio = (x, -DISTANCIA, OJO), optica.desvio(toma, x)
+    horizonte = optica.horizonte(toma)
     _camara.location = ojo
     _camara.data.shift_x = desvio / ANCHO
 
     def rayo(px, py):
-        return Vector((px - ANCHO / 2 + desvio, FOCAL, torre.HORIZONTE - py))
+        return optica.rayo(toma, x, px, py)
 
     def en_camara(px, py, lejos):
-        return (px - ANCHO / 2 + desvio) * lejos / FOCAL, (torre.HORIZONTE - py) * lejos / FOCAL, -lejos
+        return (px - ANCHO / 2 + desvio) * lejos / FOCAL, (horizonte - py) * lejos / FOCAL, -lejos
 
     torre.encender(_materiales, v.linterna)
     haz.apuntar(_materiales, ojo, rayo, tiempos.LINTERNA[toma], v)

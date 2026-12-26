@@ -11,6 +11,7 @@ import numpy as np
 
 import borde
 import tinta
+from optica import ALTO, ANCHO
 
 PASO = 5  # px entre columnas
 SUBIDA, FUERA, CUERPO = 44, 5, 26  # vértices de cada columna: garra, canto y agua de debajo
@@ -26,7 +27,7 @@ class _Fila:
     def __init__(self, i, semilla, materiales, coleccion):
         self.i, self.lejos = i, LEJOS - 0.25 * i
         self.garras = borde.garras(semilla, i)
-        self.x = np.arange(-borde.LADOS, borde.ANCHO + borde.LADOS, PASO, dtype=float)
+        self.x = np.arange(-borde.LADOS, ANCHO + borde.LADOS, PASO, dtype=float)
         puntas = np.array([g.x for g in self.garras])
         self.alzada = np.array([max(borde.alzada(x, g) for g in self.garras) for x in self.x])
         self.largo = np.interp(self.x, puntas, [g.largo for g in self.garras])
@@ -150,7 +151,7 @@ def construir(m, coleccion, semilla):
     global _capa, _filas, _hueco
     _capa = coleccion
     _filas = [_Fila(i, semilla, m, coleccion) for i in range(len(borde.FILAS))]
-    _hueco = _rejilla("hueco", 2, borde.ANCHO // 20 + 3, m["video"], coleccion)
+    _hueco = _rejilla("hueco", 2, ANCHO // 20 + 3, m["video"], coleccion)
     coleccion.hide_render = True
 
 
@@ -165,9 +166,9 @@ def mover(m, camara, v, segundos, baja):
 
     for fila in _filas:
         fila.mover(v.ola, segundos, baja, sitio)
-    x = np.arange(-20.0, borde.ANCHO + 21, 20)
+    x = np.arange(-20.0, ANCHO + 21, 20)
     alto = np.array([borde.encaje(u, v.ola, segundos, baja) for u in x])
-    y = np.stack([alto - borde.TAPADO, np.maximum(alto, borde.ALTO + 40)])
+    y = np.stack([alto - borde.TAPADO, np.maximum(alto, ALTO + 40)])
     _hueco.vertices.foreach_set("co", sitio(np.stack([x, x]), y, LEJOS + 0.2))
     _hueco.update()
     tinta.poner(m["ola"], "segundos", segundos)

@@ -9,12 +9,11 @@ from pathlib import Path
 FARO = Path(__file__).resolve().parent.parent / "escenas" / "faro"
 sys.path.insert(0, str(FARO))
 import borde  # noqa: E402
+import optica  # noqa: E402
 import tiempos  # noqa: E402
 
-ENTRADA = json.loads((FARO / "planos.json").read_text(encoding="utf-8"))["entrada"]
-CIERRE = {"frames": 180, "tiempos": {
-    "toma": "cierre", "linterna": [78, 96], "barrido": [87, 128], "haz": {"desde": 205, "hasta": 124, "medio": 6},
-    "apaga": [147, 168], "ola": [0, 23], "anochece": [78, 110]}}
+DATOS = json.loads((FARO / "planos.json").read_text(encoding="utf-8"))
+ENTRADA, CIERRE = DATOS["entrada"], DATOS["cierre"]
 CIERRE_8S = {"frames": 240, "tiempos": {
     "toma": "cierre", "linterna": [100, 120], "barrido": [110, 160], "haz": {"desde": 205, "hasta": 124, "medio": 6},
     "apaga": [205, 228], "ola": [0, 23], "anochece": [100, 135]}}
@@ -120,6 +119,74 @@ class Tramos(unittest.TestCase):
                 paso, tiron = topes.get(campo, (0.2, 0.07))
                 self.assertLessEqual(max(map(abs, pasos)), paso, f"{nombre}, {campo}")
                 self.assertLessEqual(max(map(abs, tirones)), tiron, f"{nombre}, {campo}")
+
+
+def proyecta(toma, x, punto):
+    """El píxel de un punto de la Escena, con la cámara del faro en `x`: lente desplazada, mirando a +y."""
+    lejos = punto[1] + optica.DISTANCIA
+    return (optica.ANCHO / 2 - optica.desvio(toma, x) + optica.FOCAL * (punto[0] - x) / lejos,
+            optica.horizonte(toma) - optica.FOCAL * (punto[2] - optica.OJO) / lejos)
+
+
+def cruz(a, b):
+    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+
+
+def por(a, b):
+    return sum(i * j for i, j in zip(a, b))
+
+
+def unitario(a):
+    return tuple(i / math.hypot(*a) for i in a)
+
+
+def bordes_del_cono(toma, x, eje, medio):
+    """Los ángulos en pantalla de los dos bordes del cono de la linterna, sacados en 3D."""
+    ve = [a - b for a, b in zip((x, -optica.DISTANCIA, optica.OJO), optica.LAMPARA)]
+    # Cada borde es el roce del cono con un plano que pasa por el ojo y la linterna: su normal `n` es
+    # perpendicular a `ve` y forma con el eje el complemento de `medio`.
+    e1 = unitario(cruz(ve, (0, 0, 1)))
+    e2 = unitario(cruz(ve, e1))
+    a, b = por(eje, e1), por(eje, e2)
+    centro, abre = math.atan2(b, a), math.acos(math.sin(medio) / math.hypot(a, b))
+    lx, ly = proyecta(toma, x, optica.LAMPARA)
+    angulos = []
+    for t in (centro - abre, centro + abre):
+        n = [math.cos(t) * i + math.sin(t) * j for i, j in zip(e1, e2)]
+        roce = unitario([i - math.sin(medio) * j for i, j in zip(eje, n)])
+        px, py = proyecta(toma, x, [i + j for i, j in zip(optica.LAMPARA, roce)])
+        angulos.append(math.degrees(math.atan2(py - ly, px - lx)))
+    return angulos
+
+
+class Optica(unittest.TestCase):
+    TOMAS = {"entrada": ENTRADA, "cierre": CIERRE}
+
+    def test_la_lampara_cae_en_su_sitio_en_todo_el_paseo(self):
+        for toma in self.TOMAS:
+            desde, hasta = optica.PASEO[toma]
+            for x in (desde, (desde + hasta) / 2, hasta):
+                for real, fijo in zip(proyecta(toma, x, optica.LAMPARA), tiempos.LINTERNA[toma]):
+                    self.assertAlmostEqual(real, fijo, delta=1e-6, msg=f"{toma}, cámara en {x}")
+
+    def test_los_bordes_del_cono_caen_en_angulo_mas_menos_medio(self):
+        for toma, plano in self.TOMAS.items():
+            desde, hasta = optica.PASEO[toma]
+            a, b = plano["tiempos"]["barrido"]
+            for n in (a, (a + b) // 2, b, (b + plano["frames"]) // 2, plano["frames"] - 1):
+                v = tiempos.valores(plano, n)
+                x = desde + (hasta - desde) * v.camara
+                eje, medio = optica.cono((x, -optica.DISTANCIA, optica.OJO), lambda px, py: optica.rayo(toma, x, px, py),
+                                         tiempos.LINTERNA[toma], v.angulo, v.medio)
+                caen = sorted((g - v.angulo + 180) % 360 - 180 for g in bordes_del_cono(toma, x, eje, medio))
+                for real, debido in zip(caen, (-v.medio, v.medio)):
+                    self.assertAlmostEqual(real, debido, delta=0.01, msg=f"{toma}, fotograma {n}")
+
+    def test_el_agua_llega_por_debajo_del_cuadro(self):
+        self.assertEqual(optica.horizonte("entrada"), 880)
+        self.assertEqual(optica.pie_del_agua("entrada"), 235)
+        for toma in self.TOMAS:
+            self.assertGreaterEqual(optica.horizonte(toma) + optica.pie_del_agua(toma), optica.ALTO + 35, toma)
 
 
 class Ola(unittest.TestCase):
