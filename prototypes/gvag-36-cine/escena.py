@@ -603,9 +603,15 @@ def ola_mat():
     p = g.node("BsdfPrincipled", None, Base_Color=g.mix(foam, deep, blanca), Roughness=g.ramp(foam, 0, 1, 0.16, 0.9), Normal=g.bump(hgt, 1.0, 0.9), IOR=1.333,
                Emission_Color=pasa, Emission_Strength=E("OLA_LUZ", 0.10))
     # de cerca la pared hierve, con el mismo dibujo que la espuma que luego tapa la cámara
-    h = g.noise(q, E("HIERVE_ESC", 0.30), 12, 0.80)
-    b = g.ramp(g.sub(g.mul(h, 1.5), 0.06), 0.44, 0.88)
-    hierve = g.node("Emission", Color=g.mix(b, rgb("#6796ab"), rgb("#eaf6fb")), Strength=g.mul(g.mul(g.ramp(b, 0, 1, 0.28, 1.0), g.ramp(hueco, 0.05, 0.6, 0.45, 1.0)), vivo(g, "hierve_luz")))
+    H = g.join(g.attr("du"), g.attr("hy"), g.attr("hz"))
+    H = g.vec("ADD", H, g.node("VectorMath", 0, _set=dict(operation="SCALE"), i0=g.vec("SUBTRACT", g.node("TexNoise", "Color", i0=H, Scale=0.10, Detail=4.0), (0.5, 0.5, 0.5)), Scale=9.0))
+    puf = [g.math("POWER", g.node("TexVoronoi", "Distance", dict(feature="SMOOTH_F1"), Vector=H, Scale=s, Smoothness=0.35), 1.6) for s in (0.075, 0.20, 0.55)]     # borbotones redondos de tres tamaños
+    h = g.noise(H, E("HIERVE_ESC", 0.30), 12, 0.74)
+    alto = g.sub(g.mul(g.sub(h, 0.5), 2.2), g.add(g.mul(puf[0], 2.6), g.add(g.mul(puf[1], 1.1), g.mul(puf[2], 0.45))))
+    # la luz de la luna, de arriba a la izquierda, dibuja cada borbotón: sin ella el frente era una mancha gris
+    lado = g.ramp(g.vec("DOT_PRODUCT", g.bump(alto, 3.0, 1.0), (-0.52, -0.50, 0.69), "Value"), -0.25, 0.95)
+    b = g.math("MULTIPLY", g.ramp(h, 0.28, 0.66, 0.35, 1.0), lado)
+    hierve = g.node("Emission", Color=g.mix(g.ramp(b, 0.0, 0.8), rgb("#2c5468"), rgb("#eaf6fb")), Strength=g.mul(g.mul(g.ramp(b, 0, 0.9, 0.22, 1.0), g.ramp(hueco, 0.05, 0.6, 0.6, 1.0)), vivo(g, "hierve_luz")))
     g.L.new(g.node("MixShader", 0, i0=g.mul(foam, vivo(g, "hierve")), i1=p.outputs[0], i2=hierve), g.out.inputs[0])
     return g.m
 

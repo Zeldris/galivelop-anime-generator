@@ -9,10 +9,11 @@ import numpy as np
 import plano as P0
 
 EMPIEZA, ACABA = 12.2, 16.2
-INICIO = 14.25                                    # cuándo empieza en el vídeo
+INICIO = 14.25 + 11 / 12                          # cuándo empieza en el vídeo; 11 fotogramas después que en la v3b
 # el compás: (segundos de vídeo desde INICIO, reloj). La llegada, a menos de la mitad de velocidad que en ola-v1; la pared rota y el golpe, solo algo más lentos
 COMPAS = [(0, 12.2), (1.3, 12.85), (2.6, 13.35), (3.8, 13.85), (5.2, 15.0), (5.6, 15.33), (20 / 3, ACABA)]
 FINAL = INICIO + COMPAS[-1][0]
+FRENO = 5.05, 5.75, 0.15                          # al pasar el islote pierde esos segundos, repartidos entre los dos primeros: el faro tarda más en quedar cubierto
 BARCA = P0.CAM.copy()
 T = np.arange(11.0, 17.0, 1 / 96)
 X_I = P0.sitio(P0.LETRAS[3]["x"])[0]
@@ -50,7 +51,8 @@ _TK, _VK = zip((-1.3, 11.55), *COMPAS, (COMPAS[-1][0] + 0.5, ACABA + 0.4))
 
 def reloj(t):
     """El reloj de la ola en el segundo t del vídeo."""
-    return float(pchip(_TK, _VK, t - INICIO))
+    v = t - INICIO
+    return float(pchip(_TK, _VK, v - FRENO[2] * esc(v, *FRENO[:2])))
 
 
 # --- ruido liso y fijo, en una rejilla que se repite
@@ -79,7 +81,7 @@ ROTA = np.array([(1.15, -.06, 1, 0), (.98, 0, 1, 0), (.90, .08, 1, 0), (.84, .18
 # la llegada: el pie deja de ser un filo y es un rodillo de espuma de unos 20 m, que pasa por encima del islote y del faro y cruza el agua hasta la barca
 LLEGA = np.array([(1.10, -.06, 1, 0), (1.17, .01, 1, 0), (1.18, .07, 1, 0), (1.12, .125, 1, 0), (1.03, .17, 1, .05), (.94, .26, .95, .1), (.84, .38, .9, .15), (.72, .53, .9, .2), (.56, .70, .92, .3),
                   (.34, .88, 1, .1), (.05, 1, .95, 0), (-.7, .7, .6, 0), (-2.2, -.05, .2, 0)])
-APAGA = 14.88, 15.03                              # el agua sube por la torre y apaga la linterna, las ventanas y el haz
+APAGA = 15.05, 15.24                              # el agua sube por la torre y apaga la linterna, las ventanas y el haz
 CUBRE = 15.27, 15.92                              # el frente pasa por encima de la barca
 
 
@@ -132,15 +134,20 @@ def malla(cam, giro, t, filas=330, cols=620):
     lisa = 5 * (ruido(X / 38, w / 60, 1) - 0.5) + 1.6 * (ruido(X / 9, w / 22, 2) - 0.5)
     amp = np.interp(t, T, _H) / 134
     d = amp * (bulto * esc(esp, 0.35, 0.85) + lisa)
+    # de cerca un bulto de metros sería una montaña: mengua con la distancia, y su relieve pasa al dibujo
+    lejos = np.sqrt((P[..., 0] - cam[0]) ** 2 + (P[..., 1] - cam[1]) ** 2 + (P[..., 2] - cam[2]) ** 2)
+    d = d * (1 - k * (1 - np.clip(lejos / 90, 0.12, 1)))
     P = P + n * d[..., None]
     cae = float(esc(t, 14.9, CUBRE[0] + 0.1))
     m, k = cam[1] + 14 - 8 * cae, 7.0 - 4.5 * cae         # nunca pasa de la barca: la pared se empina delante de ella
     P[..., 1] = m + k * np.logaddexp(0, (P[..., 1] - m) / k)
+    va = m + k * np.logaddexp(0, (np.interp(t, T, _Y) - 1.1 * np.interp(t, T, _H) - m) / k)      # el dibujo de cerca viaja con el frente y no se estira con la pared
     hueco = np.clip((bulto + 9) / 21, 0, 1)
     i = np.arange(filas * cols).reshape(filas, cols)
     Q = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4)
     return (P.reshape(-1, 3).astype(np.float32), Q.astype(np.int32),
-            {"espuma": esp.ravel(), "luz": np.clip(c[..., 3], 0, 1).ravel(), "du": X.ravel(), "dw": w.ravel(), "hueco": hueco.ravel()})
+            {"espuma": esp.ravel(), "luz": np.clip(c[..., 3], 0, 1).ravel(), "du": X.ravel(), "dw": w.ravel(), "hueco": hueco.ravel(),
+             "hy": (P[..., 1] - va).ravel(), "hz": (P[..., 2] - 14 * (t - EMPIEZA)).ravel()})
 
 
 def delante(X, Y, t):

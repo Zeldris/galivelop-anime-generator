@@ -8,6 +8,7 @@ import sys
 
 import numpy as np
 
+import aves
 import mar
 import ola
 import plano as P0
@@ -15,14 +16,16 @@ from ola import pchip
 
 FIN, OLA = ola.INICIO, ola.FINAL
 CEGA, OMEGA = 3.75, 45.0                            # cuándo nos da el haz en los ojos y a cuántos grados por segundo gira la linterna
-PARA = CEGA + 3.0                                   # cuándo se queda quieto en el punto de la G
+ESPERA = 5 / 12                                     # v4: lo que tarda de más la mirada en irse del faro borroso; lo de detrás se retrasa lo mismo
+VUELVE = 2.0                                        # v4: lo que tarda el haz en volver de la P al GV (antes, 1 s)
+PARA = CEGA + 3.0 + ESPERA                          # cuándo se queda quieto en el punto de la G
 S = PARA + 0.42 - 5.30                              # lo que se retrasan las letras respecto al Previo v2
 AGUA_FIN = np.array([.35, .3, .4, .3, .35, .4, .3, .35, .4, .25])
 CAM, FARO = P0.CAM.copy(), P0.FARO.copy()
 GIRO, ALZA, BAL = (math.degrees(v) for v in (P0.GIRO, P0.ALZA, P0.BALANCEO))
 LAMP = np.array([FARO[0], FARO[1], P0.LAMPARA_Z])
 OJOS = 2.7
-T = np.arange(-2.0, 22.0, 1 / 48)
+T = np.arange(-2.0, 24.0, 1 / 48)
 
 
 def suave(v, s):
@@ -43,7 +46,8 @@ rumbo_de = lambda d: math.degrees(math.atan2(d[0], d[1]))
 # --- la barca: una sola recta hacia el faro, que acaba en el sitio del encuadre final; la proa no deja de apuntarle
 AL_FARO = rumbo_de(FARO[:2] - CAM[:2])
 _queda = float(np.hypot(*(FARO[:2] - CAM[:2])))
-VEL, FRENA = 6.2, 2.0
+VEL = 6.2
+FRENA = VEL * (FIN - CEGA) / 21.7 - 1               # 21,7 m de frenada, dure lo que dure: hasta CEGA la barca va igual que en la v3b
 _f = np.clip((T - CEGA) / (FIN - CEGA), 0, 1)
 _frenada = VEL * (FIN - CEGA) / (FRENA + 1)
 DIST = _queda + VEL * np.clip(CEGA - T, 0, None) + _frenada * (1 - _f) ** (FRENA + 1)
@@ -51,13 +55,16 @@ XY = FARO[:2] - DIST[:, None] * np.array([math.sin(math.radians(AL_FARO)), math.
 RUMBO = AL_FARO + 0.7 * np.sin(0.9 * T + 0.5)            # lo que cabecea de rumbo una barca
 
 # --- la cabeza: al faro, cada vez más arriba; cegada, se aparta y sigue a la luz hasta el mar; luego acompaña a las letras
-_giro = curva(0.14, (0, AL_FARO + 4), (CEGA + 0.25, AL_FARO + 2.5), (CEGA + 2.35, 3.0), (PARA, 0.5), (5.9 + S, 2.5), (8.8 + S, 16), (11.7 + S, GIRO))
-_alza = curva(0.14, (0, 7.5), (1.0, 8.5), (CEGA + 0.1, 14), (CEGA + 1.0, 12), (CEGA + 2.35, 5.5), (PARA + 0.3, 4.5), (6.2 + S, 5.5), (8.8 + S, 9.5), (11.7 + S, ALZA))
+_antes = T - ESPERA * esc(T, CEGA, CEGA + 1.2)             # lo que sigue está escrito con las horas de la v3b; hasta CEGA no cambia nada
+tarda = lambda v: np.interp(_antes, T, v)
+_P, _S = PARA - ESPERA, S - ESPERA
+_giro = tarda(curva(0.14, (0, AL_FARO + 4), (CEGA + 0.25, AL_FARO + 2.5), (CEGA + 2.35, 3.0), (_P, 0.5), (5.9 + _S, 2.5), (8.8 + _S, 16), (11.7 + _S, GIRO)))
+_alza = tarda(curva(0.14, (0, 7.5), (1.0, 8.5), (CEGA + 0.1, 14), (CEGA + 1.0, 12), (CEGA + 2.35, 5.5), (_P + 0.3, 4.5), (6.2 + _S, 5.5), (8.8 + _S, 9.5), (11.7 + _S, ALZA)))
 
 
 def _oleaje():
     """Altura del agua bajo la barca y sus pendientes hacia delante y hacia la derecha, suavizadas: se mece, no marea."""
-    tt = np.arange(-1.5, 21.5, 1 / 8)
+    tt = np.arange(-1.5, 23.5, 1 / 8)
     xy = np.stack([np.interp(tt, T, XY[:, k]) for k in (0, 1)], 1)
     g = np.radians(np.interp(tt, T, _giro))
     out = np.zeros((len(tt), 5))
@@ -122,13 +129,13 @@ _claves = [(SALE[0] + 0.15, 0.0, _eg)]                   # y desde la G, de letr
 for _i in range(9):
     _p = _hacia([*cara(_i), 30 if _i < 8 else 40])
     _claves.append((SALE[_i] + 0.75, _p[0] + 360 * (_p[0] < _ac - 180) - _ag, _p[1]))
-for _t, _p in ((10.65 + S, _hacia([*cara(8), 46])), (11.65 + S, _hacia(PUNTO))):
+for _t, _p in ((10.65 + S, _hacia([*cara(8), 46])), (10.65 + VUELVE + S, _hacia(PUNTO))):
     _claves.append((_t, _p[0] + 360 * (_p[0] < _ac - 180) - _ag, _p[1]))
 _az = _az + curva(0.07, *[(t, a) for t, a, _ in _claves])
 _el = np.where(T < PARA + 0.2, _el, curva(0.05, *[(t, e) for t, _, e in _claves]))
-_abre = curva(0.2, (0, 12), (CEGA, 12), (4.6 + S, 11), (5.8 + S, 12), (10.4 + S, 12), (11.6 + S, 13))
-_todo = curva(0.15, (0, 0.02), (5.3 + S, 0.03), (8.0 + S, 0.10), (10.9 + S, 0.20), (12.1 + S, 1.0))
-_dia = curva(0.15, (0, 0.10), (5.3 + S, 0.14), (8.5 + S, 0.32), (10.9 + S, 0.42), (12.1 + S, 1.0))
+_abre = tarda(curva(0.2, (0, 12), (CEGA, 12), (4.6 + _S, 11), (5.8 + _S, 12), (10.4 + _S, 12), (10.6 + VUELVE + _S, 13)))
+_todo = tarda(curva(0.15, (0, 0.02), (5.3 + _S, 0.03), (8.0 + _S, 0.10), (10.9 + _S, 0.20), (12.6 + _S, 1.0)))
+_dia = tarda(curva(0.15, (0, 0.10), (5.3 + _S, 0.14), (8.5 + _S, 0.32), (10.9 + _S, 0.42), (12.6 + _S, 1.0)))
 
 
 _AZ_G = _ag
@@ -165,7 +172,7 @@ def mandos(t):
     lejos = min(LAMP[2] / max(-d[2], 1e-3), 260.0)
     mira = LAMP + d * lejos
     m = dict(t=t, barca=[en(XY[:, 0]), en(XY[:, 1]), en(G_), en(A_), en(B_), en(Z), en(RUMBO)], alturas=[*alt, punto], agua=list(agua), empuje=list(empuje), mira=[float(v) for v in mira],
-                abre=en(_abre), todo=en(_todo), dia=en(_dia), logo=float(esc(t, 10.95 + S, 11.7 + S)))
+                abre=en(_abre), todo=en(_todo), dia=en(_dia), logo=float(esc(t, 9.8 + VUELVE + S, 10.7 + VUELVE + S)))
     m["ciega"], m["vela"], m["pupila"], m["borra"] = destello(t)
     m["rastro"] = [_AZ_G - 6, max(en(_az) - 3, _AZ_G - 5.5), float(esc(t, SALE[0] + 0.9, SALE[1] + 0.9)) * (1 - 0.85 * en(_todo))]      # la luz tenue de las letras que el haz ya ha pasado
     return ola.mandos(m) if t > FIN else m
@@ -180,7 +187,6 @@ def pon(m):
 
 def comprueba_aves(todo=False):
     """Cada gaviota: cuándo levanta, cuándo sale del cuadro, cuánto le saca a la ola y lo grande que llega a verse. Devuelve (peor ventaja en metros mientras se la ve, las que quedan en cuadro al llegar la pared rota, mayores tamaños)."""
-    import aves
     tt = np.arange(ola.INICIO, OLA, 1 / 12)
     M = [mandos(t) for t in tt]
     peor, dentro, tam = 1e9, 0, []
@@ -198,10 +204,10 @@ def comprueba_aves(todo=False):
                 vent = min(vent, pared[0] - p[1])
                 px = max(px, 2.5 * esc_ * 400 / q[2])
                 sale = t
-        peor, dentro = min(peor, vent), dentro + (sale > ola.INICIO + 4.75)
+        peor, dentro = min(peor, vent), dentro + ((sale or 0) > ola.INICIO + 4.75)
         tam.append(px)
         if todo:
-            print(f"gaviota {j:2} levanta {aves.BANDADA[j]['ts']:5.2f} última vez en cuadro {sale:5.2f} ventaja mínima {vent:6.0f} m  envergadura máx {px:4.1f} px de 640")
+            print(f"gaviota {j:2} levanta {aves.BANDADA[j]['ts']:5.2f} última vez en cuadro {sale or 0:5.2f} ventaja mínima {vent:6.0f} m  envergadura máx {px:4.1f} px de 640")
     return peor, dentro, np.sort(tam)[::-1]
 
 
