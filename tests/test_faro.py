@@ -1,5 +1,6 @@
 """Los tiempos de la Escena del faro, sin Blender."""
 import copy
+import itertools
 import json
 import math
 import sys
@@ -12,12 +13,13 @@ import borde  # noqa: E402
 import dia  # noqa: E402
 import optica  # noqa: E402
 import tiempos  # noqa: E402
+import vuelo  # noqa: E402
 
 DATOS = json.loads((FARO / "planos.json").read_text(encoding="utf-8"))
 ENTRADA, CIERRE = DATOS["entrada"], DATOS["cierre"]
 CIERRE_8S = {"frames": 240, "fps": 30, "tiempos": {
     "toma": "cierre", "linterna": [100, 120], "barrido": [110, 160], "haz": {"desde": 205, "hasta": 124, "medio": 6},
-    "apaga": [205, 228], "ola": [0, 23], "anochece": [100, 135]}}
+    "apaga": [205, 228], "ola": [0, 23], "anochece": [100, 135], "gaviotas": [20, 110]}}
 PLANOS = {"entrada": ENTRADA, "cierre": CIERRE, "cierre de 8 s": CIERRE_8S}
 
 TEXTO = (640, 270, 1800, 870)
@@ -315,6 +317,80 @@ class Anochecer(unittest.TestCase):
                 self.assertLessEqual(salto, 60, f"{nombre}, del {n} al {n + 1}")
 
 
+def bandadas(plano):
+    """Las gaviotas de cada fotograma."""
+    return [vuelo.gaviotas(plano["tiempos"]["gaviotas"], n, plano["fps"]) for n in range(plano["frames"])]
+
+
+def a_la_vista(g):
+    """Algo de la gaviota cae dentro del cuadro."""
+    medio = g.envergadura / 2
+    return -medio < g.x < optica.ANCHO + medio and -medio < g.y < optica.ALTO + medio
+
+
+def entera(g):
+    medio = g.envergadura / 2
+    return medio <= g.x <= optica.ANCHO - medio and medio <= g.y <= optica.ALTO - medio
+
+
+class Gaviotas(unittest.TestCase):
+    CIERRES = (CIERRE, CIERRE_8S)
+
+    def test_cruzan_de_dia_y_se_han_ido_antes_de_que_se_descubra_el_texto(self):
+        for n, tres in enumerate(bandadas(CIERRE)):
+            if 30 <= n <= 70:
+                self.assertEqual(sum(map(entera, tres)), 3, f"fotograma {n}: {tres}")
+            if n >= 87:
+                self.assertFalse(any(map(a_la_vista, tres)), f"fotograma {n}: {tres}")
+
+    def test_entran_y_salen_por_fuera_del_cuadro_y_no_tocan_la_torre(self):
+        for plano in self.CIERRES:
+            a, b = plano["tiempos"]["gaviotas"]
+            lista = bandadas(plano)
+            for n in (a, b):
+                self.assertEqual(len(lista[n]), 3)
+                self.assertFalse(any(map(a_la_vista, lista[n])), f"fotograma {n}: {lista[n]}")
+            self.assertEqual(lista[a - 1] + lista[b + 1], [])
+            torre = tiempos.LINTERNA["cierre"][0] - 100  # el balcón, lo más ancho
+            for n, tres in enumerate(lista):
+                for g in tres:
+                    self.assertLess(g.x + g.envergadura / 2, torre, f"fotograma {n}")
+                    self.assertTrue(90 <= g.envergadura <= 170, g)
+
+    def test_no_se_pegan_unas_a_otras(self):
+        for plano in self.CIERRES:
+            for n, tres in enumerate(bandadas(plano)):
+                for a, b in itertools.combinations(filter(a_la_vista, tres), 2):
+                    hueco = math.hypot(b.x - a.x, b.y - a.y) - (a.envergadura + b.envergadura) / 2
+                    self.assertGreater(hueco, 30, f"fotograma {n}: {a} y {b}")
+
+    def test_ni_la_posicion_ni_el_ala_saltan(self):
+        for plano in self.CIERRES:
+            lista = [tres for tres in bandadas(plano) if tres]
+            for antes, despues in zip(lista, lista[1:]):
+                for a, b in zip(antes, despues):
+                    self.assertLessEqual(math.hypot(b.x - a.x, b.y - a.y), 45)
+                    self.assertLessEqual(abs(b.hombro - a.hombro), 22)
+                    self.assertLessEqual(abs(b.codo - a.codo), 30)
+
+    def test_las_tres_no_baten_a_la_vez(self):
+        lista = [tres for tres in bandadas(CIERRE) if tres]
+        for i, j in ((0, 1), (0, 2), (1, 2)):
+            distintas = sum(abs(tres[i].hombro - tres[j].hombro) > 8 for tres in lista)
+            self.assertGreater(distintas, len(lista) / 2, (i, j))
+
+    def test_el_ala_baja_mas_deprisa_que_sube_y_la_punta_va_detras(self):
+        fases = [i / 100 for i in range(100)]
+        bajando = [f for f in fases if vuelo.ala(f + 0.01) < vuelo.ala(f)]
+        self.assertLess(len(bajando), 45)
+        self.assertEqual(max(fases, key=vuelo.ala), 0)
+        # La punta (hombro + codo) toca arriba después que el hombro.
+        tres = [vuelo.gaviotas([0, 900], n, 30)[0] for n in range(30, 62)]
+        hombro = max(range(16), key=lambda i: tres[i].hombro)
+        punta = max(range(hombro - 3, hombro + 8), key=lambda i: tres[i].hombro + tres[i].codo)
+        self.assertGreater(punta, hombro)
+
+
 class Datos(unittest.TestCase):
     def falla(self, motivo, plano=ENTRADA, **cambios):
         plano = copy.deepcopy(plano)
@@ -342,6 +418,12 @@ class Datos(unittest.TestCase):
         self.falla("tiene que acabar en el 119", plano={**ENTRADA, "frames": 120})
         self.falla("tiene que acabar en el 95", ola=[72, 94])
         self.falla("tiene que empezar en el 0", plano=CIERRE, ola=[10, 33])
+
+    def test_gaviotas_mal_puesta_falla_por_su_motivo(self):
+        self.falla(r"gaviotas es \[85, 12\] y tiene que ser", plano=CIERRE, gaviotas=[85, 12])
+        self.falla(r"gaviotas es \[12, 180\] y tiene que ser", plano=CIERRE, gaviotas=[12, 180])
+        self.falla("necesita 60 fotogramas", plano=CIERRE, gaviotas=[12, 40])
+        self.falla("solo las hay en cierre", gaviotas=[10, 85])
 
 
 if __name__ == "__main__":

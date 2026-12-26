@@ -18,7 +18,8 @@
       "haz": {"desde": 205, "hasta": 124, "medio": 6},
       "apaga": [147, 168],
       "ola": [0, 23],
-      "anochece": [78, 110]
+      "anochece": [78, 110],
+      "gaviotas": [12, 85]
     }
   }
 }

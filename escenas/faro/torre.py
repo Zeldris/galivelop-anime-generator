@@ -145,6 +145,7 @@ def _contorno(objeto, material, coleccion, grueso=0.022):
     bm.free()
     copia.visible_shadow = False
     coleccion.objects.link(copia)
+    return copia
 
 
 def construir(m, coleccion, semilla):

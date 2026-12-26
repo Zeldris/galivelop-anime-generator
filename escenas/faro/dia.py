@@ -14,6 +14,8 @@ TONOS = {
     "trazo": ((0, TINTA), (1, "#4b5c66")),  # la tinta entre líneas, a plena luz
     "agua": ((0, "#7cc8e8"), (0.3, "#2f9ccb"), (0.6, "#0d4c6b"), (1, "#0b151b")),
     "raya": ((0, HONDO), (0.3, "#035a86"), (0.6, "#2f86ad"), (1, "#2f86ad")),  # los trazos del agua
+    "pantalla": ((0, "#8ad3f2"), (0.3, "#62bce4"), (0.6, "#2d7597"), (1, "#163545")),  # la de la consola, apagada de noche
+    "pluma": ((0, "#e4ebef"), (0.5, "#a9bac4"), (1, "#5f7582")),  # las gaviotas
 }
 # Hacia dónde alumbra, cuánta luz da y cuánta llega de todas partes: el sol baja y acaba de luna.
 SOL, LUNA = (0.85, 0.55, -1.0), (0.75, 0.95, -0.55)
