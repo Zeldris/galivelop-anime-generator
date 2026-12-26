@@ -55,4 +55,3 @@ def tonos(noche):
 def sol(noche):
     """(hacia dónde alumbra, fuerza)."""
     return entre(noche, SOL, LUNA), entre(noche, FUERZA[:1], FUERZA[1:])[0]
-

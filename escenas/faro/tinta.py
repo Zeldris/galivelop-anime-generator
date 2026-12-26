@@ -70,8 +70,8 @@ class Nodos:
             entrada.default_value = x
 
     def valor(self, nombre, x=0.0):
-        """Un número que cambia con el fotograma: se pone con `poner`. Uno por nombre, aunque se pida dos veces."""
-        nodo = self.nodos.get(nombre) or self.nuevo("Value")
+        """Un número que cambia con el fotograma: se pone con `poner`."""
+        nodo = self.nuevo("Value")
         nodo.name = nombre
         nodo.outputs[0].default_value = x
         return nodo.outputs[0]
@@ -256,9 +256,7 @@ def _roca():
     cruza = g.vec("NORMALIZE", g.vec("CROSS_PRODUCT", g.geometria("True Normal"), (0.25, 0.35, 1.0)))
     s = g.mat("MULTIPLY", g.vec("DOT_PRODUCT", sitio, cruza, "Value"), 20.0)
     s = g.mat("ADD", s, g.mat("MULTIPLY", g.ruido(sitio, 2.2, 3), 2.2))
-    # De día, el pie va entintado: si no, la roca y la espuma son el mismo papel.
-    pie = g.mat("MULTIPLY_ADD", g.xyz(sitio)[2], 30.0, -4.8, tope=True)
-    return g.grabado(s, 1.25, -0.27, 1.0, "#eef3f6", g.mat("MAXIMUM", pie, g.valor("noche")))
+    return g.grabado(s, 1.25, -0.27, 1.0, "#eef3f6")
 
 
 def _mar():
