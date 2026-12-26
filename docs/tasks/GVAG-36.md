@@ -163,3 +163,7 @@ En `spike/gvag-36-cine` (2c82d25), un solo plano. En la carpeta de salidas, `gva
 - **Flojo, según quien lo hizo:** la pared rota de la ola sigue pareciendo hielo (18,2 a 19,5); gaviotas pequeñas hasta las 17 s; el haz vuelve deprisa al GV (12,7 a 13,3); la lámpara del
   faro asoma en la espuma 2 fotogramas (19,67 y 19,75).
 - **Medido:** 7,6 s por fotograma de media (la mitad que la v2, por la bruma); 2,6 GB de RAM y 4,3 GB de GPU.
+- **Revisión de director (Fable, 2026-12-26):** cumplen los puntos 1 a 5 y 8; el 7, justo; el 6, a medias. No tocar: el destello, la pausa del mar vacío, el ritmo de las letras, el
+  encuadre final y la ola creciendo hasta los 18 s.
+- **Se corrige en la v3b** (`gvag-36/previo-v3b/`, mismo subagente): la ola no llega a la barca, sino que la espuma brota de golpe ante la cámara (18,4 a 19,8); la lámpara se ve
+  a través de la espuma; el mar se ve nítido antes que el faro (4,9 a 5,8). Las cuestiones de gusto, preguntadas a la persona en `docs/questions.md`.
