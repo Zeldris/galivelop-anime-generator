@@ -37,6 +37,7 @@ ap.add_argument("--serie", default="", help="de,a,fotogramas por segundo; los ma
 ap.add_argument("--guion", default="", help="segundos sueltos de guion.py, separados por comas")
 ap.add_argument("--logo", default="celeste", help="celeste o piedra")
 ap.add_argument("--bruma", default="", help="con --guion: repite cada segundo con estos ajustes de bruma, tesela:capas:sombras separados por comas")
+ap.add_argument("--obturador", default="", help="desenfoque de movimiento: grados:pasos:fotogramas por segundo, p. ej. 180:8:24; reparte las muestras entre los pasos")
 ap.add_argument("--guarda", default="", help="guarda la Escena en este .blend y no renderiza")
 A = ap.parse_args(sys.argv[sys.argv.index("--") + 1:])
 SIN = set(A.sin.split(","))
@@ -590,19 +591,24 @@ def ola_mat():
     esp, luz, hueco = g.attr("espuma"), g.attr("luz"), g.attr("hueco")
     P = g.join(g.attr("du"), g.attr("dw"), 0.0)
     tuerce = lambda sc, k, d=3.0: g.node("VectorMath", 0, _set=dict(operation="SCALE"), i0=g.vec("SUBTRACT", g.node("TexNoise", "Color", i0=P, Scale=sc, Detail=d), (0.5, 0.5, 0.5)), Scale=k)
-    q = g.vec("ADD", g.vec("ADD", P, tuerce(0.018, 46.0)), tuerce(0.11, 7.0))
-    vetas = g.noise(q, 1.0, 8, 0.62, (0.13, 0.020, 1.0))                     # jirones largos, en el sentido en que corre el agua
+    q = g.vec("ADD", g.vec("ADD", P, tuerce(0.018, 32.0)), tuerce(0.11, 3.0))
+    c = g.vec("ADD", P, tuerce(0.05, 9.0))                                    # la espuma menuda, sin hebras: con la torsión de las vetas parecía pelo o mármol
+    vetas = g.noise(q, 1.0, 9, 0.68, (0.13, 0.020, 1.0))                     # jirones largos, en el sentido en que corre el agua
     red = [g.ramp(g.node("TexVoronoi", "Distance", dict(feature="DISTANCE_TO_EDGE"), Vector=g.vec("MULTIPLY", q, (1.0, 0.34, 1.0)), Scale=s), 0.0, 0.32) for s in (0.11, 0.34, 1.1)]
     encaje = g.add(g.mul(red[0], g.add(0.4, g.mul(red[1], 0.6))), g.mul(red[2], 0.22))
     pat = g.add(g.mul(vetas, 1.05), g.mul(encaje, 0.38))
-    fino = g.noise(q, 0.9, 9, 0.74, (1.0, 0.45, 1.0))
-    x = g.add(g.sub(g.mul(esp, 1.20), pat), g.mul(g.sub(fino, 0.5), 0.35))
+    fino = g.noise(c, 0.9, 9, 0.76, (1.0, 0.7, 1.0))
+    medio = g.noise(c, 0.17, 6, 0.62, (1.0, 0.6, 1.0))
+    poro = g.add(*[g.mul(g.ramp(g.node("TexVoronoi", "Distance", dict(feature="DISTANCE_TO_EDGE"), Vector=c, Scale=e_), 0.32, 0.02), k_) for e_, k_ in ((0.42, 0.55), (1.35, 0.45))])
+    manga = g.mul(g.sub(g.noise(q, 1.0, 4, 0.6, (0.045, 0.010, 1.0)), 0.5), 0.9)          # la espuma se derrama de la cresta a lenguas, no en franja
+    x = g.add(manga, g.add(g.sub(g.mul(esp, 1.20), pat), g.mul(g.sub(fino, 0.5), 0.55)))
     velo = g.ramp(x, -0.32, 0.30)                                            # burbujas bajo la superficie: aclaran el agua sin taparla
-    foam = g.mul(g.ramp(x, 0.0, 0.42), g.ramp(fino, 0.25, 0.6, g.ramp(esp, 0.6, 1.0, 0.35, 0.9), 1.0))
-    agua = g.mix(g.mul(velo, 0.75), g.mix(luz, rgb("#020a10"), rgb("#0d4a58")), rgb("#2b6272"))
-    blanca = g.mix(g.ramp(g.add(g.mul(hueco, 0.6), g.mul(fino, 0.7)), 0.25, 0.85), rgb("#7f9ca8"), rgb("#e4edf0"))
+    foam = g.mul(g.ramp(x, 0.0, 0.42), g.ramp(fino, 0.25, 0.6, g.ramp(esp, 0.6, 1.0, 0.25, 0.8), 1.0))
+    foam = g.mul(foam, g.add(0.55, g.mul(poro, g.ramp(esp, 0.6, 1.0, 0.55, 0.45))))
+    agua = g.mix(g.mul(velo, 0.55), g.mix(luz, rgb("#020a10"), rgb("#0b3f4d")), rgb("#28535f"))
+    blanca = g.mix(g.ramp(g.add(g.mul(hueco, 0.35), g.add(g.mul(fino, 0.55), g.mul(medio, 0.55))), 0.45, 0.95), rgb("#5f818f"), rgb("#e4edf0"))
     # la cara, tersa: ondas alargadas y rizo fino; la espuma, casi sin relieve
-    hgt = g.add(g.mul(g.noise(q, 1.0, 4, 0.5, (0.10, 0.035, 1)), 2.2), g.add(g.mul(g.noise(q, 1.0, 4, 0.55, (0.5, 0.22, 1)), 0.45), g.mul(g.mul(fino, foam), 0.5)))
+    hgt = g.add(g.mul(g.noise(q, 1.0, 4, 0.5, (0.10, 0.035, 1)), 2.2), g.add(g.mul(g.noise(c, 0.45, 4, 0.55), 0.35), g.mul(foam, g.add(g.mul(fino, 0.6), g.mul(medio, 1.6)))))
     pasa = g.mix(foam, g.mix(luz, g.mix(velo, (0, 0, 0, 1), rgb("#123b48")), rgb("#1f8fa0")), rgb("#8fb0bd", 0.5))
     p = g.node("BsdfPrincipled", None, Base_Color=g.mix(foam, agua, blanca), Roughness=g.ramp(foam, 0, 1, 0.13, 0.75), Normal=g.bump(hgt, 1.0, 0.75), IOR=1.333,
                Emission_Color=pasa, Emission_Strength=g.add(E("OLA_LUZ", 0.10), g.mul(foam, vivo(g, "hierve"))))
@@ -652,12 +658,18 @@ def pon_ola(t):
         cuadros("ola_fichas", V, len(F), {"semilla": np.repeat(F[:, 5], 4), "fuerza": np.repeat(F[:, 6], 4)})
     D = ola.gotas(P0.CAM, t)
     if len(D):
-        cuadros("ola_gotas", (D[:, None, :3] + np.stack([-r, -u, r, u])[None] * D[:, 3, None, None]).reshape(-1, 3), len(D), {})
+        w = D[:, 4:] / 48 / 2                              # cada gota, un trazo: lo que recorre con el obturador abierto
+        w = np.stack([w @ r, w @ u], 1)
+        l = np.linalg.norm(w, axis=1, keepdims=True) + 1e-6
+        g_ = D[:, 3:4] * 0.45
+        w = w / l * np.maximum(l * 0.8, g_)
+        n = np.stack([-w[:, 1], w[:, 0]], 1) / np.linalg.norm(w, axis=1, keepdims=True) * g_ * 0.5
+        cuadros("ola_gotas", np.stack([D[:, :3] + e_[:, :1] * r + e_[:, 1:] * u for e_ in (-w, -n, w, n)], 1).reshape(-1, 3), len(D), {})
     k = ola.pantalla(t)
     OBJ["velo"].hide_render = k <= 0
     OBJ["velo"].matrix_world = Matrix.Translation(CAM + 0.5 * Vector(f)) @ Matrix((Vector(r), Vector(u), -Vector(f))).transposed().to_4x4() @ Matrix.Scale(0.55, 4)
     pon_vivo("velo", k)
-    pon_vivo("hierve", 0.25 * float(ola.esc(t, 14.5, 15.2)) + 1.6 * float(ola.esc(t, 15.3, 15.75)))
+    pon_vivo("hierve", 0.25 * float(ola.esc(t, 14.5, 15.2)) + 1.6 * float(ola.esc(t, 15.15, 15.6)))
     pon_vivo("hierve_luz", 0.7 + 1.9 * float(ola.esc(t, 14.8, 15.7)))
     pon_vivo("velo_zoom", 2.6 * math.exp(-1.5 * max(t - ola.CUBRE[0], 0)))
 
@@ -946,7 +958,7 @@ if "volumen" not in SIN:
     jir = g.ramp(g.noise(Pv, 0.030, 6, 0.66, (1, 1, 1.2), 0.5), 0.40, 0.72)
     arriba = g.mul(cam_(z, g.mul(hh, 1.02), g.add(4.0, g.mul(hh, 0.13))), cam_(y, yc, g.add(4.0, g.mul(hh, 0.26))))
     abajo = g.mul(g.math("EXPONENT", g.mul(g.math("MAXIMUM", z, 0.0), -1 / 11.0)), cam_(y, g.sub(yp, 6.0), 20.0))
-    dens = g.add(dens, g.mul(g.mul(g.add(arriba, g.mul(abajo, 0.9)), jir), vivo(g, "ola_bruma", E("OLA_BRUMA", 0.05))))
+    dens = g.add(dens, g.mul(g.mul(g.add(arriba, g.mul(abajo, 1.8)), jir), vivo(g, "ola_bruma", E("OLA_BRUMA", 0.05))))
     cerca = g.ramp(g.vec("DISTANCE", g.pos(), g.join(vivo(g, "camx"), vivo(g, "camy"), vivo(g, "camz")), "Value"), 8, 90, 0.15, 1.0)
     # junto a la lámpara la luz es tan densa que el haz saldría macizo: menos bruma allí, y jirones en todo él
     dl = g.vec("DISTANCE", g.pos(), tuple(LAMP), "Value")
@@ -1019,6 +1031,29 @@ if True:
     BORRAS = BORRA, otra
 
 
+def rinde_movido(t, camino):
+    """Desenfoque de movimiento: la Escena entera en varios instantes de la exposición, sumados en luz lineal. EEVEE no puede hacerlo solo: aquí las mallas se rehacen en cada instante."""
+    grados, pasos, fps = (float(v) for v in A.obturador.split(":"))
+    n, suma, f = int(pasos), 0, R.image_settings
+    e.taa_render_samples = math.ceil(A.samples / n)
+    for i in range(n):
+        pon(guion.mandos(t + ((i + 0.5) / n - 0.5) * grados / 360 / fps))
+        f.file_format, f.color_depth, R.filepath = "OPEN_EXR", "16", f"{OUT}/paso.exr"
+        bpy.ops.render.render(write_still=True)
+        im = bpy.data.images.load(R.filepath)
+        px = np.empty(len(im.pixels), np.float32)
+        im.pixels.foreach_get(px)
+        suma = suma + px / n
+        ancho, alto = im.size
+        bpy.data.images.remove(im)
+    os.remove(R.filepath)
+    im = bpy.data.images.new("suma", ancho, alto, float_buffer=True)
+    im.pixels.foreach_set(suma)
+    f.file_format, f.color_mode = "PNG", "RGB"
+    im.save_render(camino, scene=scene)
+    bpy.data.images.remove(im)
+
+
 def pon(m):
     """Deja la Escena en un momento: lo que se mueve, y nada más."""
     t, alt = m["t"], m["alturas"]
@@ -1038,7 +1073,7 @@ def pon(m):
         im.pixels.foreach_set(px.ravel())
         im.update()
         im.gl_free()
-        pon_vivo("ola_bruma", float(ola.esc(ola.reloj(t), 13.0, 13.9)) if t > ola.INICIO else 0.0)
+        pon_vivo("ola_bruma", float(ola.esc(ola.reloj(t), 13.0, 13.9) * (1 - 0.6 * ola.esc(ola.reloj(t), 14.4, 14.9))) if t > ola.INICIO else 0.0)
     for k, v in (("t", t), ("dia", m["dia"]), ("cielo", 0.4 + 0.6 * m["dia"]), ("tinte", 0.2 + 0.8 * m["dia"]), ("logo", m["logo"]), ("camx", CAM.x), ("camy", CAM.y), ("camz", CAM.z)):
         pon_vivo(k, v)
     if "orilla" in OBJ:
@@ -1063,6 +1098,8 @@ def pon(m):
     cae = min(LAMP.z / max(-ax.z, 1e-3), 230) / 230
     o.data.energy = E("HAZ", 2.4e6) * max(cae ** 1.3, 0.12)
     k = float(ola.esc(ola.reloj(t), 14.2, 14.9)) if t > ola.INICIO else 0.0      # sobre la pared que se acerca, el borde del haz se deshace
+    o.data.energy *= 1 - 0.88 * k
+    o.data.volume_factor = E("HAZ_VOL", 18.0) / (1 - 0.88 * k)              # en el aire se ve igual; sobre el agua ya no deja mancha
     o.data.spot_blend, o.data.shadow_soft_size = 0.55 + 0.45 * k, 0.35 + 2.5 * k
     ciega = m["ciega"] if "ciega" in m else math.exp(-(math.degrees(ax.angle(CAM - LAMP)) / 6.5) ** 2)
     VELA.default_value = (m.get("vela", 0.0),) * 3 + (1,)
@@ -1075,6 +1112,8 @@ def pon(m):
     o, q = LUZ["rastro"], math.radians((izq + der) / 2)
     o.rotation_euler = Vector((math.sin(q), math.cos(q), -0.02)).to_track_quat("-Z", "Y").to_euler()
     o.data.spot_size, o.data.energy = math.radians(max(der - izq, 2.0)), E("RASTRO", 1.1e6) * k
+    for k in ("rastro", "derrame", "linterna"):            # con la pared encima no caben tantas sombras en la memoria de EEVEE
+        LUZ[k].data.use_shadow = LUZ[k].data.energy > 0 and not (t > ola.INICIO and ola.reloj(t) > 14.4)
     if BRILLO:
         BRILLO.default_value = 0.22 + 1.2 * ciega
     LUZ["alba"].data.energy, LUZ["falda"].data.energy = E("ALBA", 4.0) * m["dia"], E("FALDA", 3.2e6) * m["todo"]
@@ -1083,6 +1122,7 @@ def pon(m):
         pon_vivo("dia", m["dia"] * m["alba"])
         pon_vivo("tinte", m["alba"])
     if "templa" in m:                                      # la ola se echa encima de la linterna: de cerca quemaría
+        LUZ["falda"].data.energy *= 1 - 0.96 * float(ola.esc(ola.reloj(t), 14.45, 14.9))      # y a un palmo de la linterna dejaría en la pared una mancha de borde duro
         for k, w in (("haz", None), ("falda", None), ("rastro", None), ("linterna", E("LINTERNA", 9e3)), ("derrame", E("DERRAME", 9e4))):
             LUZ[k].data.energy = (LUZ[k].data.energy if w is None else w) * m["templa"]
     r, u, f = (Vector(v) for v in P0.ejes())
@@ -1112,7 +1152,11 @@ if A.serie or A.guion:
             e.volumetric_tile_size, e.volumetric_samples, e.volumetric_shadow_samples = a, int(b), int(c)
         t2 = time.perf_counter()
         R.filepath = f"{OUT}/{nombre}.parte.png"           # con su nombre solo cuando está entero: uno cortado no cuenta como hecho
-        bpy.ops.render.render(write_still=True)
+        if A.obturador:
+            rinde_movido(t, R.filepath)
+            R.filepath = f"{OUT}/{nombre}.parte.png"
+        else:
+            bpy.ops.render.render(write_still=True)
         os.replace(R.filepath, f"{OUT}/{nombre}.png")
         rss = int(next(ln for ln in open("/proc/self/status") if ln.startswith("VmRSS")).split()[1]) // 1024
         print(f"FOTOGRAMA {t:.2f} pone {t2 - t1:.2f} rinde {time.perf_counter() - t2:.2f} rss {rss} mallas {len(bpy.data.meshes)}", flush=True)

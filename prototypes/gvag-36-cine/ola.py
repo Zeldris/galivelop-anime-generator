@@ -129,7 +129,7 @@ def malla(cam, giro, t, filas=420, cols=800):
     ax, aw = 22 * (ruido(X / 19, w / 23, 3) - 0.5) + 7 * (ruido(X / 6, w / 7, 1) - 0.5), 26 * (ruido(X / 21 + 9, w / 17, 2) - 0.5) + 8 * (ruido(X / 7, w / 6 + 5, 0) - 0.5)
     # borbotones de surco redondeado: con el pliegue vivo que tenían, la pared parecía roca o hielo
     b = lambda e, k, vx: np.sqrt((2 * ruido((X + ax + vx * t) / e, (w + aw) / (1.5 * e) + k * 0.9 * t, k) - 1) ** 2 + 0.03)
-    bulto = 8 * b(34, 0, 5) + 5 * b(13, 1, -4) + 1.6 * b(5, 2, 3) - 6.5
+    bulto = 5.5 * b(34, 0, 5) + 4.5 * b(13, 1, -4) + 2.4 * b(5, 2, 3) - 5.8
     # solo hierven la cresta y el pie; la cara es agua tirante, con pliegues largos que suben por ella
     sube = np.clip((s[:, None] - 6.2) / 2.6, 0, 1)
     hierve = np.maximum(sube * sube * (3 - 2 * sube), np.clip((3.2 - s[:, None]) / 2.4, 0, 1))
@@ -144,10 +144,11 @@ def malla(cam, giro, t, filas=420, cols=800):
     cae = float(esc(t, 14.9, CUBRE[0] + 0.1))
     m, k = cam[1] + 14 - 8 * cae, 7.0 - 4.5 * cae         # nunca pasa de la barca: la pared se empina delante de ella
     P[..., 1] = m + k * np.logaddexp(0, (P[..., 1] - m) / k)
-    hueco = np.clip((bulto + 6.5) / 14, 0, 1)
+    hueco = np.clip((bulto + 5.8) / 12, 0, 1)
     # cuánta espuma: vetas en la cara y blanco en cresta y pie; al echarse encima de la barca, blanco entero
-    llena = esc(t, 15.2, 15.6)
-    esp = esp * (1 - 0.42 * (1 - hierve) * (1 - llena)) + llena * (1 - esp)
+    llena = esc(t, 15.12, 15.45)
+    lomo = 1 - 0.55 * np.clip((s[:, None] - 9.3) / 1.0, 0, 1)      # la espalda, que se ve por encima de la cresta, no es una ladera blanca
+    esp = esp * lomo * (1 - 0.42 * (1 - hierve) * (1 - llena)) + llena * (1 - esp)
     i = np.arange(filas * cols).reshape(filas, cols)
     Q = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4)
     return (P.reshape(-1, 3).astype(np.float32), Q.astype(np.int32),
@@ -177,7 +178,7 @@ def _nacen():
     dist = np.maximum(np.interp(tb, T, _Y) - 0.5 * np.interp(tb, T, _H) - BARCA[1], 25)
     x = BARCA[0] + dist * np.tan(r.uniform(-0.45, 1.25, n))
     cres = dict(tb=tb, x=x, s=r.uniform(7.6, 9.8, n), vida=r.uniform(0.6, 1.2, n), v=np.stack([r.normal(size=n) * 9, r.uniform(-30, 12, n), r.uniform(4, 34, n)], 1), lado=r.uniform(0.045, 0.13, n) * dist,
-                f=r.uniform(0.4, 0.9, n))
+                f=1.5 * r.uniform(0.4, 0.9, n))
     # la espuma que hierve en la pared rota y viaja con ella: le quita el filo de piedra
     n = 1100
     tb = r.uniform(13.3, 15.6, n)
@@ -204,7 +205,7 @@ def _nacen():
         w = l["ancho"] / 2 + 4
         xx = P0.sitio(l["x"])[0] + np.where(r.random(m) < 0.55, r.choice([-1, 1], m) * w, r.uniform(-w, w, m))
         C.append(dict(tb=(13.45 if i != 3 else 13.62) + r.uniform(0, 0.75, m), x=xx, s=r.uniform(3, 10, m), vida=r.uniform(0.7, 1.3, m), v=np.stack([r.normal(size=m) * 14, r.uniform(-45, -5, m), r.uniform(15, 62, m)], 1),
-                      lado=r.uniform(12, 36, m), f=r.uniform(0.5, 1.0, m)))
+                      lado=1.4 * r.uniform(12, 36, m), f=0.35 * r.uniform(0.5, 1.0, m)))
     todo = {k: np.concatenate([c[k] for c in [cres, cara, niebla, *C, BARRE]]) for k in cres}
     entra, N, nn = len(cres["tb"]) + len(cara["tb"]), len(todo["tb"]) - len(niebla["tb"]), len(niebla["tb"])      # la bruma no cambia los sorteos de lo demás
     todo["semilla"], todo["giro"] = np.insert(r.random(N), [entra] * nn, q.random(nn)), np.insert(r.uniform(0, 6.28, N), [entra] * nn, q.uniform(0, 6.28, nn))
@@ -281,7 +282,7 @@ def fichas(cam, t):
 
 
 def gotas(cam, t):
-    """x, y, z y radio de cada gota viva."""
+    """x, y, z, radio y velocidad de cada gota viva."""
     N = NACEN["gotas"]
     a = t - N["tb"]
     k = (a > 0) & (a < N["vida"])
@@ -289,7 +290,8 @@ def gotas(cam, t):
     p = N["p"][k] + N["v"][k] * a[:, None]
     p[:, 2] -= 0.5 * 26 * a * a
     q = (p[:, 2] > 0) & (np.linalg.norm(p - cam, axis=1) > 38)
-    return np.concatenate([p, N["r"][k][:, None]], 1)[q]
+    v = N["v"][k] - np.array([0, 0, 26.0]) * a[:, None]
+    return np.concatenate([p, N["r"][k][:, None], v], 1)[q]
 
 
 def pantalla(t):
