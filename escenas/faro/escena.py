@@ -8,6 +8,7 @@ from mathutils import Vector
 import dia
 import haz
 import mar
+import muelle
 import ola
 import optica
 import tiempos
@@ -59,6 +60,8 @@ def montar(plano, nivel):
     ola.construir(_materiales, capas["ola"], plano["semilla"])
     _sol = _nuevo_sol(capas["fondo"])
     escena.camera = _camara = _nueva_camara(capas["fondo"], plano["tiempos"]["toma"])
+    if plano["tiempos"]["toma"] == "cierre":
+        muelle.construir(_materiales, capas["fondo"], _camara)
     for objeto in capas["ola"].objects:
         objeto.parent = _camara
     escena.world = tinta.cielo()
@@ -87,4 +90,6 @@ def fotograma(n):
     torre.encender(_materiales, v.linterna)
     haz.apuntar(_materiales, ojo, rayo, tiempos.LINTERNA[toma], v)
     mar.mover(_materiales, n / _plano["fps"])
+    if toma == "cierre":
+        muelle.mover(_plano["tiempos"].get("gaviotas"), n, _plano["fps"], en_camara)
     ola.mover(_materiales, en_camara, v, (n - _plano["tiempos"]["ola"][0]) / _plano["fps"], toma == "cierre")

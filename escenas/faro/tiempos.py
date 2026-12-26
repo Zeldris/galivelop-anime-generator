@@ -8,12 +8,13 @@ from collections import namedtuple
 LINTERNA = {"entrada": (321, 270), "cierre": (1446, 236)}
 
 OBLIGATORIAS = {"toma", "linterna", "barrido", "haz", "ola"}
-OPCIONALES = {"apaga", "anochece"}
+OPCIONALES = {"apaga", "anochece", "gaviotas"}
 
 DERIVA = 0.03  # grados por fotograma a los que tiende el haz tras el barrido
 ARRANQUE = 15  # fotogramas que tarda, más o menos, en llegar a esa deriva
 OLA_LLENA = (0.45, 0.55)  # parte del tramo de la ola en que llena el cuadro ella sola
 OLA_MINIMA = 10  # más corta, puede no haber fotograma de cuadro lleno
+GAVIOTAS_MINIMO = 60  # más corto, las gaviotas pasan como un rayo
 
 # De 0 a 1 todos, menos `angulo` y `medio`, en grados. `ola`: parte hecha de su tramo, o None fuera de él;
 # `ola_delante` y `ola_detras`: camino hecho por cada borde.
@@ -54,6 +55,11 @@ def comprobar(plano):
         raise ValueError(f"tiempos: ola es {tiempos['ola']} y en entrada tiene que acabar en el {ultimo}")
     if tiempos["toma"] == "cierre" and tiempos["ola"][0] != 0:
         raise ValueError(f"tiempos: ola es {tiempos['ola']} y en cierre tiene que empezar en el 0")
+    if "gaviotas" in tiempos:
+        if tiempos["toma"] != "cierre":
+            raise ValueError(f"tiempos: gaviotas solo las hay en cierre, no en {tiempos['toma']}")
+        if tiempos["gaviotas"][1] - tiempos["gaviotas"][0] < GAVIOTAS_MINIMO:
+            raise ValueError(f"tiempos: gaviotas es {tiempos['gaviotas']} y necesita {GAVIOTAS_MINIMO} fotogramas o más")
     if "apaga" in tiempos and tiempos["apaga"][0] < tiempos["barrido"][1]:
         raise ValueError(f"tiempos: apaga es {tiempos['apaga']} y empieza antes de acabar el barrido")
     haz = tiempos["haz"]
