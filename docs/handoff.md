@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `gvag-5-faro` → PR → `v/0.1.0` |
-| **Fase / tarea** | **GVAG-36**, intro de estudio realista con cámara de cine (ficha `docs/tasks/GVAG-36.md`), pedida por la persona al ver el grabado. **GVAG-5, en curso** mientras tanto: hechas las partes 1, 2 y 3 de 4 y el Previo de la 4; queda medir a 1080p. Presupuesto de compactaciones: 1 |
-| **Último punto estable** | El muelle, la consola y las gaviotas de `faro/cierre` fusionados en `gvag-5-faro`, revisados; GVAG-3 fusionada en `v/0.1.0` (PR 5) |
-| **Siguiente paso** | **GVAG-5**, sin esperar a la persona: el Previo de los dos Planos está hecho (`bin/gvag estado` da la ruta) y falta lo de «Falta» al final de su ficha, con `bin/gvag fotograma --nivel estable` y `alto`; luego, Visionado de la persona (GVAG-6): preguntarle por la roca casi negra de día. **GVAG-36**, parada hasta que la persona avise (memoria): en `spike/gvag-36-cine` (`574ee68`), con 3 de 6 fijas, relanzar Blender (2,9 GB de RAM) y hacer 18,7, 19,3 y 20,3 y la prueba de desenfoque; revisión de director con Fable y a la persona, que apruebe el fotograma con el coste del Render (unas 40 h a 128 muestras, estimado). Sin Render entero hasta ese sí |
+| **Fase / tarea** | **GVAG-36**, intro de estudio realista con cámara de cine (ficha `docs/tasks/GVAG-36.md`), pedida por la persona al ver el grabado. **GVAG-5**, hecha y medida: espera el Visionado de la persona (GVAG-6). Presupuesto de compactaciones: 1 |
+| **Último punto estable** | GVAG-5 medida a 1080p en `estable` y `alto`, con todas sus casillas; los dos Planos completos en `gvag-5-faro`; GVAG-3 fusionada en `v/0.1.0` (PR 5) |
+| **Siguiente paso** | **GVAG-6**, Visionado de la persona: ve los dos vídeos del Previo (`bin/gvag estado` da la ruta) y decide dos cosas: aclarar la roca casi negra de día (`AMBIENTE`, en `dia.py`) y si el haz bajo tiene que nacer en la linterna y no en la galería. Con su sí, `bin/gvag aprobar` y Render en `estable` (unos 15 min los dos). **GVAG-36**, parada hasta que la persona avise (memoria): en `spike/gvag-36-cine` (`574ee68`), con 3 de 6 fijas, relanzar Blender (2,9 GB de RAM) y hacer 18,7, 19,3 y 20,3 y la prueba de desenfoque; revisión de director con Fable y a la persona, que apruebe el fotograma con el coste del Render (unas 40 h a 128 muestras, estimado). Sin Render entero hasta ese sí |
 | **Check** | `bash .claude/gw/scripts/check.sh`: verde |
 
 ## Para la próxima publicación

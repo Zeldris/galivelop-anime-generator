@@ -3,7 +3,7 @@
 **Objetivo:** una sola Escena, `escenas/faro/`, de la que salen los dos Planos de P-m0jhh7 (`gvsd show P-m0jhh7`), con el aspecto de grabado que eligió la
 persona (D-18) y los tiempos como datos. Aquí se construye y se mide; el Visionado de la persona es GVAG-6, y las capas en PNG, GVAG-7.
 
-**Estado:** en marcha; hechas las partes 1, 2 y 3.
+**Estado:** hechas las 4 partes y medida; espera el Visionado de la persona (GVAG-6).
 
 ## Partes, en este orden
 
@@ -71,14 +71,14 @@ Capas en PNG, máscara de la ola y Ficha (GVAG-7); vertical, cuadrado y cierre d
 
 ## Aceptación
 
-- [ ] `tests/test_faro.py`, sin Blender: en el fotograma 49 de `entrada` el haz ha pasado entero la zona (x 640 a 1800, y 270 a 870); en el 117 de `cierre` su borde
+- [x] `tests/test_faro.py`, sin Blender: en el fotograma 49 de `entrada` el haz ha pasado entero la zona (x 640 a 1800, y 270 a 870); en el 117 de `cierre` su borde
       de delante ha pasado el enlace (x 80 a 1200, y 372 a 520) y en el 128 el haz está fuera de su zona; la ola solo existe en su tramo y en él pasa por
       cuadro lleno; ningún valor da un salto entre fotogramas seguidos; un cierre de 240 fotogramas con otras cifras vale.
-- [ ] Un fotograma depende solo de `n`: sacado suelto y dentro de una tanda, los mismos píxeles.
-- [ ] Zona del texto lisa y oscura, sin el haz: luz de 40 o menos (de 255) en `entrada` 50 a 71 y en `cierre` 110 a 179; de 70 o menos en el 100 del `cierre`.
-- [ ] El faro se reconoce como el de GVAG-4 en los dos Planos; el haz aclara roca, agua y espuma; el mar se mueve en calma y sin parpadeo.
-- [ ] El fotograma 0 de `entrada` se entiende. Sin texto, logotipos ni marcas, tampoco en la consola.
-- [ ] Segundos por fotograma a 1080p de cada Nivel y Plano.
+- [x] Un fotograma depende solo de `n`: sacado suelto y dentro de una tanda, los mismos píxeles.
+- [x] Zona del texto lisa y oscura, sin el haz: luz de 40 o menos (de 255) en `entrada` 50 a 71 y en `cierre` 110 a 179; de 70 o menos en el 100 del `cierre`.
+- [x] El faro se reconoce como el de GVAG-4 en los dos Planos; el haz aclara roca, agua y espuma; el mar se mueve en calma y sin parpadeo.
+- [x] El fotograma 0 de `entrada` se entiende. Sin texto, logotipos ni marcas, tampoco en la consola.
+- [x] Segundos por fotograma a 1080p de cada Nivel y Plano.
 
 ## Medido
 
@@ -133,5 +133,19 @@ Capas en PNG, máscara de la ola y Ficha (GVAG-7); vertical, cuadrado y cierre d
   no es una prueba formal de destellos.
 - Segundos por fotograma en `previo`, con la máquina ocupada (otro repo usaba la GPU): mediana 1,95 (1,31 a 3,69) en `entrada` y 1,72 (0,72 a 3,00) en
   `cierre`. Más lento que el 0,92 de la parte 1; no se sabe cuánto es de la Escena y cuánto de la máquina.
-- **Falta:** `estable` y `alto` a 1080p. Sin los dos síes solo se admiten 5 fotogramas sueltos por Plano y Nivel: 20, 60, 76, 84 y 90 de `entrada`; 10, 40,
-  92, 117 y 150 de `cierre`. Y que un fotograma suelto de `cierre` tenga los mismos píxeles que en la tanda.
+
+**Parte 4, a 1080p** (2026-12-26; 5 fotogramas sueltos por Plano y Nivel: 20, 60, 76, 84 y 90 de `entrada`; 10, 40, 92, 117 y 150 de `cierre`; con la
+máquina ocupada):
+
+| Segundos por fotograma: mediana (mínimo a máximo) | `entrada` | `cierre` |
+|---|---|---|
+| `estable` | 3,3 (2,7 a 5,1) | 2,9 (2,5 a 4,8) |
+| `alto` | 4,3 (3,8 a 8,2) | 3,7 (3,2 a 9,2) |
+
+- Los máximos son los fotogramas con el cuadro lleno de ola (84 y 10). Render entero de los dos Planos, calculado con estas cifras: unos 15 minutos en `estable` y
+  unos 20 en `alto`, sin contar la espera de la GPU.
+- `estable` y `alto` no se distinguen a simple vista: PSNR de 49 a 60 dB en los 10 fotogramas. Para el Render basta `estable`.
+- El fotograma 92 de `cierre` en `previo`, suelto y en la tanda de 180: los mismos píxeles.
+- Zona del texto en el Previo, luz máxima: 22 en `entrada` del 50 al 71 y en `cierre` del 124 al 179; 61 en el 100. Del 110 al 123 la cruza el haz (88 a 122).
+- Para el Visionado: de día la roca de detrás de la torre sale casi negra también a 1080p; y con el haz bajo (60 de `entrada`, 150 de `cierre`) la luz
+  parece nacer en la galería y no en la linterna.
