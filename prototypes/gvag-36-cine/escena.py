@@ -1029,7 +1029,7 @@ def pon(m):
     o.data.energy = E("HAZ", 2.4e6) * max(cae ** 1.3, 0.12)
     ciega = m["ciega"] if "ciega" in m else math.exp(-(math.degrees(ax.angle(CAM - LAMP)) / 6.5) ** 2)
     VELA.default_value = (m.get("vela", 0.0),) * 3 + (1,)
-    BORRA.inputs["Size"].default_value = (E("BORRA", 0.022) * R.resolution_x * R.resolution_percentage / 100 * m.get("borra", 0.0),) * 2
+    BORRA.inputs["Size"].default_value = (E("BORRA", 0.028) * R.resolution_x * R.resolution_percentage / 100 * m.get("borra", 0.0),) * 2
     LENTE.default_value = 90.0 * (1 + 60 * ciega)
     scene.view_settings.exposure = E("EXPO", 0.0) + (3.2 if "ciega" in m else 2.8) * ciega - 0.8 * m.get("pupila", 0.0)
     izq, der, k = m.get("rastro", (0, 1, 0))

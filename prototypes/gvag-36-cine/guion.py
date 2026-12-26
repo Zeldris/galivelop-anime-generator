@@ -139,11 +139,11 @@ def destello(t):
     d = t - CEGA
     ang = abs(d) * OMEGA                                   # lo que le falta al haz para darnos: el deslumbre crece con él
     if d <= 0.13:
-        k = math.exp(-(max(ang - 4.0, 0) / 5.0) ** 2)
-        v = 14 * k ** 2
+        k = math.exp(-(max(ang - 4.0, 0) / 8.0) ** 2)               # antes de cegar, la linterna crece y se quema
+        v = 14 * k ** 6
     else:                                                  # el haz ya ha pasado: la luz se va antes que la quemadura del ojo
-        k = 0.78 * math.exp(-(d - 0.13) / 0.62) + 0.22 * math.exp(-(d - 0.13) / 0.1)
-        v = 14 * math.exp(-(d - 0.13) / 0.04)
+        k = 0.88 * math.exp(-(d - 0.13) / 0.75) + 0.12 * math.exp(-(d - 0.13) / 0.1)
+        v = 14 * math.exp(-(d - 0.13) / 0.033)
     k *= 1 - float(esc(t, CEGA + 1.2, CEGA + 2.6))
     borra = float(esc(t, CEGA - 0.2, CEGA)) * (1 - 0.55 * float(esc(t, CEGA + 0.7, CEGA + 1.5)) - 0.45 * float(esc(t, CEGA + 1.5, CEGA + 2.5)))
     borra = borra if borra > 1e-3 else 0.0
