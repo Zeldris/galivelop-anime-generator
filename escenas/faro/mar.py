@@ -14,7 +14,7 @@ MARGEN = 90  # px de más a cada lado del cuadro
 CALMA = 0.5  # las olas, a la mitad de su velocidad real
 ADELANTO = 0.8  # segundos que lleva ya andando el mar en el fotograma 0
 
-_datos = _sitios = _senos = _cosenos = _ritmos = _roca = _junto = None
+_datos = _sitios = _senos = _cosenos = _ritmos = _roca = _junto = _palo = _al_pie = None
 
 
 def _distancias(toma):
@@ -33,6 +33,14 @@ def _a_la_roca(x, y):
     return cerca
 
 
+def _a_los_pilotes(x, y, pilotes):
+    """Distancia al pilote más cercano; cada uno es (x, y, radio)."""
+    cerca = np.full(x.shape, 9.0)
+    for px, py, radio in pilotes:
+        cerca = np.minimum(cerca, np.hypot(x - px, y - py) - radio)
+    return cerca
+
+
 def _malla(material, coleccion):
     datos = bpy.data.meshes.new("mar")
     i = np.arange(FILAS * COLUMNAS, dtype=np.int32).reshape(FILAS, COLUMNAS)
@@ -46,7 +54,7 @@ def _malla(material, coleccion):
     datos.update(calc_edges=True)
     datos.shade_smooth()
     datos.materials.append(material)
-    for nombre in ("espuma", "cresta", "cerca"):
+    for nombre in ("espuma", "pie", "cresta", "cerca"):
         datos.attributes.new(nombre, "FLOAT", "POINT")
     objeto = bpy.data.objects.new("mar", datos)
     objeto.visible_shadow = False
@@ -54,9 +62,9 @@ def _malla(material, coleccion):
     return datos
 
 
-def construir(m, coleccion, toma, lados, semilla):
+def construir(m, coleccion, toma, lados, semilla, pilotes=()):
     """`lados(d)`: de dónde a dónde se ve el agua a la distancia `d`, contando todo el paseo de la cámara."""
-    global _datos, _sitios, _senos, _cosenos, _ritmos, _roca, _junto
+    global _datos, _sitios, _senos, _cosenos, _ritmos, _roca, _junto, _palo, _al_pie
     d = _distancias(toma)
     izquierda, derecha = lados(d, MARGEN)
     x = izquierda[:, None] + (derecha - izquierda)[:, None] * np.linspace(0, 1, COLUMNAS)
@@ -80,6 +88,9 @@ def construir(m, coleccion, toma, lados, semilla):
     roca = _a_la_roca(x, y).ravel()
     _junto = np.flatnonzero(roca < 1.5)
     _roca = roca[_junto]
+    palo = _a_los_pilotes(x, y, pilotes).ravel()
+    _al_pie = np.flatnonzero(palo < 0.7)
+    _palo = palo[_al_pie]
     _datos = _malla(m["mar"], coleccion)
     cerca = np.repeat(np.clip(1.4 - d / 90, 0, 1), COLUMNAS).astype(np.float32)
     _datos.attributes["cerca"].data.foreach_set("value", cerca)
@@ -94,9 +105,15 @@ def mover(m, segundos):
     orilla = np.clip(1 - (_roca + vaiven) / 1.05, 0, 1) ** 1.3
     espuma = np.zeros_like(alto)
     espuma[_junto] = orilla
+    # Al pie de cada pilote, otra aparte, que no levanta el agua: cuánto se está cerca, con su vaivén.
+    x, y = _sitios[_al_pie, 0], _sitios[_al_pie, 1]
+    vaiven = 0.05 * np.sin(1.9 * segundos + 2.3 * x + 0.7 * y)
+    pie = np.zeros_like(alto)
+    pie[_al_pie] = np.clip(1 - (_palo + vaiven) / 0.55, 0, 1)
     _sitios[:, 2] = alto * (1 + 0.6 * espuma) + 0.10 * espuma ** 2
     _datos.vertices.foreach_set("co", _sitios.ravel())
     _datos.attributes["espuma"].data.foreach_set("value", espuma)
+    _datos.attributes["pie"].data.foreach_set("value", pie)
     _datos.attributes["cresta"].data.foreach_set("value", cresta)
     _datos.update()
     tinta.poner(m["mar"], "segundos", segundos)

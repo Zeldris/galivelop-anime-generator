@@ -260,7 +260,7 @@ def _roca():
 
 
 def _mar():
-    """Trazos largos y finos; `segundos` los hace cambiar despacio. Espuma en anillos junto a las rocas."""
+    """Trazos largos y finos; `segundos` los hace cambiar despacio. Espuma en anillos junto a las rocas; al pie de los pilotes, rota."""
     g = Nodos("mar")
     sitio, segundos = g.geometria(), g.valor("segundos")
     trazo = g.ruido(sitio, 1.0, 2, 0.55, (0.30, 2.6, 1), g.mat("MULTIPLY", segundos, 0.15))
@@ -270,7 +270,8 @@ def _mar():
 
     grueso = g.mat("ADD", g.mat("MULTIPLY", luz, 0.55), g.mat("MULTIPLY_ADD", g.atributo("cresta"), 0.05, -0.015))
     grueso = g.mat("ADD", grueso, g.mat("MULTIPLY", g.mat("SUBTRACT", mancha, 0.5), 0.42))
-    grueso = g.mat("ADD", grueso, g.mat("MULTIPLY_ADD", g.valor("noche"), -0.09, 0.09))  # de día, más trazos
+    noche = g.valor("noche")
+    grueso = g.mat("ADD", grueso, g.mat("MULTIPLY_ADD", noche, -0.09, 0.09))  # de día, más trazos
     grueso = g.mat("MULTIPLY", grueso, g.atributo("cerca"))
     lomo = g.mat("ABSOLUTE", g.mat("MULTIPLY_ADD", trazo, 2.0, -1.0))
     linea = g.mat("MULTIPLY_ADD", g.mat("SUBTRACT", g.mat("MULTIPLY", grueso, 0.5), lomo), 22.0, 0.35, tope=True)
@@ -285,7 +286,19 @@ def _mar():
     llena = g.mat("MULTIPLY", g.mat("SUBTRACT", hasta, rota), 14.0, tope=True)
     anillo = g.onda(g.mat("ADD", g.mat("MULTIPLY", espuma, 4.2), g.mat("MULTIPLY", rota, 3.4)))
     anillo = g.mat("MULTIPLY", g.mat("SUBTRACT", hasta, anillo), 9.0, tope=True)
-    return g.liso(g.mezcla(g.mat("MAXIMUM", llena, anillo), g.mezcla(linea, oscura, clara), rgb(PAPEL)))
+    agua = g.mezcla(g.mat("MAXIMUM", llena, anillo), g.mezcla(linea, oscura, clara), rgb(PAPEL))
+
+    # Al pie de los pilotes, plana: hilos finos cortados a trozos y algo de encaje pegado al palo. De noche, sin el
+    # haz, se queda en penumbra.
+    pie = g.atributo("pie")
+    hilo = g.onda(g.mat("ADD", g.mat("MULTIPLY", pie, 3.5), g.mat("MULTIPLY", rota, 2.4)))
+    hilo = g.mat("MULTIPLY", g.mat("SUBTRACT", g.mat("MULTIPLY", pie, 0.75), hilo), 9.0, tope=True)
+    corte = g.ruido(sitio, 1.0, 2, 0.5, (4.0, 8.0, 1), g.mat("MULTIPLY", segundos, 0.2))
+    hilo = g.mat("MULTIPLY", hilo, g.mat("MULTIPLY_ADD", corte, 12.0, -4.4, tope=True))
+    encaje = g.mat("MULTIPLY", g.mat("SUBTRACT", g.mat("MULTIPLY", pie, 0.82), rota), 14.0, tope=True)
+    apagada = g.mat("MULTIPLY", noche, g.mat("SUBTRACT", 1.0, luz))
+    blanca = g.mat("MULTIPLY", g.mat("MAXIMUM", hilo, encaje), g.mat("MULTIPLY_ADD", apagada, -0.55, 1.0))
+    return g.liso(g.mezcla(blanca, agua, rgb(PAPEL)))
 
 
 def _lente():
@@ -398,13 +411,59 @@ def cielo():
     return g.material
 
 
-def _madera(nombre, hacia, lineas, veta):
-    """Vetas finas; `hacia` dice en qué dirección se suceden y `veta`, cuánto se estira el dibujo que las tuerce."""
+def _corrido(g, sitio):
+    """El sitio local, corrido a un lugar distinto en cada pieza: si no, todas tendrían el mismo dibujo."""
+    azar = g.nuevo("ObjectInfo").outputs["Random"]
+    otros = (g.mat("FRACT", g.mat("MULTIPLY", azar, k)) for k in (7.0, 13.0))
+    return g.vec("ADD", sitio, g.vec("MULTIPLY", g.junta(azar, *otros), (37.0, 23.0, 29.0)))
+
+
+def _madera(nombre, lineas, fuerza, fondo, estira=(0.5, 4, 4)):
+    """Vetas largas que van con la pieza, a lo largo de su x (o de lo que `estira` deje más largo), y de grueso desigual."""
     g = Nodos(nombre)
-    sitio = g.geometria()
-    s = g.mat("MULTIPLY", g.vec("DOT_PRODUCT", sitio, hacia, "Value"), lineas)
-    s = g.mat("ADD", s, g.mat("MULTIPLY", g.ruido(sitio, 1.0, 3, 0.55, veta), 5.0))
-    return g.grabado(s, 0.95, -0.02, 0.6, GRIS)
+    sitio = _corrido(g, g.local())
+    x, _, z = g.xyz(sitio)
+    cruza = z if estira[0] < estira[2] else x
+    s = g.mat("MULTIPLY_ADD", cruza, lineas, g.mat("MULTIPLY", g.ruido(sitio, 1.0, 2, 0.5, estira), 2.6))
+    tramo = g.mat("SUBTRACT", g.ruido(sitio, 1.0, 1, 0.5, (estira[0] * 3, estira[1], estira[2] * 2)), 0.5)
+    return g.grabado(s, fuerza, g.mat("MULTIPLY_ADD", tramo, 0.5, fondo), 0.35, GRIS)
+
+
+def _anillos(nombre, plano, lineas, fuerza, fondo):
+    """La testa: anillos alrededor de un corazón que cae en otro sitio en cada pieza."""
+    g = Nodos(nombre)
+    sitio = g.local()
+    ejes = g.xyz(sitio)
+    azar = g.nuevo("ObjectInfo").outputs["Random"]
+    u = g.mat("ADD", ejes[plano[0]], g.mat("MULTIPLY_ADD", azar, 0.34, -0.17))
+    v = g.mat("ADD", ejes[plano[1]], g.mat("MULTIPLY_ADD", g.mat("FRACT", g.mat("MULTIPLY", azar, 7.0)), 0.3, -0.12))
+    lejos = g.vec("LENGTH", g.junta(u, v, 0.0), salida="Value")
+    s = g.mat("MULTIPLY_ADD", lejos, lineas, g.mat("MULTIPLY", g.ruido(sitio, 6.0, 2), 0.9))
+    return g.grabado(s, fuerza, fondo, 0.3, GRIS)
+
+
+def _pilote(nombre="pilote", fuerza=0.95, sombra=0.0):
+    """Vetas de arriba abajo; la parte que moja el agua, más oscura, con su marca."""
+    g = Nodos(nombre)
+    sitio = g.local()
+    x, y, z = g.xyz(sitio)  # la vuelta y la altura, las de la pieza: la marca sigue a ras de agua
+    otro = _corrido(g, sitio)
+    vuelta = g.mat("MULTIPLY", g.mat("ARCTAN2", x, g.mat("MULTIPLY", y, -1.0)), 7 / math.tau)
+    s = g.mat("MULTIPLY_ADD", g.ruido(otro, 1.0, 2, 0.5, (5, 5, 1.1)), 2.4, vuelta)
+    borde = g.mat("MULTIPLY_ADD", g.ruido(otro, 7.0, 2), 0.16, 0.19)  # hasta dónde moja
+    seco = g.mat("MULTIPLY_ADD", g.mat("SUBTRACT", z, borde), 60.0, 0.5, tope=True)
+    marca = g.mat("SUBTRACT", 1.0, g.mat("MULTIPLY", g.mat("ABSOLUTE", g.mat("SUBTRACT", z, g.mat("ADD", borde, 0.06))), 36.0),
+                  tope=True)
+    fondo = g.mat("MULTIPLY_ADD", seco, 0.36, -0.36)
+    fondo = g.mat("MULTIPLY_ADD", marca, -0.3, fondo)
+    return g.grabado(s, fuerza, g.mat("ADD", fondo, sombra), 0.4, GRIS)
+
+
+def _maroma():
+    """Los cordones, al sesgo."""
+    g = Nodos("maroma")
+    s = g.mat("MULTIPLY", g.vec("DOT_PRODUCT", g.geometria(), (1.0, 0.4, 0.7), "Value"), 17.0)
+    return g.grabado(s, 0.85, 0.08, 0.2, GRIS)
 
 
 def _carcasa():
@@ -438,6 +497,10 @@ def materiales():
         "lente": _lente(), "cristal": _cristal(), "haz": _haz(), "halo": _halo(), "contorno": _contorno(),
         "ola": _ola(), "gota": Nodos("gota").liso(rgb(OLA["espuma"])), "canto": Nodos("canto").liso(rgb(OLA["canto"])),
         "video": Nodos("video").liso(rgb(OLA["video"])),
-        "tabla": _madera("tabla", (0.0, 0.4, 1.0), 21.0, (0.8, 4, 4)), "pilote": _madera("pilote", (1.0, 0.6, 0.0), 17.0, (4, 4, 0.8)),
+        # El muelle: el piso, claro; la testa y los pilotes, medios; lo de debajo, oscuro.
+        "tabla": _madera("tabla", 7.0, 1.0, 0.42, (4, 0.5, 4)), "testa": _anillos("testa", (0, 2), 9.0, 0.8, 0.22),
+        "viga": _madera("viga", 11.0, 0.55, -0.12), "pilote": _pilote(), "maroma": _maroma(),
+        "pilote_detras": _pilote("pilote_detras", 0.5, -0.1),
+        "cabeza": _anillos("cabeza", (0, 1), 14.0, 0.85, 0.05),
         "carcasa": _carcasa(), "pantalla": _pantalla(), "pluma": _pluma(), "pico": _pico(),
     }
