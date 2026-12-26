@@ -29,7 +29,6 @@ Nada todavía: la 0.1.0 está en marcha.
 ## Pendiente
 
 Lo pendiente está en [`docs/records/pending.md`](records/pending.md); se añade y se quita allí.
-- Limpieza de disco y memoria (2026-12-26, pedida por la persona): temporales de otros repos movidos a la tarjeta, con enlace en su sitio, y compilación de `galivelop-ade` borrada. Avisos por `gvsd`, solo esperan Acuse: A-tmmzc3, A-as1y95, A-cempqz, A-kp6ndy, A-f0bgmp, A-hx5z27, A-7ntqcf, A-gdtexh, A-zjnnne, A-8m50n1, A-m05w08.
 
 ## Comprobar el estado
 
