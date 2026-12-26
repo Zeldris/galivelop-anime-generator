@@ -231,7 +231,7 @@ def _llegan(todo, corta):
     va = (pie(x, tb + .05) - pie(x, tb - .05)) / .1
     lejos = np.hypot(x - BARCA[0], y - BARCA[1])
     borde = dict(tb=tb, p=np.stack([x, y, 1 + alto], 1), v=np.stack([r.normal(size=n) * 5, va + r.uniform(-14, 4, n), r.uniform(2, 20, n)], 1), vida=r.uniform(0.35, 0.8, n), lado=r.uniform(6, 15, n) * np.clip(lejos / 60, 0.45, 1.6),
-                 f=r.uniform(0.5, 1.0, n) * np.clip((tb - 14.4) / 0.3, 0.2, 1))
+                 f=r.uniform(0.25, 0.75, n) * np.clip((tb - 14.4) / 0.3, 0.2, 1))
     n = 260                                                # contra el islote y torre arriba
     a, tb = r.uniform(0, 6.28, n), r.uniform(14.84, 15.36, n)
     q = r.uniform(3, 15, n)

@@ -604,14 +604,19 @@ def ola_mat():
                Emission_Color=pasa, Emission_Strength=E("OLA_LUZ", 0.10))
     # de cerca la pared hierve, con el mismo dibujo que la espuma que luego tapa la cámara
     H = g.join(g.attr("du"), g.attr("hy"), g.attr("hz"))
-    H = g.vec("ADD", H, g.node("VectorMath", 0, _set=dict(operation="SCALE"), i0=g.vec("SUBTRACT", g.node("TexNoise", "Color", i0=H, Scale=0.10, Detail=4.0), (0.5, 0.5, 0.5)), Scale=9.0))
+    H = g.vec("ADD", H, g.node("VectorMath", 0, _set=dict(operation="SCALE"), i0=g.vec("SUBTRACT", g.node("TexNoise", "Color", i0=H, Scale=0.07, Detail=2.0), (0.5, 0.5, 0.5)), Scale=7.0))
     puf = [g.math("POWER", g.node("TexVoronoi", "Distance", dict(feature="SMOOTH_F1"), Vector=H, Scale=s, Smoothness=0.35), 1.6) for s in (0.075, 0.20, 0.55)]     # borbotones redondos de tres tamaños
-    h = g.noise(H, E("HIERVE_ESC", 0.30), 12, 0.74)
-    alto = g.sub(g.mul(g.sub(h, 0.5), 2.2), g.add(g.mul(puf[0], 2.6), g.add(g.mul(puf[1], 1.1), g.mul(puf[2], 0.45))))
+    h = g.noise(H, E("HIERVE_ESC", 0.22), 7, 0.62)
+    alto = g.sub(g.mul(g.sub(g.noise(H, 0.16, 3, 0.5), 0.5), 4.0), g.add(g.mul(puf[0], 5.0), g.add(g.mul(puf[1], 1.7), g.mul(puf[2], 0.5))))
     # la luz de la luna, de arriba a la izquierda, dibuja cada borbotón: sin ella el frente era una mancha gris
-    lado = g.ramp(g.vec("DOT_PRODUCT", g.bump(alto, 3.0, 1.0), (-0.52, -0.50, 0.69), "Value"), -0.25, 0.95)
+    lado = g.ramp(g.vec("DOT_PRODUCT", g.bump(alto, 1.6, 1.0), (-0.52, -0.50, 0.69), "Value"), -0.25, 0.95)
     b = g.math("MULTIPLY", g.ramp(h, 0.28, 0.66, 0.35, 1.0), lado)
-    hierve = g.node("Emission", Color=g.mix(g.ramp(b, 0.0, 0.8), rgb("#2c5468"), rgb("#eaf6fb")), Strength=g.mul(g.mul(g.ramp(b, 0, 0.9, 0.22, 1.0), g.ramp(hueco, 0.05, 0.6, 0.6, 1.0)), vivo(g, "hierve_luz")))
+    # encima de la barca, lo que de lejos era un surco sería una charca azul: allí manda la espuma menuda
+    cerca = vivo(g, "ola_cerca")
+    menuda = g.ramp(g.add(g.mul(g.noise(H, 0.75, 10, 0.74), 0.8), g.mul(h, 0.2)), 0.34, 0.64, 0.12, 0.95)
+    menuda = g.mul(menuda, g.add(0.72, g.mul(lado, 0.28)))
+    b = g.add(g.mul(b, g.sub(1.0, cerca)), g.mul(menuda, cerca))
+    hierve = g.node("Emission", Color=g.mix(g.ramp(b, 0.0, 0.8), g.mix(cerca, rgb("#2c5468"), rgb("#6f9bb0")), rgb("#eaf6fb")), Strength=g.mul(g.mul(g.ramp(b, 0, 0.9, 0.22, 1.0), g.ramp(hueco, 0.05, 0.6, 0.6, 1.0)), vivo(g, "hierve_luz")))
     g.L.new(g.node("MixShader", 0, i0=g.mul(foam, vivo(g, "hierve")), i1=p.outputs[0], i2=hierve), g.out.inputs[0])
     return g.m
 
@@ -638,7 +643,7 @@ def pon_ola(t):
     vacia = [(0, 0, -50), (1, 0, -50), (0, 1, -50)], [(0, 1, 2)]
     if "ola" not in OBJ:
         OBJ["ola"] = mesh("ola", V, Q, ola_mat(), 180, at)
-        for k, m in (("ola_fichas", bpy.data.materials["rocion"]), ("ola_gotas", bpy.data.materials["gota"])):
+        for k, m in (("ola_fichas", rocion_mat(True)), ("ola_gotas", bpy.data.materials["gota"])):
             OBJ[k] = mesh(k, *vacia, m)
             OBJ[k].visible_shadow = False
         OBJ["velo"] = mesh("velo", np.array([(-.95, -.55, 0), (.95, -.55, 0), (.95, .55, 0), (-.95, .55, 0)]), np.array([[0, 1, 2, 3]]), velo_mat())
@@ -664,13 +669,15 @@ def pon_ola(t):
     OBJ["velo"].matrix_world = Matrix.Translation(CAM + 0.5 * Vector(f)) @ Matrix((Vector(r), Vector(u), -Vector(f))).transposed().to_4x4() @ Matrix.Scale(0.55, 4)
     pon_vivo("velo", k)
     pon_vivo("hierve", 0.85 * float(ola.esc(t, 14.5, 15.2)))
+    pon_vivo("ola_cerca", float(ola.esc(t, 14.98, 15.28)))
     pon_vivo("hierve_luz", 0.7 + 1.9 * float(ola.esc(t, 14.8, 15.7)))
     pon_vivo("velo_zoom", 2.6 * math.exp(-1.5 * max(t - ola.CUBRE[0], 0)))
 
 
 # --- rompiente: rociones de espuma al pie de la piedra
-def rocion_mat():
-    g = G("rocion", blended=True)
+def rocion_mat(ola_=False):
+    """Con ola_, la espuma suelta de la ola: de cerca toma luces y sombras, que si no tapa la pared con una mancha lisa."""
+    g = G("rocion_ola" if ola_ else "rocion", blended=True)
     uv = g.node("UVMap", 0)
     seed = g.attr("semilla")
     u, v, _ = g.xyz(uv)
@@ -681,6 +688,10 @@ def rocion_mat():
     a = g.ramp(g.sub(g.add(g.sub(0.62, g.mul(r_, 1.75)), g.mul(g.sub(n, 0.5), 1.5)), 0.12), 0.0, 0.62)
     a = g.mul(g.mul(a, g.ramp(r_, 0.5, 0.28)), g.mul(g.ramp(v, 0.0, 0.10), g.attr("fuerza")))
     sh = g.node("MixShader", 0, i0=0.5, i1=g.node("BsdfDiffuse", Color=rgb("#dfe9ee")), i2=g.node("BsdfTranslucent", Color=rgb("#dfe9ee")))
+    if ola_:
+        k = g.ramp(g.add(g.mul(g.sub(g.noise(q, 4.5, 6, 0.62, None, 0.3), 0.5), 1.6), g.add(g.mul(v, 0.45), 0.28)), 0.15, 0.85)
+        claro = g.node("Emission", Color=g.mix(k, rgb("#3a6479"), rgb("#eaf6fb")), Strength=g.mul(g.ramp(k, 0, 1, 0.25, 0.85), vivo(g, "hierve_luz")))
+        sh = g.node("MixShader", 0, i0=vivo(g, "hierve"), i1=sh, i2=claro)
     g.L.new(g.node("MixShader", 0, i0=a, i1=g.node("BsdfTransparent"), i2=sh), g.out.inputs[0])
     return g.m
 
