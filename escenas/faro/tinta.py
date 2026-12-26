@@ -422,9 +422,9 @@ def _anillos(nombre, plano, lineas, fuerza, fondo):
     return g.grabado(s, fuerza, fondo, 0.3, GRIS)
 
 
-def _pilote():
+def _pilote(nombre="pilote", fuerza=0.95, sombra=0.0):
     """Vetas de arriba abajo; la parte que moja el agua, más oscura, con su marca."""
-    g = Nodos("pilote")
+    g = Nodos(nombre)
     sitio = g.local()
     x, y, z = g.xyz(sitio)
     vuelta = g.mat("MULTIPLY", g.mat("ARCTAN2", x, g.mat("MULTIPLY", y, -1.0)), 7 / math.tau)
@@ -435,7 +435,7 @@ def _pilote():
                   tope=True)
     fondo = g.mat("MULTIPLY_ADD", seco, 0.36, -0.36)
     fondo = g.mat("MULTIPLY_ADD", marca, -0.3, fondo)
-    return g.grabado(s, 0.95, fondo, 0.4, GRIS)
+    return g.grabado(s, fuerza, g.mat("ADD", fondo, sombra), 0.4, GRIS)
 
 
 def _maroma():
@@ -479,6 +479,7 @@ def materiales():
         # El muelle: el piso, claro; la testa y los pilotes, medios; lo de debajo, oscuro.
         "tabla": _madera("tabla", 7.0, 1.0, 0.42, (4, 0.5, 4)), "testa": _anillos("testa", (0, 2), 9.0, 0.8, 0.22),
         "viga": _madera("viga", 11.0, 0.55, -0.12), "pilote": _pilote(), "maroma": _maroma(),
+        "pilote_detras": _pilote("pilote_detras", 0.5, -0.1),
         "cabeza": _anillos("cabeza", (0, 1), 14.0, 0.85, 0.05),
         "carcasa": _carcasa(), "pantalla": _pantalla(), "pluma": _pluma(), "pico": _pico(),
     }

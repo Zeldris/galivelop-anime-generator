@@ -155,8 +155,8 @@ def _pilote(p, m, coleccion, azar, lados=9):
     """Tronco con facetas, algo cónico y torcido; el de amarre, con la cabeza gastada."""
     giros = [(i + azar.uniform(-0.2, 0.2)) / lados * math.tau for i in range(lados)]
     bulto = [azar.uniform(0.9, 1.08) for _ in range(lados)]
-    alturas = [(HONDO, 1.0), (0.0, 1.0), (0.3, 1.0), (p.alto - 0.45, 1.0), (p.alto - 0.08, 1.0)]
-    alturas = [(z, k) for z, k in alturas if HONDO <= z < p.alto - 0.05] + [(p.alto, 0.68 if p.amarre else 1.0)]
+    alturas = sorted(z for z in (HONDO, 0.0, 0.3, p.alto - 0.45, p.alto - 0.08) if z < p.alto - 0.05)
+    alturas = [(z, 1.0) for z in alturas] + [(p.alto, 0.68 if p.amarre else 1.0)]
     bm = bmesh.new()
     aros = []
     for z, k in alturas:
@@ -169,7 +169,8 @@ def _pilote(p, m, coleccion, azar, lados=9):
             bm.faces.new((a[i], a[(i + 1) % lados], b[(i + 1) % lados], b[i]))
     bm.faces.new(aros[0][::-1])
     bm.faces.new(aros[-1]).material_index = 1
-    return _pieza("pilote", bm, (m["pilote"], m["cabeza"]), coleccion, (p.x, p.y, 0), suave=25)
+    material = m["pilote" if p.y < (DELANTE + DETRAS) / 2 else "pilote_detras"]
+    return _pieza("pilote", bm, (material, m["cabeza"]), coleccion, (p.x, p.y, 0), suave=25)
 
 
 def _viga(desde, hasta, alto, fondo, m, coleccion, azar):
