@@ -348,7 +348,15 @@
   "roadmap": false,
   "roadmapFiles": [],
   "selector": {
-    "cases": []
+    "cases": [
+      {
+        "case": "Dirección de arte o revisión de un Previo: lo que se juzga a ojo (encuadre, luz, movimiento, ritmo, guion visual). Autorizado por la persona el 2026-12-26; programar y renderizar siguen en la escalera normal",
+        "skill": "none",
+        "sessionModel": "large",
+        "sessionEffort": "medium",
+        "subagentModel": "fable medium"
+      }
+    ]
   },
   "logSections": [],
   "designReferences": [],
