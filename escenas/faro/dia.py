@@ -19,8 +19,8 @@ TONOS = {
 }
 # Hacia dónde alumbra, cuánta luz da y cuánta llega de todas partes: el sol baja y acaba de luna.
 SOL, LUNA = (0.85, 0.55, -1.0), (0.75, 0.95, -0.55)
-FUERZA = (3.7, 2.9)
-AMBIENTE = 0.2  # de día; de noche, el color del cielo
+FUERZA = (2.9, 2.9)
+AMBIENTE = 0.42  # de día; de noche, el color del cielo
 
 
 def _lineal(c):

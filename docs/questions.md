@@ -257,21 +257,27 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-29
 - Refs: GVAG-6
-- Status: open
+- Status: answered
 - Asked: 2026-12-26
 - Question: ¿Se aclara la roca de detrás de la torre, que de día sale casi negra?
 - Recommendation: Sí, un poco, hasta que se vean trazos en la sombra
+- Answer: ok
+- Answered: 2026-12-26
 
 ## Q-30
 - Refs: GVAG-6
-- Status: open
+- Status: answered
 - Asked: 2026-12-26
 - Question: Con el haz bajo, la luz parece nacer en la galería y no en la linterna: ¿se corrige?
 - Recommendation: Dejarlo: solo se nota con la imagen parada; se cambia si molesta en el vídeo
+- Answer: ok
+- Answered: 2026-12-26
 
 ## Q-31
 - Refs: GVAG-6
-- Status: open
+- Status: answered
 - Asked: 2026-12-26
 - Question: ¿Das el sí al Previo de los dos Planos y al Render en estable, tras los cambios que pidas?
 - Recommendation: Sí, en estable: no se distingue de alto y tarda menos
+- Answer: si
+- Answered: 2026-12-26

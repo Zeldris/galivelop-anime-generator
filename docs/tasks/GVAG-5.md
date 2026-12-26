@@ -149,3 +149,8 @@ máquina ocupada):
 - Zona del texto en el Previo, luz máxima: 22 en `entrada` del 50 al 71 y en `cierre` del 124 al 179; 61 en el 100. Del 110 al 123 la cruza el haz (88 a 122).
 - Para el Visionado: de día la roca de detrás de la torre sale casi negra también a 1080p; y con el haz bajo (60 de `entrada`, 150 de `cierre`) la luz
   parece nacer en la galería y no en la linterna.
+
+**Visionado (GVAG-6)** (2026-12-26): la persona da el sí al Previo, pide aclarar la roca y deja el haz bajo como está.
+
+- De día, `AMBIENTE` pasa de 0,2 a 0,42 y el sol (`FUERZA`) de 3,7 a 2,9: la sombra de la roca coge trazos y las rocas al sol conservan los suyos. Subir solo
+  el ambiente las dejaba lisas. Mirado en el fotograma 40 de `cierre` en `previo`; la noche no cambia.
