@@ -113,7 +113,7 @@ def _base(s):
     return B
 
 
-def malla(cam, giro, t, filas=330, cols=620):
+def malla(cam, giro, t, filas=420, cols=800):
     """La cinta, repartida según la pantalla: vértices, cuadros y sus atributos (espuma, luz y las dos coordenadas del dibujo, que sube por la pared)."""
     cerca = max(np.interp(t, T, _Y) - 0.6 * np.interp(t, T, _H) - cam[1], 14)
     x = cam[0] + cerca * np.tan(np.linspace(max(giro - 0.95, -1.35), min(giro + 0.95, 1.40), cols))
@@ -127,13 +127,16 @@ def malla(cam, giro, t, filas=330, cols=620):
     esp = np.clip(c[..., 2], 0, 1)
     X = P[..., 0]
     ax, aw = 22 * (ruido(X / 19, w / 23, 3) - 0.5) + 7 * (ruido(X / 6, w / 7, 1) - 0.5), 26 * (ruido(X / 21 + 9, w / 17, 2) - 0.5) + 8 * (ruido(X / 7, w / 6 + 5, 0) - 0.5)
-    b = lambda e, k, vx: np.abs(2 * ruido((X + ax + vx * t) / e, (w + aw) / (1.5 * e) + k * 0.9 * t, k) - 1)      # bultos redondos con surcos, torcidos
-    bulto = 10 * b(34, 0, 5) + 6 * b(13, 1, -4) + 2.0 * b(5, 2, 3) + 0.7 * b(2.2, 3, 0) - 9
-    k = esc(t, 14.5, 15.1)                                 # de cerca, menos bulto grande y más hervor
-    bulto = bulto * (1 - k) + k * (4 * b(34, 0, 5) + 5 * b(13, 1, -4) + 3.2 * b(5, 2, 3) + 1.5 * b(2.2, 3, 0) - 6)
-    lisa = 5 * (ruido(X / 38, w / 60, 1) - 0.5) + 1.6 * (ruido(X / 9, w / 22, 2) - 0.5)
+    # borbotones de surco redondeado: con el pliegue vivo que tenían, la pared parecía roca o hielo
+    b = lambda e, k, vx: np.sqrt((2 * ruido((X + ax + vx * t) / e, (w + aw) / (1.5 * e) + k * 0.9 * t, k) - 1) ** 2 + 0.03)
+    bulto = 8 * b(34, 0, 5) + 5 * b(13, 1, -4) + 1.6 * b(5, 2, 3) - 6.5
+    # solo hierven la cresta y el pie; la cara es agua tirante, con pliegues largos que suben por ella
+    sube = np.clip((s[:, None] - 6.2) / 2.6, 0, 1)
+    hierve = np.maximum(sube * sube * (3 - 2 * sube), np.clip((3.2 - s[:, None]) / 2.4, 0, 1))
+    lisa = 5 * (ruido(X / 38, w / 60, 1) - 0.5) + 4.5 * (ruido((X + ax) / 17, w / 75, 2) - 0.5) + 1.5 * (ruido((X + ax) / 6.5, w / 34, 3) - 0.5)
+    k = esc(t, 14.5, 15.1)
     amp = np.interp(t, T, _H) / 134
-    d = amp * (bulto * esc(esp, 0.35, 0.85) + lisa)
+    d = amp * (bulto * hierve * esc(esp, 0.35, 0.85) + lisa)
     # de cerca un bulto de metros sería una montaña: mengua con la distancia, y su relieve pasa al dibujo
     lejos = np.sqrt((P[..., 0] - cam[0]) ** 2 + (P[..., 1] - cam[1]) ** 2 + (P[..., 2] - cam[2]) ** 2)
     d = d * (1 - k * (1 - np.clip(lejos / 90, 0.12, 1)))
@@ -141,13 +144,21 @@ def malla(cam, giro, t, filas=330, cols=620):
     cae = float(esc(t, 14.9, CUBRE[0] + 0.1))
     m, k = cam[1] + 14 - 8 * cae, 7.0 - 4.5 * cae         # nunca pasa de la barca: la pared se empina delante de ella
     P[..., 1] = m + k * np.logaddexp(0, (P[..., 1] - m) / k)
-    va = m + k * np.logaddexp(0, (np.interp(t, T, _Y) - 1.1 * np.interp(t, T, _H) - m) / k)      # el dibujo de cerca viaja con el frente y no se estira con la pared
-    hueco = np.clip((bulto + 9) / 21, 0, 1)
+    hueco = np.clip((bulto + 6.5) / 14, 0, 1)
+    # cuánta espuma: vetas en la cara y blanco en cresta y pie; al echarse encima de la barca, blanco entero
+    llena = esc(t, 15.2, 15.6)
+    esp = esp * (1 - 0.42 * (1 - hierve) * (1 - llena)) + llena * (1 - esp)
     i = np.arange(filas * cols).reshape(filas, cols)
     Q = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4)
     return (P.reshape(-1, 3).astype(np.float32), Q.astype(np.int32),
             {"espuma": esp.ravel(), "luz": np.clip(c[..., 3], 0, 1).ravel(), "du": X.ravel(), "dw": w.ravel(), "hueco": hueco.ravel(),
-             "hy": (P[..., 1] - va).ravel(), "hz": (P[..., 2] - 14 * (t - EMPIEZA)).ravel()})
+             "hierve": np.broadcast_to(hierve, X.shape).ravel()})
+
+
+def perfil(x, t):
+    """Pie, cresta y alto en cada x: con eso la bruma sabe dónde va la ola."""
+    y, h, _, r = cresta(x, t)
+    return y - 1.1 * h, y - 0.15 * h, h, r
 
 
 def delante(X, Y, t):
@@ -172,7 +183,7 @@ def _nacen():
     tb = r.uniform(13.3, 15.6, n)
     dist = np.maximum(np.interp(tb, T, _Y) - 0.7 * np.interp(tb, T, _H) - BARCA[1], 25)
     cara = dict(tb=tb, x=BARCA[0] + dist * np.tan(r.uniform(-0.45, 1.25, n)), s=r.uniform(1.0, 8.8, n), vida=r.uniform(0.5, 1.0, n), v=np.stack([r.normal(size=n) * 7, r.uniform(-28, -6, n), r.uniform(-4, 22, n)], 1),
-                lado=r.uniform(0.05, 0.12, n) * dist, f=r.uniform(0.35, 0.85, n))
+                lado=r.uniform(0.05, 0.12, n) * dist, f=0.35 * r.uniform(0.35, 0.85, n))
     # bruma por delante de la pared, apagada: con OLA_NIEBLA=700 tapa el aspecto de hielo, pero también el relieve
     q, n = np.random.default_rng(364), int(os.environ.get("OLA_NIEBLA", 0))
     tb = q.uniform(13.15, 15.2, n)

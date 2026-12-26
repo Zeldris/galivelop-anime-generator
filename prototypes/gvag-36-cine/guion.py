@@ -14,7 +14,8 @@ import ola
 import plano as P0
 from ola import pchip
 
-FIN, OLA = ola.INICIO, ola.FINAL
+COLA = 0.5                                          # lo que la espuma sigue llenando la pantalla después de la ola
+FIN, OLA = ola.INICIO, ola.FINAL + COLA
 CEGA, OMEGA = 3.75, 45.0                            # cuándo nos da el haz en los ojos y a cuántos grados por segundo gira la linterna
 ESPERA = 5 / 12                                     # v4: lo que tarda de más la mirada en irse del faro borroso; lo de detrás se retrasa lo mismo
 VUELVE = 2.0                                        # v4: lo que tarda el haz en volver de la P al GV (antes, 1 s)
@@ -260,7 +261,7 @@ if __name__ == "__main__":
     ok("gaviotas en cuadro cuando la ola llega a la barca", dentro, 0, 2)
     ok("gaviotas: la quinta más grande, px de 640", tam[4], 20, 110)
     ok("espuma del último fotograma", ola.pantalla(ola.reloj(tt[-1])), 1, 1)
-    ok("duración, s", len(tt) / 12, 18, 22)
+    ok("duración, s", len(tt) / 12, 18, 22.5)
     ok("error del encuadre final", np.abs(np.array(mandos(FIN)["barca"])[[0, 1, 5, 2, 3, 4]] - [*CAM, GIRO, ALZA, BAL]).max(), 0, 0.15)
     r = np.interp(tt, T, AGUA_REAL)[fijo]
     print("ojos sobre el agua", (b[fijo, 5] - r).min().round(2), "a", (b[fijo, 5] - r).max().round(2), "| al faro, m: de", DIST[np.searchsorted(T, 0)].round(1), "a", DIST[_n].round(1), "al cegar y", DIST[-1].round(1), "| fotogramas", len(tt))
