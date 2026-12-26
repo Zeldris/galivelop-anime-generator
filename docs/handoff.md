@@ -11,7 +11,7 @@
 | **Rama** | `gvag-5-faro` → PR → `v/0.1.0` |
 | **Fase / tarea** | **GVAG-36**, intro de estudio realista con cámara de cine (ficha `docs/tasks/GVAG-36.md`), pedida por la persona al ver el grabado. **GVAG-5, parada**: hechas las partes 1 y 2 de 4; el cierre no se empieza hasta que elija aspecto. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | Parte 2 de GVAG-5 en `gvag-5-faro`; GVAG-3 fusionada en `v/0.1.0` (PR 5) |
-| **Siguiente paso** | GVAG-36: la persona ve el Previo v4 (`0fad9ab` en `spike/gvag-36-cine`; carpeta de salidas, `gvag-36/previo-v4/previo-v4.mp4`), ya revisado, y contesta las preguntas 26 a 28 de `docs/questions.md`. Con el sí al movimiento: arreglar el aspecto de la ola (hielo y nieve, en la ficha) y un fotograma a calidad final para que lo apruebe; sin él, no hay Render entero. Si vuelve el grabado: parte 3 de GVAG-5 (hallazgos F, G y H) y revisión de bloque desde `5b652ba` (la ola no está revisada) |
+| **Siguiente paso** | GVAG-36: movimiento de la v4 aprobado por la persona (2026-12-26); la intro es pieza aparte. Recoger el aspecto del agua y las seis fijas a 1920×1080, encargadas a un subagente en `spike/gvag-36-cine` (parte de `0fad9ab`; deja `gvag-36/aspecto-v1/` en la carpeta de salidas). Al recogerlas: commit y CI, revisión de director con Fable y a la persona, que apruebe el fotograma, con el coste real del Render. Sin Render entero hasta ese sí. GVAG-5 (la entrada corta y el cierre siguen en grabado) puede retomarse: parte 3 (hallazgos F, G y H) y revisión de bloque desde `5b652ba` (la ola no está revisada) |
 | **Check** | `bash .claude/gw/scripts/check.sh`: verde |
 
 ## Para la próxima publicación

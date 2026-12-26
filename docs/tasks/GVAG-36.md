@@ -199,3 +199,13 @@ la persona al movimiento** (pregunta 26).
 - **Revisión de director (Fable):** cumple los cuatro cambios y los 8 puntos; ningún fallo que impida aprobar el movimiento.
 - **Para después del sí:** la pared que parece hielo y el frente que parece ladera nevada (20,0 a 20,6); el borde duro de la mancha del haz sobre la ola (20,25 a 20,5); el tamaño
   de las gaviotas, a juzgar en un fotograma a calidad final.
+
+## Sí al movimiento (2026-12-26)
+
+La persona aprueba el movimiento de la v4 y sigue las recomendaciones de las preguntas 26 a 28: la espuma del final dura 0,5 s más y la intro es una **pieza aparte**; la entrada corta de
+P-m0jhh7 sigue en grabado. Espera que la calidad final tenga el realismo y las texturas que al Previo le faltan, que «no parezca un CGI».
+
+- **Sigue:** aspecto del agua de la ola y seis fijas a 1920×1080 (carpeta de salidas, `gvag-36/aspecto-v1/`), encargadas a un subagente. Con ellas la persona aprueba el fotograma, y solo entonces hay
+  Render entero.
+- **Coste del Render, estimado:** a 30 fotogramas por segundo son unos 670. Con lo medido en la imagen final v2 (124 a 187 s, 128 muestras), de 23 a 35 horas; con 32 muestras (35 a 50 s, sin medir), de 7 a
+  9. Se vuelve a calcular con las fijas nuevas.

@@ -230,21 +230,27 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-26
 - Refs: GVAG-36
-- Status: open
+- Status: answered
 - Asked: 2026-12-26
 - Question: Previo v4: ¿das el sí al movimiento (ritmo, cámara, luz, letras y ola)?
 - Recommendation: Sí, si al verlo en marcha el ritmo convence: la revisión de director no ve nada que lo impida. Lo que falta es material (pared y frente de la ola), no movimiento.
+- Answer: ok, sí al movimiento de la v4
+- Answered: 2026-12-26
 
 ## Q-27
 - Refs: GVAG-36
-- Status: open
+- Status: answered
 - Asked: 2026-12-26
 - Question: Previo v4, final: la pantalla llena de espuma dura 0,67 s. ¿La alargamos unos 0,5 s?
 - Recommendation: Sí: da sitio para cortar o fundir con el vídeo que venga detrás, y no cambia nada de lo anterior.
+- Answer: ok
+- Answered: 2026-12-26
 
 ## Q-28
 - Refs: GVAG-36
-- Status: open
+- Status: answered
 - Asked: 2026-12-26
 - Question: Esta intro, ¿es una pieza aparte o sustituye a la entrada corta de 3,2 s en grabado?
 - Recommendation: Pieza aparte: dura 22 s y lleva el nombre; la entrada de 3,2 s que pidió galivelop-video-generator (P-m0jhh7) es sin texto y en calma, y seguiría en grabado.
+- Answer: ok, pieza aparte
+- Answered: 2026-12-26
