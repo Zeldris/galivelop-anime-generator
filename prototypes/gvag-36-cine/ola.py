@@ -129,7 +129,8 @@ def malla(cam, giro, t, filas=420, cols=800):
     ax, aw = 22 * (ruido(X / 19, w / 23, 3) - 0.5) + 7 * (ruido(X / 6, w / 7, 1) - 0.5), 26 * (ruido(X / 21 + 9, w / 17, 2) - 0.5) + 8 * (ruido(X / 7, w / 6 + 5, 0) - 0.5)
     # borbotones de surco redondeado: con el pliegue vivo que tenían, la pared parecía roca o hielo
     b = lambda e, k, vx: np.sqrt((2 * ruido((X + ax + vx * t) / e, (w + aw) / (1.5 * e) + k * 0.9 * t, k) - 1) ** 2 + 0.03)
-    bulto = 5.5 * b(34, 0, 5) + 4.5 * b(13, 1, -4) + 2.4 * b(5, 2, 3) - 5.8
+    r_ = esc(t, 13.7, 14.4)                                # la cresta, lisa hasta que rompe del todo
+    bulto = 5.5 * b(34, 0, 5) + (2.5 + 2 * r_) * b(13, 1, -4) + (0.6 + 1.8 * r_) * b(5, 2, 3) - 3.8 - 2 * r_
     # solo hierven la cresta y el pie; la cara es agua tirante, con pliegues largos que suben por ella
     sube = np.clip((s[:, None] - 6.2) / 2.6, 0, 1)
     hierve = np.maximum(sube * sube * (3 - 2 * sube), np.clip((3.2 - s[:, None]) / 2.4, 0, 1))
@@ -144,7 +145,7 @@ def malla(cam, giro, t, filas=420, cols=800):
     cae = float(esc(t, 14.9, CUBRE[0] + 0.1))
     m, k = cam[1] + 14 - 8 * cae, 7.0 - 4.5 * cae         # nunca pasa de la barca: la pared se empina delante de ella
     P[..., 1] = m + k * np.logaddexp(0, (P[..., 1] - m) / k)
-    hueco = np.clip((bulto + 5.8) / 12, 0, 1)
+    hueco = np.clip((bulto + 3.8 + 2 * r_) / (9 + 3 * r_), 0, 1)
     # cuánta espuma: vetas en la cara y blanco en cresta y pie; al echarse encima de la barca, blanco entero
     llena = esc(t, 15.12, 15.45)
     lomo = 1 - 0.55 * np.clip((s[:, None] - 9.3) / 1.0, 0, 1)      # la espalda, que se ve por encima de la cresta, no es una ladera blanca

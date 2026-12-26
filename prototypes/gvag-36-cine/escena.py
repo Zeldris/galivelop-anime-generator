@@ -608,7 +608,7 @@ def ola_mat():
     agua = g.mix(g.mul(velo, 0.55), g.mix(luz, rgb("#020a10"), rgb("#0b3f4d")), rgb("#28535f"))
     blanca = g.mix(g.ramp(g.add(g.mul(hueco, 0.35), g.add(g.mul(fino, 0.55), g.mul(medio, 0.55))), 0.45, 0.95), rgb("#5f818f"), rgb("#e4edf0"))
     # la cara, tersa: ondas alargadas y rizo fino; la espuma, casi sin relieve
-    hgt = g.add(g.mul(g.noise(q, 1.0, 4, 0.5, (0.10, 0.035, 1)), 2.2), g.add(g.mul(g.noise(c, 0.45, 4, 0.55), 0.35), g.mul(foam, g.add(g.mul(fino, 0.6), g.mul(medio, 1.6)))))
+    hgt = g.add(g.mul(g.noise(q, 1.0, 4, 0.5, (0.10, 0.035, 1)), 2.2), g.add(g.mul(g.noise(c, 0.45, 4, 0.55), 0.35), g.mul(g.mul(foam, vivo(g, "ola_relieve")), g.add(g.mul(fino, 0.6), g.mul(medio, 1.6)))))
     pasa = g.mix(foam, g.mix(luz, g.mix(velo, (0, 0, 0, 1), rgb("#123b48")), rgb("#1f8fa0")), rgb("#8fb0bd", 0.5))
     p = g.node("BsdfPrincipled", None, Base_Color=g.mix(foam, agua, blanca), Roughness=g.ramp(foam, 0, 1, 0.13, 0.75), Normal=g.bump(hgt, 1.0, 0.75), IOR=1.333,
                Emission_Color=pasa, Emission_Strength=g.add(E("OLA_LUZ", 0.10), g.mul(foam, vivo(g, "hierve"))))
@@ -662,7 +662,7 @@ def pon_ola(t):
         w = np.stack([w @ r, w @ u], 1)
         l = np.linalg.norm(w, axis=1, keepdims=True) + 1e-6
         g_ = D[:, 3:4] * 0.45
-        w = w / l * np.maximum(l * 0.8, g_)
+        w = w / l * np.maximum(l * (0.8 if not A.obturador else 1 / float(A.obturador.split(":")[1])), g_)
         n = np.stack([-w[:, 1], w[:, 0]], 1) / np.linalg.norm(w, axis=1, keepdims=True) * g_ * 0.5
         cuadros("ola_gotas", np.stack([D[:, :3] + e_[:, :1] * r + e_[:, 1:] * u for e_ in (-w, -n, w, n)], 1).reshape(-1, 3), len(D), {})
     k = ola.pantalla(t)
@@ -670,6 +670,7 @@ def pon_ola(t):
     OBJ["velo"].matrix_world = Matrix.Translation(CAM + 0.5 * Vector(f)) @ Matrix((Vector(r), Vector(u), -Vector(f))).transposed().to_4x4() @ Matrix.Scale(0.55, 4)
     pon_vivo("velo", k)
     pon_vivo("hierve", 0.25 * float(ola.esc(t, 14.5, 15.2)) + 1.6 * float(ola.esc(t, 15.15, 15.6)))
+    pon_vivo("ola_relieve", 0.25 + 0.75 * float(ola.esc(t, 13.9, 14.6)))      # de lejos, el relieve de la espuma parecía piedra
     pon_vivo("hierve_luz", 0.7 + 1.9 * float(ola.esc(t, 14.8, 15.7)))
     pon_vivo("velo_zoom", 2.6 * math.exp(-1.5 * max(t - ola.CUBRE[0], 0)))
 
@@ -958,7 +959,7 @@ if "volumen" not in SIN:
     jir = g.ramp(g.noise(Pv, 0.030, 6, 0.66, (1, 1, 1.2), 0.5), 0.40, 0.72)
     arriba = g.mul(cam_(z, g.mul(hh, 1.02), g.add(4.0, g.mul(hh, 0.13))), cam_(y, yc, g.add(4.0, g.mul(hh, 0.26))))
     abajo = g.mul(g.math("EXPONENT", g.mul(g.math("MAXIMUM", z, 0.0), -1 / 11.0)), cam_(y, g.sub(yp, 6.0), 20.0))
-    dens = g.add(dens, g.mul(g.mul(g.add(arriba, g.mul(abajo, 1.8)), jir), vivo(g, "ola_bruma", E("OLA_BRUMA", 0.05))))
+    dens = g.add(dens, g.mul(g.mul(g.add(g.mul(arriba, 1.7), g.mul(abajo, 1.8)), jir), vivo(g, "ola_bruma", E("OLA_BRUMA", 0.05))))
     cerca = g.ramp(g.vec("DISTANCE", g.pos(), g.join(vivo(g, "camx"), vivo(g, "camy"), vivo(g, "camz")), "Value"), 8, 90, 0.15, 1.0)
     # junto a la lámpara la luz es tan densa que el haz saldría macizo: menos bruma allí, y jirones en todo él
     dl = g.vec("DISTANCE", g.pos(), tuple(LAMP), "Value")
@@ -1073,7 +1074,7 @@ def pon(m):
         im.pixels.foreach_set(px.ravel())
         im.update()
         im.gl_free()
-        pon_vivo("ola_bruma", float(ola.esc(ola.reloj(t), 13.0, 13.9) * (1 - 0.6 * ola.esc(ola.reloj(t), 14.4, 14.9))) if t > ola.INICIO else 0.0)
+        pon_vivo("ola_bruma", float(ola.esc(ola.reloj(t), 12.8, 13.5) * (1 - 0.6 * ola.esc(ola.reloj(t), 14.4, 14.9))) if t > ola.INICIO else 0.0)
     for k, v in (("t", t), ("dia", m["dia"]), ("cielo", 0.4 + 0.6 * m["dia"]), ("tinte", 0.2 + 0.8 * m["dia"]), ("logo", m["logo"]), ("camx", CAM.x), ("camy", CAM.y), ("camz", CAM.z)):
         pon_vivo(k, v)
     if "orilla" in OBJ:
