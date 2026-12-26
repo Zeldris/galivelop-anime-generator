@@ -5,7 +5,7 @@
 **Objetivo:** el faro de `escenas/faro/` pasa a ser la Torre de Hércules (A Coruña). Lo pide la persona (2026-12-26): «que el faro sea la torre de hercules», en la apertura y
 en el cierre.
 
-**Estado:** por empezar; GVAG-37 ya está fusionada.
+**Estado:** en curso desde el 2026-12-27; el modelado, repartido a un subagente en la rama local `agent/GVAG-38-torre`.
 
 ## Alcance
 
