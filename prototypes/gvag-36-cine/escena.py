@@ -602,7 +602,11 @@ def ola_mat():
     pasa = g.mix(foam, g.mix(luz, (0, 0, 0, 1), rgb("#1f8fa0")), rgb("#8fb0bd", 0.35))
     p = g.node("BsdfPrincipled", None, Base_Color=g.mix(foam, deep, blanca), Roughness=g.ramp(foam, 0, 1, 0.16, 0.9), Normal=g.bump(hgt, 1.0, 0.9), IOR=1.333,
                Emission_Color=pasa, Emission_Strength=E("OLA_LUZ", 0.10))
-    g.L.new(p.outputs[0], g.out.inputs[0])
+    # de cerca la pared hierve, con el mismo dibujo que la espuma que luego tapa la cámara
+    h = g.noise(q, E("HIERVE_ESC", 0.30), 12, 0.80)
+    b = g.ramp(g.sub(g.mul(h, 1.5), 0.06), 0.44, 0.88)
+    hierve = g.node("Emission", Color=g.mix(b, rgb("#7d9fae"), rgb("#ffffff")), Strength=g.mul(g.mul(g.ramp(b, 0, 1, 0.28, 1.0), g.ramp(hueco, 0.05, 0.6, 0.45, 1.0)), vivo(g, "hierve_luz")))
+    g.L.new(g.node("MixShader", 0, i0=g.mul(foam, vivo(g, "hierve")), i1=p.outputs[0], i2=hierve), g.out.inputs[0])
     return g.m
 
 
@@ -614,7 +618,7 @@ def velo_mat():
     P = g.join(g.mul(g.mul(g.sub(u, 0.5), 1.78), z), g.mul(g.sub(v, 0.35), z), vivo(g, "t", 0.5))
     w = g.node("VectorMath", 0, _set=dict(operation="SCALE"), i0=g.node("TexNoise", "Color", i0=P, Scale=1.6, Detail=5.0), Scale=0.5)
     q = g.vec("ADD", P, w)
-    n = g.add(g.mul(g.noise(q, 2.2, 10, 0.68), 0.75), g.mul(g.sub(1.0, v), 0.30))
+    n = g.add(g.mul(g.noise(q, 2.2, 10, 0.68), 0.75), g.mul(v, 0.30))                          # de arriba abajo: por donde llega el frente
     a = g.ramp(g.add(n, g.sub(g.mul(vivo(g, "velo"), 1.15), 0.56)), 0.18, 0.62)
     burbuja = [g.ramp(g.node("TexVoronoi", "Distance", dict(feature="DISTANCE_TO_EDGE"), Vector=q, Scale=s), 0.0, 0.22) for s in (5.0, 13.0)]
     b = g.ramp(g.sub(g.add(g.mul(g.noise(q, 5.0, 12, 0.80), 1.5), -0.06), g.add(g.mul(burbuja[0], 0.01), g.mul(burbuja[1], 0.025))), 0.44, 0.88)
@@ -637,7 +641,7 @@ def pon_ola(t):
         lamp("SUN", "relleno", 0.0, (0.70, 0.86, 1.0), aim=(0.35, 0.80, -0.48), angle=math.radians(8), volume_factor=0.0, specular_factor=0.1, use_shadow=False)
     else:
         cambia(OBJ["ola"], mesh("ola", V, Q, OBJ["ola"].data.materials[0], 180, at))
-    LUZ["relleno"].data.energy = E("RELLENO", 1.8) * float(0.25 * ola.esc(t, 12.4, 13.4) + 0.75 * ola.esc(t, 14.3, 15.0))
+    LUZ["relleno"].data.energy = E("RELLENO", 1.8) * float(0.25 * ola.esc(t, 12.4, 13.4) + 0.75 * ola.esc(t, 14.3, 15.0) + E("RELLENO_FIN", 0.5) * ola.esc(t, 15.0, 15.6))
     r, u, f = P0.ejes()
     F = ola.fichas(P0.CAM, t)
     F = F[np.argsort(-((F[:, :3] - P0.CAM) @ f), kind="stable")]
@@ -653,7 +657,9 @@ def pon_ola(t):
     OBJ["velo"].hide_render = k <= 0
     OBJ["velo"].matrix_world = Matrix.Translation(CAM + 0.5 * Vector(f)) @ Matrix((Vector(r), Vector(u), -Vector(f))).transposed().to_4x4() @ Matrix.Scale(0.55, 4)
     pon_vivo("velo", k)
-    pon_vivo("velo_zoom", 2.6 * math.exp(-1.5 * max(t - 15.0, 0)))
+    pon_vivo("hierve", 0.85 * float(ola.esc(t, 14.35, 15.15)))
+    pon_vivo("hierve_luz", 0.7 + 1.9 * float(ola.esc(t, 14.8, 15.7)))
+    pon_vivo("velo_zoom", 2.6 * math.exp(-1.5 * max(t - ola.CUBRE[0], 0)))
 
 
 # --- rompiente: rociones de espuma al pie de la piedra
@@ -1030,7 +1036,8 @@ def pon(m):
     ciega = m["ciega"] if "ciega" in m else math.exp(-(math.degrees(ax.angle(CAM - LAMP)) / 6.5) ** 2)
     VELA.default_value = (m.get("vela", 0.0),) * 3 + (1,)
     BORRA.inputs["Size"].default_value = (E("BORRA", 0.028) * R.resolution_x * R.resolution_percentage / 100 * m.get("borra", 0.0),) * 2
-    LENTE.default_value = 90.0 * (1 + 60 * ciega)
+    LENTE.default_value = 90.0 * (1 + 60 * ciega) * m.get("luces", 1.0)
+    VENTANA.default_value = 7.0 * m.get("luces", 1.0)
     scene.view_settings.exposure = E("EXPO", 0.0) + (3.2 if "ciega" in m else 2.8) * ciega - 0.8 * m.get("pupila", 0.0)
     izq, der, k = m.get("rastro", (0, 1, 0))
     o, q = LUZ["rastro"], math.radians((izq + der) / 2)
@@ -1054,7 +1061,7 @@ def pon(m):
     return at
 
 
-LENTE = next(n for n in M["lente"].node_tree.nodes if n.type == "EMISSION").inputs["Strength"]
+LENTE, VENTANA = (next(n for n in M[k].node_tree.nodes if n.type == "EMISSION").inputs["Strength"] for k in ("lente", "ventana"))
 if A.serie or A.guion:
     import guion
     if A.serie:

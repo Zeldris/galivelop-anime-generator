@@ -145,7 +145,7 @@ def destello(t):
         k = 0.88 * math.exp(-(d - 0.13) / 0.75) + 0.12 * math.exp(-(d - 0.13) / 0.1)
         v = 14 * math.exp(-(d - 0.13) / 0.033)
     k *= 1 - float(esc(t, CEGA + 1.2, CEGA + 2.6))
-    borra = float(esc(t, CEGA - 0.2, CEGA)) * (1 - 0.55 * float(esc(t, CEGA + 0.7, CEGA + 1.5)) - 0.45 * float(esc(t, CEGA + 1.5, CEGA + 2.5)))
+    borra = float(esc(t, CEGA - 0.2, CEGA)) * (1 - float(np.clip((t - CEGA - 0.7) / 1.8, 0, 1)) ** 2.6)      # grande hasta el final: a medias, los destellos del mar ya parecen nítidos
     borra = borra if borra > 1e-3 else 0.0
     return k if k > 1e-3 else 0.0, v if v > 1e-3 else 0.0, float(esc(t, CEGA + 1.0, CEGA + 1.6) * (1 - esc(t, CEGA + 1.8, CEGA + 3.0))) * 0.6, borra
 
@@ -246,7 +246,7 @@ if __name__ == "__main__":
     ok("lo que tarda una letra, s", DURA.min(), 2, 3)
     toca = next(t for t in tt if ola.reloj(t) > ola.HUNDE.min())
     ok("nombre entero e iluminado antes de que la ola lo toque, s", toca - next(t for t, m in zip(tt, M) if m["todo"] > 0.9), 1.5, 4)
-    ok("la ola, veces lo que duraba", (ola.FINAL - ola.INICIO) / 3.5, 1.6, 1.8)
+    ok("la ola, veces lo que duraba", (next(t for t in tt if ola.reloj(t) >= 15.7) - ola.INICIO) / 3.5, 1.6, 1.8)
     pr = [next(t for t in tt if ola.reloj(t) >= r) for r in (13.9, 15.0)]
     ok("la pared rota, veces", (pr[1] - pr[0]) / 1.1, 1, 1.4)
     peor, dentro, tam = comprueba_aves()

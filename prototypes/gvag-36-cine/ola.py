@@ -8,10 +8,10 @@ import numpy as np
 
 import plano as P0
 
-EMPIEZA, ACABA = 12.2, 15.7
+EMPIEZA, ACABA = 12.2, 16.2
 INICIO = 14.25                                    # cuándo empieza en el vídeo
 # el compás: (segundos de vídeo desde INICIO, reloj). La llegada, a menos de la mitad de velocidad que en ola-v1; la pared rota y el golpe, solo algo más lentos
-COMPAS = [(0, 12.2), (1.3, 12.85), (2.6, 13.35), (3.8, 13.85), (5.2, 15.0), (5.6, 15.33), (73 / 12, ACABA)]
+COMPAS = [(0, 12.2), (1.3, 12.85), (2.6, 13.35), (3.8, 13.85), (5.2, 15.0), (5.6, 15.33), (20 / 3, ACABA)]
 FINAL = INICIO + COMPAS[-1][0]
 BARCA = P0.CAM.copy()
 T = np.arange(11.0, 17.0, 1 / 96)
@@ -25,7 +25,7 @@ def _curva(s, *kv):
 
 
 esc = lambda t, a, b: np.clip((t - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((t - a) / (b - a), 0, 1))
-_Y = _curva(0.14, (12.2, 330), (13.1, 165), (13.7, 88), (14.2, 28), (14.6, -34), (15.0, -96), (15.35, -140), (15.7, -170), (16.5, -200))
+_Y = _curva(0.14, (12.2, 330), (13.1, 165), (13.7, 88), (14.2, 28), (14.6, -34), (14.83, -62), (15.0, -78), (15.2, -92), (15.46, -111), (15.7, -128), (16.5, -160))
 _H = _curva(0.12, (12.38, 0), (12.8, 66), (13.3, 116), (13.8, 134), (14.4, 138), (15.1, 158), (15.7, 158))
 
 
@@ -76,10 +76,18 @@ ROTA = np.array([(1.15, -.06, 1, 0), (.98, 0, 1, 0), (.90, .08, 1, 0), (.84, .18
                  (.24, .92, 1, .1), (.05, 1, .95, 0), (-.7, .7, .6, 0), (-2.2, -.05, .2, 0)])
 
 
+# la llegada: el pie deja de ser un filo y es un rodillo de espuma de unos 20 m, que pasa por encima del islote y del faro y cruza el agua hasta la barca
+LLEGA = np.array([(1.10, -.06, 1, 0), (1.17, .01, 1, 0), (1.18, .07, 1, 0), (1.12, .125, 1, 0), (1.03, .17, 1, .05), (.94, .26, .95, .1), (.84, .38, .9, .15), (.72, .53, .9, .2), (.56, .70, .92, .3),
+                  (.34, .88, 1, .1), (.05, 1, .95, 0), (-.7, .7, .6, 0), (-2.2, -.05, .2, 0)])
+APAGA = 15.02, 15.22                              # el agua sube por la torre y apaga la linterna, las ventanas y el haz
+CUBRE = 15.27, 15.92                              # el frente pasa por encima de la barca
+
+
 def cresta(x, t):
     """Dónde va la cresta, cuánto mide, cuánto vuelca y cuánto se ha roto en cada x. Frente a la I va con retraso: el GV es lo último que tapa."""
     d = ruido(x / 95, 0 * x + 3.3) - 0.5
     y = np.interp(t, T, _Y) + 34 * d + 9 * (ruido(x / 31, 0 * x + 8.7) - 0.5) + 20 * np.exp(-((x - X_I) / 24) ** 2) * (1 - esc(t, 14.35, 14.8))
+    y = y + 13 * np.clip((-94 - x) / 30, -1, 1) * esc(t, 14.3, 15.0)      # al final se adelanta por el lado del faro
     h = np.interp(t, T, _H) * (0.93 + 0.16 * ruido(x / 70, 0 * x + 5.1) + 0.05 * ruido(x / 17, 0 * x + 1.4))
     return y, h, esc(t + 0.5 * d, 12.7, 13.45), esc(t + 0.9 * d, 13.35, 14.15)
 
@@ -88,7 +96,8 @@ def puntos(x, t):
     """Los trece puntos en cada x: (13, x, 4) con y, z, espuma y luz."""
     y, h, v, r = cresta(x, t)
     c = MONTE[:, None] * (1 - v)[..., None] + VUELCA[:, None] * v[..., None]
-    c = c * (1 - r)[..., None] + ROTA[:, None] * r[..., None]
+    k = esc(t, 14.35, 15.05)
+    c = c * (1 - r)[..., None] + (ROTA[:, None] * (1 - k)[..., None] + LLEGA[:, None] * k[..., None] if np.ndim(k) else (ROTA * (1 - k) + LLEGA * k)[:, None]) * r[..., None]
     return np.stack([y - c[..., 0] * h, c[..., 1] * h, c[..., 2], c[..., 3]], -1)
 
 
@@ -118,11 +127,14 @@ def malla(cam, giro, t, filas=330, cols=620):
     ax, aw = 22 * (ruido(X / 19, w / 23, 3) - 0.5) + 7 * (ruido(X / 6, w / 7, 1) - 0.5), 26 * (ruido(X / 21 + 9, w / 17, 2) - 0.5) + 8 * (ruido(X / 7, w / 6 + 5, 0) - 0.5)
     b = lambda e, k, vx: np.abs(2 * ruido((X + ax + vx * t) / e, (w + aw) / (1.5 * e) + k * 0.9 * t, k) - 1)      # bultos redondos con surcos, torcidos
     bulto = 10 * b(34, 0, 5) + 6 * b(13, 1, -4) + 2.0 * b(5, 2, 3) + 0.7 * b(2.2, 3, 0) - 9
+    k = esc(t, 14.5, 15.1)                                 # de cerca, menos bulto grande y más hervor
+    bulto = bulto * (1 - k) + k * (4 * b(34, 0, 5) + 5 * b(13, 1, -4) + 3.2 * b(5, 2, 3) + 1.5 * b(2.2, 3, 0) - 6)
     lisa = 5 * (ruido(X / 38, w / 60, 1) - 0.5) + 1.6 * (ruido(X / 9, w / 22, 2) - 0.5)
     amp = np.interp(t, T, _H) / 134
     d = amp * (bulto * esc(esp, 0.35, 0.85) + lisa)
     P = P + n * d[..., None]
-    m, k = cam[1] + 14, 7.0                               # nunca pasa de la barca: la pared se empina delante de ella
+    cae = float(esc(t, 14.9, CUBRE[0] + 0.1))
+    m, k = cam[1] + 14 - 8 * cae, 7.0 - 4.5 * cae         # nunca pasa de la barca: la pared se empina delante de ella
     P[..., 1] = m + k * np.logaddexp(0, (P[..., 1] - m) / k)
     hueco = np.clip((bulto + 9) / 21, 0, 1)
     i = np.arange(filas * cols).reshape(filas, cols)
@@ -136,7 +148,7 @@ def delante(X, Y, t):
     h = np.interp(t, T, _H)
     pie = np.interp(t, T, _Y) - h * (1.5 - 0.55 * esc(t, 13.35, 14.15))
     g = np.maximum(pie - Y, 0)
-    return (0.10 * h * np.exp(-g / 55)).astype(np.float32), (np.exp(-g / 16) * esc(t, 13.0, 13.5)).astype(np.float32)
+    return ((0.10 - 0.065 * esc(t, 14.1, 15.0)) * h * np.exp(-g / 55)).astype(np.float32), (np.exp(-g / 16) * esc(t, 13.0, 13.5)).astype(np.float32)
 
 
 # --- rociones: cada ficha y cada gota nace a su hora, en su sitio y con su dibujo, y vuela sola
@@ -188,9 +200,48 @@ def _nacen():
     k = g.integers(N, size=9000)
     k = k + (k >= entra) * nn
     lado = todo["lado"][k]
+    todo["_k"] = k
     todo["gotas"] = dict(tb=todo["tb"][k] + g.uniform(-0.05, 0.25, len(k)), p=todo["p"][k] + g.normal(size=(len(k), 3)) * lado[:, None] * 0.35, v=todo["v"][k] * g.uniform(0.7, 1.5, (len(k), 1)) + g.normal(size=(len(k), 3)) * 8,
                          vida=g.uniform(0.5, 1.4, len(k)), r=lado * g.uniform(0.004, 0.016, len(k)))
-    return todo
+    return _llegan(todo, len(todo["tb"]) - n)
+
+
+def pie(x, t):
+    """Por dónde va el borde de delante del agua."""
+    y, h, _, _ = cresta(x, t)
+    return y - 1.15 * h
+
+
+def _llegan(todo, corta):
+    """La espuma que trae el frente: hierve en su borde y viaja con él, y la que salta al dar en el islote y subir por la torre. Sustituye a la que nacía pegada a la cámara, sin tocar los sorteos de lo demás."""
+    r = np.random.default_rng(365)
+    n = 2600
+    tb = r.uniform(14.45, 16.2, n)
+    d = np.maximum(pie(np.full(n, BARCA[0] + 30), tb) - BARCA[1], 9)
+    x = BARCA[0] + (d + 12) * np.tan(r.uniform(-0.40, 1.22, n))
+    alto = r.uniform(0, 1, n) ** 1.6 * 34
+    y = pie(x, tb) + 0.9 * alto - r.uniform(1, 13, n)
+    va = (pie(x, tb + .05) - pie(x, tb - .05)) / .1
+    lejos = np.hypot(x - BARCA[0], y - BARCA[1])
+    borde = dict(tb=tb, p=np.stack([x, y, 1 + alto], 1), v=np.stack([r.normal(size=n) * 5, va + r.uniform(-14, 4, n), r.uniform(2, 20, n)], 1), vida=r.uniform(0.35, 0.8, n), lado=r.uniform(6, 15, n) * np.clip(lejos / 60, 0.45, 1.6),
+                 f=r.uniform(0.5, 1.0, n) * np.clip((tb - 14.4) / 0.3, 0.2, 1))
+    n = 260                                                # contra el islote y torre arriba
+    a, tb = r.uniform(0, 6.28, n), r.uniform(14.84, 15.36, n)
+    q = r.uniform(3, 15, n)
+    torre = dict(tb=tb, p=np.stack([P0.FARO[0] + q * np.sin(a), P0.FARO[1] + q * np.cos(a), r.uniform(1, 9, n) + 75 * np.clip(tb - 14.95, 0, 1)], 1), v=np.stack([6 * np.sin(a), 5 * np.cos(a) - 18, r.uniform(25, 58, n)], 1),
+                 vida=r.uniform(0.5, 0.95, n), lado=r.uniform(8, 18, n), f=r.uniform(0.6, 1.0, n))
+    nuevo = {k: np.concatenate([borde[k], torre[k]]) for k in borde}
+    m = len(nuevo["tb"])
+    nuevo["semilla"], nuevo["giro"] = r.random(m), r.uniform(0, 6.28, m)
+    G = todo["gotas"]
+    viejas = todo["_k"] < corta
+    k = r.integers(m, size=2600)
+    mas = dict(tb=nuevo["tb"][k] + r.uniform(-.05, .15, len(k)), p=nuevo["p"][k] + r.normal(size=(len(k), 3)) * 3, v=nuevo["v"][k] * r.uniform(.8, 1.5, (len(k), 1)) + r.normal(size=(len(k), 3)) * 8, vida=r.uniform(.4, .9, len(k)),
+               r=nuevo["lado"][k] * r.uniform(.004, .014, len(k)))
+    out = {k: np.concatenate([todo[k][:corta], nuevo[k]]) for k in nuevo}
+    out["cerca"] = np.arange(corta + m) >= corta
+    out["gotas"] = {k: np.concatenate([G[k][viejas], mas[k]]) for k in G}
+    return out
 
 
 NACEN = _nacen()
@@ -205,8 +256,9 @@ def fichas(cam, t):
     a, u = a[k], u[k]
     p = N["p"][k] + N["v"][k] * a[:, None]
     p[:, 2] -= 0.5 * 26 * a * a
-    f = 1.25 * N["f"][k] * np.minimum(u / 0.15, 1) * np.minimum((1 - u) / 0.5, 1) * np.clip((np.linalg.norm(p - cam, axis=1) - 8) / 25, 0, 1)
-    f = f * np.clip((np.linalg.norm(p - (P0.FARO + [0, 0, P0.LAMPARA_Z]), axis=1) - 14) / 40, 0, 1)      # junto a la linterna quemarían
+    q = N["cerca"][k]                                      # la del frente llega hasta la barca
+    f = 1.25 * N["f"][k] * np.minimum(u / 0.15, 1) * np.minimum((1 - u) / 0.5, 1) * np.clip((np.linalg.norm(p - cam, axis=1) - np.where(q, 3, 8)) / np.where(q, 9, 25), 0, 1)
+    f = f * np.maximum(np.clip((np.linalg.norm(p - (P0.FARO + [0, 0, P0.LAMPARA_Z]), axis=1) - 14) / 40, 0, 1), 1 - luces(t))      # junto a la linterna encendida quemarían
     return np.concatenate([p, (N["lado"][k] * (0.6 + 0.9 * u))[:, None], (N["giro"][k] + 0.5 * a)[:, None], N["semilla"][k][:, None], f[:, None]], 1)
 
 
@@ -224,7 +276,12 @@ def gotas(cam, t):
 
 def pantalla(t):
     """Espuma sobre la cámara: 0 nada, 1 blanco sin huecos."""
-    return float(np.clip((t - 14.95) / 0.62, 0, 1))
+    return float(np.clip((t - CUBRE[0]) / (CUBRE[1] - CUBRE[0]), 0, 1))
+
+
+def luces(t):
+    """Lo que queda encendido del faro, de 1 a 0."""
+    return float(1 - esc(t, *APAGA))
 
 
 # --- mandos: las letras se hunden de fuera adentro y la barca se levanta
@@ -242,7 +299,7 @@ def mandos(m):
     tiembla = esc(t, 13.4, 15.2) * np.array([math.sin(11 * m["t"]) + 0.6 * math.sin(17.3 * m["t"] + 1), math.sin(9.1 * m["t"] + 2) + 0.6 * math.sin(19 * m["t"])]) * 0.35
     cerca = float(np.clip((np.interp(t, T, _Y) - 0.7 * np.interp(t, T, _H) - P0.FARO[1]) / 190, 0.04, 1)) ** 1.2
     m.update(alturas=[*alt, 1 - 88 * (1 - alt[3]) / 112], agua=[max(a, float(esc(t, 13.5, 13.9))) for a in m["agua"]], empuje=[0.0] * 9,
-             barca=[x, y, giro + tiembla[1], alza + 0.6 * cabeceo + tiembla[0], bal - 5.0 * esc(t, 14.5, 15.6), z + h, rumbo], proa=cabeceo, templa=cerca, alba=float(1 - 0.92 * esc(t, 12.6, 13.6)))
+             barca=[x, y, giro + tiembla[1], alza + 0.6 * cabeceo + tiembla[0], bal - 5.0 * esc(t, 14.5, 15.6), z + h, rumbo], proa=cabeceo, templa=cerca * luces(t), luces=luces(t), alba=float(1 - 0.92 * esc(t, 12.6, 13.6)))
     return m
 
 
