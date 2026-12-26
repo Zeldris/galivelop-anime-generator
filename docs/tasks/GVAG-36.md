@@ -187,3 +187,15 @@ La persona contesta «ok» a las preguntas 22 a 25. No ha dicho aún el sí al m
 3. **Haz final:** se queda en el GV; la vuelta desde la última letra, más lenta.
 4. **Nuestro:** quitar los picos de la espuma (19,58 a 19,75 de la v3b), dar relieve al frente gris (19,2 a 19,5) y que el faro tarde algo más en desaparecer.
 5. **La pared que parece hielo** se deja para después del sí al movimiento.
+
+## Previo en movimiento, cuarta versión (2026-12-26)
+
+En `spike/gvag-36-cine` (0fad9ab). En la carpeta de salidas, `gvag-36/previo-v4/`: `previo-v4.mp4` (263 fotogramas, 21,92 s) y `hoja-v4.png`. Lleva los cuatro cambios. **Pendiente del sí de
+la persona al movimiento** (pregunta 26).
+
+- **Tiempos:** blanco de 3,58 a 3,92 s; el faro sale de cuadro a 5,9; la G asoma a 8,0; vuelta del haz al GV de 13,1 a 14,5; la ola se ve desde 16,5, tapa las letras hacia 19,0, cubre
+  el faro de 20,25 a 20,75 y lo llena todo desde 21,25.
+- **Ola 6 fotogramas más tarde** de lo pedido, para que la vuelta lenta del haz no quite lectura al nombre (2,75 s).
+- **Revisión de director (Fable):** cumple los cuatro cambios y los 8 puntos; ningún fallo que impida aprobar el movimiento.
+- **Para después del sí:** la pared que parece hielo y el frente que parece ladera nevada (20,0 a 20,6); el borde duro de la mancha del haz sobre la ola (20,25 a 20,5); el tamaño
+  de las gaviotas, a juzgar en un fotograma a calidad final.
