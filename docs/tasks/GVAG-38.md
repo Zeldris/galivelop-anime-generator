@@ -23,7 +23,8 @@ Con fuente:
 - Forro de granito de Eustaquio Giannini, de 1788 a 1790 o 1791 según la fuente, con dos cuerpos octogonales encima y una banda en espiral que recuerda la rampa romana
   ([Buildings 2023, 13(5), 1219](https://www.mdpi.com/2075-5309/13/5/1219)).
 
-A ojo, sobre dos fotos de Wikimedia Commons que solo sirven de referencia y no entran en el repo:
+A ojo, sobre dos fotos de Wikimedia Commons que solo sirven de referencia y no entran en el repo («Torre de Hércules 2023.jpg» y «Torre de Hércules -
+DivesGallaecia2012-62.jpg»):
 
 - **Cuerpo cuadrado:** alto, unas 2,7 a 2,8 veces el lado, sin estrecharse. Cornisa saliente arriba.
 - **Ventanas:** en cada cara, 4 filas de 2, rectangulares, con marco y dintel; unas abiertas y otras ciegas.
