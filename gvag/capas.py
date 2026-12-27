@@ -42,7 +42,8 @@ def _tramo_de_la_ola(plano):
     tramo = tiempos["ola"]
     if not (isinstance(tramo, list) and len(tramo) == 2 and all(type(x) is int for x in tramo)
             and 0 <= tramo[0] < tramo[1] < plano.frames):
-        raise Fallo(f"{plano.id} no tiene capas: le falta «tiempos.ola», [primero, último]")
+        raise Fallo(f"{plano.id} no tiene capas: «tiempos.ola» está mal escrita; es [primero, último], dos enteros con "
+                    f"0 <= primero < último <= {plano.frames - 1}")
     if plano.entrada["background"] != "opaque":
         raise Fallo(f"{plano.id} no tiene capas: solo se sacan de un Plano opaco")
     return tramo
@@ -52,7 +53,10 @@ def _origen(escena):
     ruta = _entregas() / escena / "origen.json"
     if not ruta.is_file():
         raise Fallo(f"falta {ruta}: el origen y la licencia de lo que sale en la Escena")
-    return p.leer_json(ruta)
+    datos = p.leer_json(ruta)
+    if not (isinstance(datos, list) and datos and all(isinstance(x, str) and x.strip() for x in datos)):
+        raise Fallo(f"{ruta}: tiene que ser una lista de uno o más textos, no vacíos")
+    return datos
 
 
 def _render_entero(serie):
@@ -163,6 +167,15 @@ def _cabecera(ruta):
         return struct.unpack(">IIBB", f.read(26)[16:])
 
 
+def _fallo_de_png(ruta, quiere):
+    """Por qué no es un PNG entero con la (ancho, alto, bits, color) que `quiere`, o None si lo es."""
+    if not png_completo(ruta):
+        return "no es un PNG entero"
+    if _cabecera(ruta) != quiere:
+        return f"es (ancho, alto, bits, color) {_cabecera(ruta)} y tiene que ser {quiere}"
+    return None
+
+
 def _comprobar_archivos(destino, frames, tamano, ola, colores=COLOR):
     fallos = []
     for capa, color in colores.items():
@@ -173,12 +186,9 @@ def _comprobar_archivos(destino, frames, tamano, ola, colores=COLOR):
                 fallos.append(f"{capa}: {que} {len(lista)}: {', '.join(sorted(lista)[:5])}")
         quiere = (*tamano, 8, color)
         for nombre in sorted(esperados & hay):
-            ruta = destino / capa / nombre
-            if not png_completo(ruta):
-                fallos.append(f"{capa}/{nombre}: no es un PNG entero")
-            elif _cabecera(ruta) != quiere:
-                fallos.append(f"{capa}/{nombre}: es (ancho, alto, bits, color) {_cabecera(ruta)} y tiene que ser "
-                              f"{quiere}")
+            fallo = _fallo_de_png(destino / capa / nombre, quiere)
+            if fallo:
+                fallos.append(f"{capa}/{nombre}: {fallo}")
     return fallos
 
 
@@ -241,6 +251,17 @@ def _sha(ruta):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
+def _sha_de_la_imagen(ruta):
+    """La suma de la imagen de un PNG entero (IHDR y los IDAT): Blender apunta además en cada uno cuándo lo sacó."""
+    datos, suma, i = ruta.read_bytes(), hashlib.sha256(), 8
+    while i + 8 <= len(datos):
+        largo, tipo = struct.unpack_from(">I4s", datos, i)
+        if tipo in (b"IHDR", b"IDAT"):
+            suma.update(datos[i + 8:i + 8 + largo])
+        i += 12 + largo
+    return suma.hexdigest()
+
+
 def _ficha(serie, destino, ola, colores, montaje, medidas, sumas, origen, zonas):
     plano = serie.plano
     s = serie.segundos()
@@ -295,11 +316,17 @@ def _entregar_el_render(serie, destino, origen, zonas):
     plano = serie.plano
     colores = {"plano": COLOR_DEL_RENDER[plano.entrada["background"]]}
     fuentes = {rel: serie.fotograma(n) for n, rel in enumerate(_finales(plano.frames, None, colores))}
+    # Antes de tocar `destino`: un Render estropeado no puede pisar una entrega buena.
+    quiere = (*serie.tamano(), 8, colores["plano"])
+    fallos = [f"{f.name}: {fallo}" for f in fuentes.values() if (fallo := _fallo_de_png(f, quiere))]
+    if fallos:
+        raise Fallo(f"el Render de {plano.id} en {serie.ruta} no está como tiene que estar; no se escriben la Ficha ni "
+                    "las sumas:\n" + "\n".join("- " + f for f in fallos))
     destino.mkdir(parents=True, exist_ok=True)
     _sin_restos(destino)
     media = sum(f.stat().st_size for f in fuentes.values()) / plano.frames
     serie.hay_sitio(int(media * sum(not (destino / rel).is_file() for rel in fuentes)) + 500_000_000)
-    huellas = [_sha(f) for f in fuentes.values()]
+    huellas = [_sha_de_la_imagen(f) for f in fuentes.values()]
     repetidos = [n for n in range(1, plano.frames) if huellas[n] == huellas[n - 1]]
     montaje = {"orden": ["plano"], "alfa": "recto", "mezcla": "sRGB"}
     _entregar(serie, destino, fuentes, None, colores, montaje, {"repetidos": repetidos}, origen, zonas)
