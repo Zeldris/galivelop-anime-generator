@@ -25,6 +25,13 @@ LAMPARA = (0.0, 0.0, altura(FILA_LAMPARA))
 # de delante de la torre.
 PLANO = tuple(i / math.hypot(1, 4.7 / LAMPARA[2]) for i in (0.0, 1.0, -4.7 / LAMPARA[2]))
 
+CERCA = 0.95  # el haz se dibuja a esta parte de su distancia al ojo
+
+
+def delante(ojo, punto):
+    """El mismo píxel, más cerca: así el haz pasa por delante de la torre y se ve nacer en la lente."""
+    return tuple(a + CERCA * (b - a) for a, b in zip(ojo, punto))
+
 
 def desvio(toma, x):
     """Desplazamiento de la lente, en px, que deja la linterna fija en su sitio con la cámara en `x`."""

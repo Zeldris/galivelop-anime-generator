@@ -12,6 +12,8 @@ TONOS = {
     "bajo": ((0, PAPEL), (0.2, "#e2f1f8"), (0.5, "#86c6e2"), (0.8, "#1d5f80"), (1, NOCHE)),
     "contorno": ((0, TINTA), (0.3, TINTA), (0.5, "#a9d3e6"), (1, "#c4d0d7")),
     "trazo": ((0, TINTA), (1, "#4b5c66")),  # la tinta entre líneas, a plena luz
+    "piedra": ((0, "#dccdb2"), (0.35, "#c3c2ba"), (1, "#b4c0c7")),  # el granito de la torre, a la luz
+    "piedra_sombra": ((0, "#83786a"), (0.35, "#5c6568"), (1, "#16232c")),
     "agua": ((0, "#7cc8e8"), (0.3, "#2f9ccb"), (0.6, "#0d4c6b"), (1, "#0b151b")),
     "raya": ((0, HONDO), (0.3, "#035a86"), (0.6, "#2f86ad"), (1, "#2f86ad")),  # los trazos del agua
     "pantalla": ((0, "#8ad3f2"), (0.3, "#62bce4"), (0.6, "#2d7597"), (1, "#163545")),  # la de la consola, apagada de noche

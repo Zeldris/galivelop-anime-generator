@@ -368,6 +368,9 @@ class Torre(unittest.TestCase):
         for cara in range(4):
             self.assertGreater(t.banda_z(cara, 1.0, 0), t.banda_z(cara, 0.0, 0))  # sube hacia la derecha
             self.assertIn(sum(c == cara for c, *_ in t.tramos_de_banda()), (5, 6))
+        # Inclinación de las fotos: entre 0,11 y 0,15 lados por cara, un solo hilo.
+        self.assertAlmostEqual(t.SUBIDA / t.LADO, 0.13, delta=0.02)
+        self.assertAlmostEqual(t.PASO, 4 * t.SUBIDA)
 
     def test_las_ventanas_no_pisan_la_banda_ni_los_cantos(self):
         t = self.torre
@@ -375,13 +378,13 @@ class Torre(unittest.TestCase):
         self.assertEqual(lista, t.ventanas())  # un fotograma depende solo de `n`
         for cara in range(4):
             suyas = [v for v in lista if v[0] == cara]
-            self.assertEqual(len(suyas), 8)
-            self.assertEqual({v[3] for v in suyas}, {True, False})
-        for cara, u, z, _ in lista:
+            self.assertEqual(len(suyas), 8 if cara == 3 else 10)  # 4 filas en la cara del sol y 5 en las demás
+            self.assertEqual({v[4] for v in suyas}, {True, False})
+        for cara, u, z, alto, _ in lista:
             medio = t.VENTANA_W / 2 + t.DINTEL_VUELO
             self.assertLess(abs(u) + medio, t.MEDIO - 0.2)
-            abajo, arriba = z - t.VENTANA_H / 2, z + t.VENTANA_H / 2 + t.DINTEL_H
-            self.assertTrue(t.PIE_Z + 0.2 < abajo and arriba < t.CORNISA_Z - 0.1, (cara, u, z))
+            abajo, arriba = z - alto / 2, z + alto / 2 + t.DINTEL_H
+            self.assertTrue(t.PIE_Z < abajo and arriba < t.CORNISA_Z - 0.1, (cara, u, z))
             for k in range(-4, 8):
                 for lado in (u - medio, u + medio):
                     linea = t.banda_z(cara, (lado / t.MEDIO + 1) / 2, k)
@@ -393,16 +396,52 @@ class Torre(unittest.TestCase):
         t = self.torre
         for cara in range(4):
             suyas = [v for v in t.ventanas() if v[0] == cara]
-            for izquierda, derecha in zip(suyas[:4], suyas[4:]):
+            for izquierda, derecha in zip(suyas[:len(suyas) // 2], suyas[len(suyas) // 2:]):
                 self.assertLess(izquierda[1], derecha[1])
                 self.assertTrue(0 < derecha[2] - izquierda[2] < 0.25, f"cara {cara}: {izquierda[2]}, {derecha[2]}")
 
-    def test_los_cuerpos_de_arriba_guardan_la_proporcion(self):
+    def test_guarda_las_proporciones_de_las_fotos(self):
         t = self.torre
-        lado, alto_del_segundo = 2 * t.MEDIO, t.CUERPO_2[-1][0]
-        self.assertAlmostEqual((alto_del_segundo - t.FALDON_DE) / lado, 0.85, delta=0.02)
-        self.assertAlmostEqual((t.GALERIA[0][0] - alto_del_segundo) / lado, 0.34, delta=0.01)
-        self.assertLess(t.PINACULO_PERFIL[0][1], alto_del_segundo)  # apoyado, no en el aire
+
+        def en_lados(z):
+            return (z - t.PIE_Z) / t.LADO
+
+        self.assertAlmostEqual(en_lados(optica.LAMPARA[2]), 4.105)  # la torre se mide desde su lámpara, que no se mueve
+        self.assertAlmostEqual(en_lados(t.CUERPO[-1][0]), 2.80, delta=0.05)
+        self.assertAlmostEqual((t.CUERPO_2[-1][0] - t.CUERPO[-1][0]) / t.LADO, 0.80, delta=0.03)
+        self.assertAlmostEqual((t.GALERIA[-1][0] - t.CUERPO_2[-1][0]) / t.LADO, 0.36, delta=0.03)
+        self.assertAlmostEqual(en_lados(t.PARARRAYOS), 55 / 11.75, delta=0.05)  # los 55 m, con lados de 11,75
+        self.assertAlmostEqual(2 * max(r for r, _ in t.CUPULA) / t.LADO, 0.28, delta=0.04)  # la linterna, pequeña
+        self.assertAlmostEqual(2 * t.PLATAFORMA[-1][1] / t.LADO, 32.40 / 11.75, delta=0.05)
+        self.assertLess(t.MURO_ALTO / t.LADO, 0.35)
+        self.assertLess(max(z + sz for _, _, z, _, _, sz in t.ROCAS), t.PIE_Z - t.MURO_ALTO + 0.1)  # el muro se ve
+
+    def test_el_pinaculo_es_un_cono_liso_que_nace_de_la_terraza(self):
+        t = self.torre
+        radios = [r for r, _ in t.PINACULO_PERFIL]
+        self.assertEqual(radios, sorted(radios, reverse=True))  # sin anillos ni molduras
+        self.assertLessEqual(t.PINACULO_PERFIL[0][1], t.CUERPO_2[-1][0])
+        self.assertLess(math.hypot(*t.PINACULO) - t.PINACULO_BASE, t.TERCERO)  # pegado al tercer cuerpo
+        self.assertLess(math.hypot(*t.PINACULO) + t.PINACULO_BASE, t.CUERPO_2[-1][1])  # y dentro de la terraza
+        self.assertGreater(t.PINACULO_Z - max(z for _, z in t.CUPULA), 0.12 * t.LADO)
+
+    def test_el_faldon_va_de_cuadrado_a_octogono_con_una_cuna_en_cada_esquina(self):
+        t = self.torre
+        anillos = t.faldon()
+        self.assertEqual({len(a) for a in anillos}, {20})
+
+        def lejos(p):
+            return math.hypot(p[0], p[1])
+
+        for i in range(4):
+            canto, pie, lomo, otro = (5 * i + j for j in (1, 2, 3, 4))
+            self.assertAlmostEqual(lejos(anillos[0][lomo]), t.MEDIO * math.sqrt(2), delta=0.06)  # la esquina del cuadrado
+            self.assertAlmostEqual(lejos(anillos[-1][lomo]), t.SEGUNDO)  # la cara del octógono
+            self.assertAlmostEqual(math.dist(anillos[0][canto], anillos[0][pie]), 0)
+            self.assertAlmostEqual(math.dist(anillos[-1][pie], anillos[-1][otro]), 0)  # acaba en punta
+            medio = anillos[len(anillos) // 2]
+            centro = [(a + b) / 2 for a, b in zip(medio[pie], medio[otro])]
+            self.assertGreater(lejos(medio[lomo]) - lejos(centro), 0.05 * t.LADO)  # la cuña sale de la cara
 
     def test_el_pinaculo_no_tapa_la_lente_y_asoma_junto_a_la_cupula(self):
         t = self.torre
@@ -412,11 +451,13 @@ class Torre(unittest.TestCase):
             for x in (desde, hasta):
                 lx, ly = proyecta(toma, x, optica.LAMPARA)
                 lente = t.RADIO_LENTE * optica.PX
+                sin_vara = t.pinaculo()[:-1]
                 suyos = [proyecta(toma, x, p) for p in t.pinaculo()]
                 self.assertGreater(min(math.hypot(px - lx, py - ly) for px, py in suyos), lente + 5, toma)
                 cupula = [proyecta(toma, x, p) for r, z in t.CUPULA for p in t._circulo(r, z)]
                 self.assertLess(min(px for px, _ in suyos), min(px for px, _ in cupula) - 3, toma)
-                self.assertLess(min(py for _, py in suyos), min(py for _, py in cupula) - 10, toma)
+                punta = min(proyecta(toma, x, p)[1] for p in sin_vara)
+                self.assertLess(punta, min(py for _, py in cupula) - 15, toma)  # la piedra, no el pararrayos
 
     def test_se_ven_dos_caras_y_la_torre_no_se_ensancha_de_mas(self):
         t = self.torre
@@ -428,7 +469,10 @@ class Torre(unittest.TestCase):
                              - proyecta(toma, x, t.en_cara(cara, -t.MEDIO, t.MEDIO, 4.0))[0])
                     self.assertGreater(ancho, 60, (toma, x, cara))
             fijo = tiempos.LINTERNA[toma][0]
-            self.assertLess(max(abs(px - fijo) for px, _ in en_pantalla(toma, t.silueta())), 160, toma)
+            self.assertLess(max(abs(px - fijo) for px, _ in en_pantalla(toma, t.silueta())), 135, toma)
+            muro = en_pantalla(toma, [p for nivel in t.PLATAFORMA for p in t.anillo(*nivel)])
+            self.assertGreater(max(abs(px - fijo) for px, _ in muro), 200, toma)  # mucho más ancha que la torre
+            self.assertTrue(all(0 < px < optica.ANCHO and py > 0 for px, py in muro + en_pantalla(toma, t.silueta())), toma)
 
 
 def modelada():
@@ -439,7 +483,7 @@ def modelada():
         mallas.append((nombre, material, list(vertices), list(caras)))
         return mock.MagicMock()
 
-    materiales = {n: n for n in ("sillar", "marco", "hueco", "contorno", "hierro", "cupula", "cristal", "lente")}
+    materiales = {n: n for n in ("sillar", "marco", "filo", "hueco", "contorno", "hierro", "cupula", "cristal", "lente")}
     with mock.patch.object(torre.tinta, "malla", malla):
         torre._torre(materiales, mock.MagicMock())
         torre._linterna(materiales, mock.MagicMock())
@@ -506,7 +550,7 @@ class Mallas(unittest.TestCase):
                  for i in range(-6, 7) for j in range(-6, 7) if i * i + j * j <= 36]
         opacas = [(nombre, triangulos(v, c)) for nombre, material, v, c in self.mallas
                   if material not in ("cristal", "lente")]
-        opacas = [(nombre, [tr for tr in lista if max(p[2] for p in tr) > 8.4]) for nombre, lista in opacas]  # los rayos pasan más altos
+        opacas = [(nombre, [tr for tr in lista if max(p[2] for p in tr) > t.TERRAZA_2]) for nombre, lista in opacas]  # los rayos pasan más altos
         for toma in ("entrada", "cierre"):
             desde, hasta = optica.PASEO[toma]
             for x in (desde, (desde + hasta) / 2, hasta):
@@ -521,6 +565,25 @@ class Mallas(unittest.TestCase):
                 # El pasamanos, una raya de lado a lado, y lo que suman los montantes: nada de un disco.
                 self.assertLess(baranda / len(lente), 0.15, (toma, x))
                 self.assertLess(tapados / len(lente), 0.3, (toma, x, quienes))
+
+    def test_el_haz_nace_en_la_lente_y_pasa_por_delante_de_la_torre(self):
+        opacas = [tri for _, material, v, c in self.mallas if material not in ("cristal", "lente")
+                  for tri in triangulos(v, c)]
+        for toma, plano in (("entrada", ENTRADA), ("cierre", CIERRE)):
+            desde, hasta = optica.PASEO[toma]
+            a, b = plano["tiempos"]["barrido"]
+            for n in (a, *range(a + 12, b, 6), b, plano["frames"] - 1):
+                v = tiempos.valores(plano, n)
+                x = desde + (hasta - desde) * v.camara
+                ojo = (x, -optica.DISTANCIA, optica.OJO)
+                eje, _ = optica.cono(ojo, lambda px, py: optica.rayo(toma, x, px, py), tiempos.LINTERNA[toma],
+                                     v.angulo, v.medio)
+                for h in (self.torre.RADIO_LENTE, 0.3, 0.6, 1.0, 1.6, 2.4, 3.5, 5.0, 6.5):
+                    p = [i + h * j for i, j in zip(optica.LAMPARA, eje)]
+                    cerca = optica.delante(ojo, p)
+                    for real, debido in zip(proyecta(toma, x, cerca), proyecta(toma, x, p)):
+                        self.assertAlmostEqual(real, debido, delta=1e-6)  # el mismo píxel
+                    self.assertFalse(any(corta(ojo, cerca, tri) for tri in opacas), (toma, n, h))
 
 
 class Gaviotas(unittest.TestCase):
@@ -542,9 +605,12 @@ class Gaviotas(unittest.TestCase):
                 self.assertFalse(any(map(a_la_vista, lista[n])), f"fotograma {n}: {lista[n]}")
             self.assertEqual(lista[a - 1] + lista[b + 1], [])
             torre = min(px for px, _ in en_pantalla("cierre", importa_torre().silueta()))
+            t = importa_torre()
+            muro = min(py for _, py in en_pantalla("cierre", [p for a in t.PLATAFORMA for p in t.anillo(*a)]))
             for n, tres in enumerate(lista):
                 for g in tres:
                     self.assertLess(g.x + g.envergadura / 2, torre, f"fotograma {n}")
+                    self.assertLess(g.y + g.envergadura / 2, muro, f"fotograma {n}")  # la plataforma, más ancha, queda debajo
                     self.assertTrue(90 <= g.envergadura <= 170, g)
 
     def test_no_se_pegan_unas_a_otras(self):

@@ -16,34 +16,53 @@ LAMPARA = Vector(optica.LAMPARA)
 Z_LAMPARA = optica.LAMPARA[2]
 
 #         x     y     z    sx   sy   sz
-ROCAS = ((0.0, 0.2, 0.0, 2.3, 2.0, 1.32), (-3.0, 0.5, 0.35, 1.75, 1.5, 1.65), (2.75, 0.9, 0.3, 1.75, 1.5, 1.55),
-         (-1.75, -1.55, 0.2, 1.45, 1.15, 1.05), (0.75, -1.9, 0.1, 1.25, 1.0, 0.85), (2.5, -1.35, 0.05, 1.35, 1.0, 0.85),
-         (-3.6, -1.5, 0.0, 1.15, 0.9, 0.8), (-0.5, -2.75, -0.05, 0.75, 0.6, 0.5), (4.25, 0.0, 0.0, 0.95, 0.8, 0.6),
-         (2.0, -3.0, -0.08, 0.7, 0.55, 0.42), (3.75, -2.0, -0.1, 0.6, 0.5, 0.42), (-2.6, -3.0, -0.1, 0.6, 0.5, 0.4),
-         (2.95, -4.25, -0.05, 0.85, 0.65, 0.55), (4.35, -4.0, -0.1, 0.55, 0.45, 0.38))
+ROCAS = ((0.0, 0.1, 0.0, 3.5, 3.1, 1.2), (-3.2, 0.4, 0.05, 1.6, 1.4, 1.15), (3.1, 0.7, 0.05, 1.7, 1.4, 1.1),
+         (-1.9, -2.3, 0.05, 1.5, 1.05, 0.9), (0.7, -2.6, 0.0, 1.5, 1.0, 0.8), (2.6, -1.9, 0.0, 1.4, 1.0, 0.85),
+         (-3.8, -1.5, 0.0, 1.15, 0.9, 0.7), (-0.6, -3.5, -0.05, 0.75, 0.6, 0.45), (4.4, -0.2, 0.0, 0.95, 0.8, 0.55),
+         (2.0, -3.4, -0.08, 0.7, 0.55, 0.4), (3.9, -2.1, -0.1, 0.6, 0.5, 0.4), (-2.7, -3.4, -0.1, 0.6, 0.5, 0.4),
+         (2.95, -4.25, -0.05, 0.85, 0.65, 0.5), (4.35, -4.0, -0.1, 0.55, 0.45, 0.38))
 GRANDES = 7  # las primeras, con más caras
 
+# Las proporciones, medidas en las fotos en lados del cuerpo cuadrado y desde su pie (ver GVAG-38). El tamaño de la
+# torre sale de ellas y de la altura de la lámpara, no al revés.
+CUERPO_ALTO, SEGUNDO_ALTO, TERCERO_ALTO = 2.80, 0.80, 0.36
+LAMPARA_SOBRE_GALERIA = 0.145
+PIE_Z = 1.65  # lo alto de la plataforma
+LADO = (Z_LAMPARA - PIE_Z) / (CUERPO_ALTO + SEGUNDO_ALTO + TERCERO_ALTO + LAMPARA_SOBRE_GALERIA)
+
+
+def _z(lados):
+    return PIE_Z + lados * LADO
+
+
 GIRO = math.radians(48)  # de la cara 0; la 3, a -42°, es la que coge el sol
-MEDIO = 0.95  # medio lado del cuerpo cuadrado
-PIE_Z, CORNISA_Z = 1.7, 6.19  # lo alto de la plataforma y donde acaba la cara lisa del cuerpo
-SEGUNDO, TERCERO = 0.75, 0.46  # apotema de los dos octógonos
-SUELO_GALERIA = 8.70
-RADIO_LINTERNA, RADIO_LENTE = 36 / optica.PX, 0.2
-# La banda: una hélice de dos hilos. En cada cara sube `SUBIDA` hacia la derecha; entre línea y línea hay `PASO`.
-BANDA_Z, SUBIDA, PASO = 2.1, 0.45, 0.9
-BANDA_ALTO, BANDA_SALE, FILO = 0.06, 0.03, 0.025
-VENTANA_W, VENTANA_H, DINTEL_H = 0.26, 0.48, 0.04
-DINTEL_VUELO = 0.04  # lo que sobresale por cada lado
-COLUMNAS = (0.27, 0.73)  # partes de la cara
-FILA_BAJA = 2.15  # la fila de abajo, de aquí a un `PASO` más arriba
-# Por cara, de arriba abajo: 1, abierta; 0, ciega.
-ABIERTAS = (((1, 0), (1, 1), (0, 1), (0, 1)), ((0, 1), (1, 0), (0, 0), (1, 0)),
-            ((1, 0), (0, 1), (1, 0), (0, 0)), ((0, 0), (0, 0), (0, 1), (0, 1)))
-PINACULO = (-0.52, 0.35)  # detrás de la linterna y a un lado
-PINACULO_PERFIL = ((0.17, 7.92), (0.15, 8.55), (0.175, 8.57), (0.175, 8.63), (0.14, 8.65), (0.12, 9.10), (0.145, 9.12),
-                   (0.145, 9.18), (0.11, 9.20), (0.09, 9.62), (0.115, 9.64), (0.115, 9.70), (0.075, 9.72), (0.05, 9.93),
-                   (0.0, 9.99))
-PARARRAYOS = 10.27
+MEDIO = LADO / 2  # medio lado del cuerpo cuadrado
+TERRAZA_1, TERRAZA_2 = _z(CUERPO_ALTO), _z(CUERPO_ALTO + SEGUNDO_ALTO)
+SUELO_GALERIA = _z(CUERPO_ALTO + SEGUNDO_ALTO + TERCERO_ALTO)
+CORNISA_Z = TERRAZA_1 - 0.05 * LADO  # donde acaba la cara lisa del cuerpo
+SEGUNDO, TERCERO, GALERIA_R = 0.39 * LADO, 0.225 * LADO, 0.26 * LADO  # apotemas
+PLATAFORMA_R, MURO_ALTO = 32.40 / 11.75 / 2 * LADO, 0.28 * LADO
+BARANDA_ALTO = 0.06 * LADO
+RADIO_LINTERNA, RADIO_LENTE = 0.14 * LADO, 0.06 * LADO
+# La banda: una hélice de un solo hilo. En cada cara sube un cuarto de `PASO` hacia la derecha; `BANDA_Z`, en la cara 3.
+PASO = 0.52 * LADO
+SUBIDA = PASO / 4
+BANDA_Z = _z(0.16) - 3 * SUBIDA
+BANDA_ALTO, BANDA_SALE, FILO = 0.035, 0.022, 0.014
+VENTANA_W, VENTANA_H, DINTEL_H = 0.145 * LADO, 0.25 * LADO, 0.03
+DINTEL_VUELO = 0.012 * LADO  # lo que sobresale por cada lado
+COLUMNAS = (0.31, 0.67)  # partes de la cara
+# Las ventanas caben entre estas alturas; la que nace por debajo del suelo se corta en él, como en la real.
+VENTANAS_DE, VENTANAS_A = _z(0.012), _z(2.62)
+# Por cara, de arriba abajo: 1, abierta; 0, ciega. La cara 3 tiene una fila menos.
+ABIERTAS = (((1, 0), (1, 1), (0, 1), (0, 1), (1, 1)), ((0, 0), (0, 1), (0, 0), (0, 1), (0, 1)),
+            ((0, 0), (0, 1), (0, 0), (0, 1), (0, 1)), ((0, 0), (0, 0), (0, 1), (0, 1)))
+PINACULO = (-0.26 * LADO, 0.09 * LADO)  # pegado al tercer cuerpo, algo por detrás de la linterna
+PINACULO_BASE, PINACULO_PUNTA, PINACULO_Z = 0.066 * LADO, 0.030 * LADO, _z(4.57)
+PINACULO_PERFIL = ((PINACULO_BASE, TERRAZA_2 - 0.05), (PINACULO_BASE, TERRAZA_2),
+                   (PINACULO_PUNTA, PINACULO_Z - 0.05), (PINACULO_PUNTA * 0.6, PINACULO_Z - 0.015), (0.0, PINACULO_Z))
+PARARRAYOS = _z(4.70)
+GARITA, GARITA_R = (-0.17 * LADO, -0.25 * LADO), 0.085 * LADO  # delante, pegada al tercer cuerpo
 
 # Prismas: (altura, apotema de las caras, apotema de las esquinas). Cuadrado si el segundo es √2 veces el primero.
 _RAIZ = math.sqrt(2)
@@ -57,26 +76,31 @@ def _octogono(z, a):
     return z, a, a
 
 
-PLATAFORMA = (_octogono(0.3, 1.6), _octogono(PIE_Z - 0.12, 1.6), _octogono(PIE_Z - 0.09, 1.66), _octogono(PIE_Z, 1.66))
-CUERPO = (_cuadrado(1.2, MEDIO), _cuadrado(CORNISA_Z, MEDIO), _cuadrado(CORNISA_Z + 0.05, MEDIO + 0.08),
-          _cuadrado(CORNISA_Z + 0.08, MEDIO + 0.08), _cuadrado(CORNISA_Z + 0.09, MEDIO + 0.13),
-          _cuadrado(CORNISA_Z + 0.17, MEDIO + 0.13))
-FALDON_DE, FALDON_A = CORNISA_Z + 0.17, CORNISA_Z + 0.82
-ALTO_SEGUNDO = 7.82
-# El faldón: curvo, de cuadrado (con un chaflán que no se ve) a octógono.
-_faldon = tuple((FALDON_DE + t * (FALDON_A - FALDON_DE), SEGUNDO + (MEDIO - SEGUNDO) * (1 - t) ** 2,
-                 SEGUNDO + (MEDIO * 1.40 - SEGUNDO) * (1 - t) ** 2) for t in (i / 8 for i in range(9)))
-CUERPO_2 = (*_faldon, _octogono(ALTO_SEGUNDO, SEGUNDO), _octogono(ALTO_SEGUNDO + 0.04, SEGUNDO + 0.07),
-            _octogono(ALTO_SEGUNDO + 0.08, SEGUNDO + 0.11), _octogono(ALTO_SEGUNDO + 0.15, SEGUNDO + 0.11))
-CUERPO_3 = (_octogono(ALTO_SEGUNDO + 0.14, TERCERO), _octogono(SUELO_GALERIA - 0.13, TERCERO),
-            _octogono(SUELO_GALERIA - 0.10, TERCERO + 0.05), _octogono(SUELO_GALERIA - 0.08, TERCERO + 0.05))
-GALERIA = (_octogono(SUELO_GALERIA - 0.08, 0.55), _octogono(SUELO_GALERIA, 0.55))
-PRISMAS = (PLATAFORMA, CUERPO, CUERPO_2, CUERPO_3, GALERIA)
-# (radio, altura) de lo redondo de la linterna.
-CRISTAL_Z = 9.36
-CUPULA = ((RADIO_LINTERNA, CRISTAL_Z), (0.49, CRISTAL_Z), (0.49, CRISTAL_Z + 0.04),
-          *((0.45 * math.cos(a), CRISTAL_Z + 0.04 + 0.24 * math.sin(a)) for a in (1.4 * i / 9 for i in range(10))),
-          (0.05, 9.66), (0.05, 9.70), (0.08, 9.73), (0.05, 9.77), (0.015, 9.79), (0.0, 9.86))
+def _alero(forma, z, a, alto, vuelo):
+    """Cornisa fina de dos escalones que acaba en `z`."""
+    return (forma(z - alto, a), forma(z - alto * 0.8, a + vuelo * 0.35), forma(z - alto * 0.5, a + vuelo * 0.45),
+            forma(z - alto * 0.42, a + vuelo), forma(z, a + vuelo))
+
+
+PLATAFORMA = (_octogono(0.3, PLATAFORMA_R), _octogono(PIE_Z - 0.07, PLATAFORMA_R),
+              _octogono(PIE_Z - 0.06, PLATAFORMA_R + 0.03), _octogono(PIE_Z, PLATAFORMA_R + 0.03))
+CUERPO = (_cuadrado(PIE_Z - 0.2, MEDIO), *_alero(_cuadrado, TERRAZA_1, MEDIO, 0.05 * LADO, 0.075 * LADO))
+CUERPO_2 = (_octogono(TERRAZA_1 - 0.02, SEGUNDO), *_alero(_octogono, TERRAZA_2, SEGUNDO, 0.075 * LADO, 0.05 * LADO))
+CUERPO_3 = (_octogono(TERRAZA_2 - 0.02, TERCERO), *_alero(_octogono, SUELO_GALERIA - 0.03, TERCERO, 0.05 * LADO, 0.02 * LADO))
+GALERIA = (_octogono(SUELO_GALERIA - 0.03, GALERIA_R), _octogono(SUELO_GALERIA, GALERIA_R))
+PRISMAS = (CUERPO, CUERPO_2, CUERPO_3, GALERIA)
+FALDON_A = TERRAZA_1 + 0.43 * LADO  # hasta donde suben las cuñas de las esquinas
+# (radio, altura) de lo redondo.
+CRISTAL_Z = SUELO_GALERIA + 0.235 * LADO
+_R = RADIO_LINTERNA
+CUPULA = ((_R, CRISTAL_Z), (_R + 0.025, CRISTAL_Z), (_R + 0.025, CRISTAL_Z + 0.025),
+          *((_R * math.cos(a), CRISTAL_Z + 0.025 + 0.095 * LADO * math.sin(a)) for a in (1.4 * i / 9 for i in range(10))),
+          (0.028, CRISTAL_Z + 0.115 * LADO), (0.028, CRISTAL_Z + 0.125 * LADO), (0.045, CRISTAL_Z + 0.142 * LADO),
+          (0.028, CRISTAL_Z + 0.16 * LADO), (0.0, CRISTAL_Z + 0.175 * LADO))
+_G, _GZ = GARITA_R, TERRAZA_2 + 0.17 * LADO
+GARITA_PERFIL = ((_G, TERRAZA_2 - 0.02), (_G, _GZ), (_G * 1.22, _GZ + 0.02), (_G * 1.22, _GZ + 0.045),
+                 *((_G * 1.02 * math.cos(a), _GZ + 0.045 + 0.085 * LADO * math.sin(a)) for a in (1.35 * i / 7 for i in range(8))),
+                 (0.03, _GZ + 0.045 + 0.10 * LADO), (0.0, _GZ + 0.045 + 0.115 * LADO))
 
 _luz = None
 
@@ -115,15 +139,42 @@ def tramos_de_banda():
 
 
 def ventanas():
-    """(cara, u, z del centro, abierta): 4 filas de 2 por cara, entre línea y línea de la banda."""
+    """(cara, u, z del centro, alto, abierta): filas de 2, entre línea y línea de la banda."""
     lista = []
     for cara in range(4):
         for columna, t in enumerate(COLUMNAS):
-            z = banda_z(cara, t, 0) + PASO / 2
-            z += PASO * math.ceil((FILA_BAJA - z) / PASO)
-            lista += [(cara, (2 * t - 1) * MEDIO, z + PASO * fila, bool(ABIERTAS[cara][3 - fila][columna]))
-                      for fila in range(4)]
+            suyas = []
+            for k in range(-4, 8):
+                z = banda_z(cara, t, k) + (PASO - DINTEL_H) / 2
+                abajo, arriba = max(z - VENTANA_H / 2, VENTANAS_DE), z + VENTANA_H / 2
+                if arriba - abajo > 0.6 * VENTANA_H and arriba < VENTANAS_A:
+                    suyas.append(((abajo + arriba) / 2, arriba - abajo))
+            lista += [(cara, (2 * t - 1) * MEDIO, z, alto, bool(ABIERTAS[cara][len(suyas) - 1 - fila][columna]))
+                      for fila, (z, alto) in enumerate(suyas)]
     return lista
+
+
+def faldon(pasos=10):
+    """Los anillos del paso de cuadrado a octógono: las caras se abren abajo y en cada esquina hay una cuña de piedra.
+
+    Por cuadrante: los dos cantos de la cara, y en la esquina el pie de la cuña, su lomo y el otro pie.
+    """
+    fuera, canto = MEDIO * 1.03, SEGUNDO * math.tan(math.pi / 8)
+    anillos = []
+    for j in range(pasos + 1):
+        t = j / pasos
+        cara = SEGUNDO + (fuera - SEGUNDO) * max(1 - 1.5 * t, 0.0) ** 2
+        lomo = SEGUNDO / _RAIZ + (fuera - SEGUNDO / _RAIZ) * (1 - t) ** 2.1
+        centro = SEGUNDO / _RAIZ
+        puntos = []
+        for i in range(4):
+            c, s = math.cos(GIRO + i * math.pi / 2), math.sin(GIRO + i * math.pi / 2)
+            pie = (canto + (centro - canto) * t, cara + (centro - cara) * t)
+            # (a lo largo de la cara, lejos del eje); la esquina siguiente es la de la derecha.
+            for u, lejos in ((-canto, cara), (canto, cara), pie, (lomo, lomo), pie[::-1]):
+                puntos.append((lejos * s + u * c, -lejos * c + u * s, TERRAZA_1 - 0.01 + t * (FALDON_A - TERRAZA_1)))
+        anillos.append(puntos)
+    return anillos
 
 
 def _circulo(radio, z, centro=(0.0, 0.0), lados=32):
@@ -137,9 +188,9 @@ def pinaculo():
 
 
 def silueta():
-    """Puntos que abarcan toda la torre."""
+    """Puntos que abarcan toda la torre, sin la plataforma."""
     prismas = [p for prisma in PRISMAS for nivel in prisma for p in anillo(*nivel)]
-    return prismas + [p for r, z in CUPULA for p in _circulo(r, z)] + pinaculo()
+    return prismas + [p for r, z in CUPULA for p in _circulo(r, z)] + pinaculo() + [p for a in faldon() for p in a]
 
 
 def _malla_de_anillos(nombre, anillos, material, coleccion, suave, tapas=True):
@@ -174,17 +225,24 @@ def _caja(nombre, cara, plano, u, z, ancho, alto, sale, material, coleccion):
 
 
 def _ventana(cara, plano, u, z, ancho, alto, abierta, m, coleccion):
-    _caja("marco", cara, plano, u, z, ancho, alto, 0.02, m["marco"], coleccion)
-    _caja("vano", cara, plano, u, z, ancho - 0.09, alto - 0.09, 0.03, m["hueco" if abierta else "sillar"], coleccion)
-    _caja("dintel", cara, plano, u, z + alto / 2 + DINTEL_H / 2, ancho + 2 * DINTEL_VUELO, DINTEL_H, 0.065, m["sillar"], coleccion)
-    _caja("filo", cara, plano, u, z + alto / 2 - FILO / 2, ancho + 2 * DINTEL_VUELO, FILO, 0.045, m["contorno"], coleccion)
+    """El marco, perfilado por fuera y por dentro. La abierta tiene el hueco abajo y es ciega arriba."""
+    dentro = 0.24 * ancho
+    _caja("perfil", cara, plano, u, z, ancho + 0.018, alto + 0.018, 0.006, m["filo"], coleccion)
+    _caja("marco", cara, plano, u, z, ancho, alto, 0.014, m["marco"], coleccion)
+    _caja("perfil", cara, plano, u, z, ancho - dentro, alto - dentro, 0.017, m["filo"], coleccion)
+    _caja("vano", cara, plano, u, z, ancho - dentro - 0.024, alto - dentro - 0.024, 0.020, m["sillar"], coleccion)
+    if abierta:
+        hueco = 0.62 * (alto - dentro)
+        _caja("hueco", cara, plano, u, z - (alto - dentro - hueco) / 2, ancho - dentro, hueco, 0.024, m["hueco"], coleccion)
+    _caja("dintel", cara, plano, u, z + alto / 2 + DINTEL_H / 2, ancho + 2 * DINTEL_VUELO, DINTEL_H, 0.045, m["sillar"], coleccion)
+    _caja("filo", cara, plano, u, z + alto / 2 - FILO / 2, ancho + 2 * DINTEL_VUELO, FILO, 0.032, m["filo"], coleccion)
 
 
 def _banda(m, coleccion):
     """La línea en relieve, y por debajo su filo de tinta. En las esquinas los tramos cierran a inglete."""
     for cara, t0, t1, k in tramos_de_banda():
         for abajo, arriba, sale, material in ((-BANDA_ALTO / 2, BANDA_ALTO / 2, BANDA_SALE, m["sillar"]),
-                                              (-BANDA_ALTO / 2 - FILO, -BANDA_ALTO / 2, BANDA_SALE / 2, m["contorno"])):
+                                              (-BANDA_ALTO / 2 - FILO, -BANDA_ALTO / 2, BANDA_SALE / 2, m["filo"])):
             atras, delante = ([((2 * t - 1) * lejos, lejos, banda_z(cara, t, k) + dz)
                                for t, dz in ((t0, abajo), (t1, abajo), (t1, arriba), (t0, arriba))]
                               for lejos in (MEDIO - 0.01, MEDIO + sale))
@@ -210,22 +268,25 @@ def _torre(m, coleccion):
               for nombre, prisma, material in (("plataforma", PLATAFORMA, "sillar"), ("cuerpo", CUERPO, "sillar"),
                                                ("segundo", CUERPO_2, "sillar"), ("tercero", CUERPO_3, "sillar"),
                                                ("galeria", GALERIA, "sillar"))]
+    piezas.append(_malla_de_anillos("faldon", faldon(), m["sillar"], coleccion, 25))
     _banda(m, coleccion)
-    for cara, u, z, abierta in ventanas():
-        _ventana(cara, MEDIO, u, z, VENTANA_W, VENTANA_H, abierta, m, coleccion)
+    for cara, u, z, alto, abierta in ventanas():
+        _ventana(cara, MEDIO, u, z, VENTANA_W, alto, abierta, m, coleccion)
     for cara, abierta in enumerate((True, False, True, False)):
-        _ventana(cara, SEGUNDO, 0.0, 7.41, 0.22, 0.36, abierta, m, coleccion)
-        _ventana(cara, TERCERO, 0.0, 8.27, 0.16, 0.24, not abierta, m, coleccion)
+        _ventana(cara, SEGUNDO, 0.0, TERRAZA_1 + 0.40 * LADO, 0.13 * LADO, 0.23 * LADO, abierta, m, coleccion)
+        _ventana(cara, TERCERO, 0.0, TERRAZA_2 + 0.17 * LADO, 0.09 * LADO, 0.15 * LADO, not abierta, m, coleccion)
     piezas.append(_torno("cupula", CUPULA, m["cupula"], coleccion))
     # El techo por dentro, liso: el rayado de la cúpula se juntaría en el centro.
-    _torno("techo", ((0.47, CRISTAL_Z - 0.02), (0.47, CRISTAL_Z - 0.004)), m["hierro"], coleccion)
+    _torno("techo", ((_R - 0.01, CRISTAL_Z - 0.02), (_R - 0.01, CRISTAL_Z - 0.004)), m["hierro"], coleccion)
     piezas.append(_torno("pinaculo", PINACULO_PERFIL, m["sillar"], coleccion, 24, centro=PINACULO))
-    _torno("pararrayos", ((0.014, 9.95), (0.014, PARARRAYOS)), m["hierro"], coleccion, 8, centro=PINACULO)
-    _torno("baranda", _aro(0.54, SUELO_GALERIA + 0.17, 0.016), m["hierro"], coleccion, tapas=False)
+    _torno("pararrayos", ((0.009, PINACULO_Z - 0.03), (0.009, PARARRAYOS)), m["hierro"], coleccion, 8, centro=PINACULO)
+    piezas.append(_torno("garita", GARITA_PERFIL, m["sillar"], coleccion, 24, centro=GARITA))
+    baranda = GALERIA_R - 0.01
+    _torno("baranda", _aro(baranda, SUELO_GALERIA + BARANDA_ALTO, 0.010), m["hierro"], coleccion, tapas=False)
     for i in range(16):
-        _barra(0.54, (i + 0.5) / 16 * math.tau, SUELO_GALERIA, SUELO_GALERIA + 0.17, 0.012, m["hierro"], coleccion)
+        _barra(baranda, (i + 0.5) / 16 * math.tau, SUELO_GALERIA, SUELO_GALERIA + BARANDA_ALTO, 0.007, m["hierro"], coleccion)
     for i in range(10):
-        _barra(RADIO_LINTERNA, (i + 0.35) / 10 * math.tau, SUELO_GALERIA, CRISTAL_Z, 0.015, m["hierro"], coleccion)
+        _barra(RADIO_LINTERNA, (i + 0.35) / 10 * math.tau, SUELO_GALERIA, CRISTAL_Z, 0.009, m["hierro"], coleccion)
     return piezas
 
 
@@ -238,7 +299,7 @@ def _linterna(m, coleccion):
                    _torno("lente", bola, m["lente"], coleccion)):
         objeto.visible_shadow = False
     _luz = bpy.data.lights.new("linterna", "POINT")
-    _luz.color, _luz.shadow_soft_size = (0.85, 0.95, 1.0), 0.18
+    _luz.color, _luz.shadow_soft_size = (0.85, 0.95, 1.0), RADIO_LENTE
     objeto = bpy.data.objects.new("linterna", _luz)
     objeto.location = LAMPARA
     coleccion.objects.link(objeto)
@@ -291,13 +352,14 @@ def construir(m, coleccion, semilla):
     azar = np.random.default_rng(semilla)
     piezas = _torre(m, coleccion)
     _linterna(m, coleccion)
+    torre = len(piezas)
     for i, medidas in enumerate(ROCAS):
         puntos = azar.normal(size=(90 if i < GRANDES else 45, 3))
         puntos /= np.linalg.norm(puntos, axis=1)[:, None]
         puntos *= azar.uniform(0.84, 1.06, (len(puntos), 1))
         piezas.append(_roca(puntos, medidas, m["roca"], coleccion))
-    for pieza in piezas:
-        _contorno(pieza, m["contorno"], coleccion)
+    for i, pieza in enumerate(piezas):
+        _contorno(pieza, m["contorno"], coleccion, 0.013 if i < torre else 0.022)
 
 
 def encender(m, x):
