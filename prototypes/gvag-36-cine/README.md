@@ -12,9 +12,11 @@ frente) está en el commit 425f5ff.
 | `guion.py` | la línea de tiempo: de un segundo, todos los mandos; sin argumentos, comprueba continuidad (barca, mirada y haz), proa, recorrido de la luz, foco, letras, ola, gaviotas y duración, y sale en rojo si algo se pasa de sus límites (con el Python de Blender; `--todo`, tabla más fina) |
 | `ola.py` | la ola del final, desde 15,17 s: una cinta con perfil propio (crece, vuelca, se rompe), sus rociones y gotas, la espuma que tapa la cámara y cómo se hunden las letras. Tiene reloj propio, de 12,2 a 15,7; `COMPAS` dice a qué ritmo corre |
 | `aves.py` | las gaviotas: sus círculos y cómo escapan de la ola una a una; sin argumentos, cuándo levanta cada una, cuánto le saca a la ola y lo grande que se ve |
+| `torre.py` | la Torre de Hércules del lado del faro: sus piezas, sin Blender |
 | `nodos.py` | atajos para montar materiales |
 | `escena.py` | monta la Escena y la renderiza; los mandos para el vídeo, en su cabecera |
 | `calibra.py` | busca el color que hay que emitir para que AgX devuelva los colores exactos de la marca (versión 1) |
+| `tanda.sh` | una tanda reanudable del Render final a 1920×1080 y 24 fps. **Sin probar** |
 | `blender.sh`, `medir.py` | esperan memoria libre y turno de `gvrun`, abren Blender sin ventana y miden tiempo y memoria |
 
 ## Cómo se repite
@@ -98,3 +100,41 @@ Código anterior: 2,9 GB de RAM y 5,4 GB de GPU. La máquina iba cargada en las 
 
 **Falta:** 18,7, 19,3 y 20,3 a calidad final y 18,7 y 20,3 con `--obturador`: la tanda se cortó porque la máquina se quedaba sin memoria. Su aspecto solo está mirado en ensayos de 960×540.
 Flojo: motas de humo sueltas en la cara a 19,3 s; la cresta aún algo rocosa a 18,2 s; la junta de la ola con el mar, recta; el agua no se abre contra las letras.
+
+## La versión final: de 0 a 15 s (parada el 2026-12-27, para seguir por la noche)
+
+El Render entero **no se ha lanzado**. Fotograma `n` = segundo × 24; la ola nace en el 364, así que la primera parte es del 0 al 363 y la segunda, del 364 al 538.
+
+Lo hecho: la Torre de Hércules en granito (`torre.py`, `granito()`), acantilado con relieve sin pliegues (`acantilados()`), haz más tenue y ancho, agua que cae de las letras, mármol con pátina,
+mar más mate (`MAR_ROMO`) y `--limpia color|guia`, que quita el grano con OpenImageDenoise en el compositor, antes del brillo.
+
+Medido en el segundo 15,0 a 1920×1080, con la máquina cargada (carga de 6 a 18). «Rinde» son los segundos del fotograma, sin contar 2 a 7,5 s de montaje. El grano es la sigma de Immerkaer en niveles de 0 a 255, en
+la piedra de la Torre y en el mar cercano; ahí también cuenta la textura, así que **solo compara filas con el mismo mar**. En el cielo y el haz da 0,40 a 0,42 en todas: no distingue la trama, que se juzgó a ojo.
+
+| Ensayo | Muestras | Limpieza | Mar | Rinde | Torre | Mar cercano | A la vista, a 1:1 |
+|---|---|---|---|---|---|---|---|
+| g32 | 32 | no | antes | 48,9 | 2,42 | 2,35 | trama en el haz, motas en las sombras de la Torre |
+| g32d | 32 | guia | antes | 46,0 | 2,35 | 2,28 | casi igual que g32 |
+| g64 | 64 | no | antes | 72,0 | 2,19 | 2,10 | haz sin trama; quedan motas leves en las sombras |
+| g64d | 64 | guia | antes | 91,7 | 2,12 | 2,03 | casi limpia |
+| **h64c** | 64 | color | mate | 85,6 | 1,73 | 1,09 | **la más limpia:** haz y Torre sin grano; puntos de brillo en el agua cercana |
+| h64v | 64 | guia, bruma de 2 | mate | 188,2 | 1,73 | 1,15 | cuesta el doble, 7,2 GB de GPU y llena el búfer de sombras: descartada |
+| h64o | 64 | guia, `--obturador 180:4:24` | mate | 104,0 | 1,82 | 0,55 | la trama vuelve al haz y las motas a la cornisa: descartada |
+
+- **Elegido por ahora:** `--samples 64 --limpia color`, sin obturador. A unos 91 s por fotograma son unas 9 h para 0-363 y 13,6 h para los 539: **estimado de un solo fotograma**, y la ola puede costar más.
+- **Obturador, de 0 a 15 s, no hace falta:** el único giro rápido (27 a 34 px por fotograma, de 5 a 6 s) cae con la imagen borrosa por el deslumbre; a 6,5 s son 8 px y en el resto, menos de 6. En la ola, sin decidir.
+- El barrido de 0 a 9 s a 480×270 (19 fotogramas, 6 s cada uno) no enseña fallos de bulto. Se cortó ahí: de 9,5 a 15 s falta.
+
+**Falta en el primer tramo:** comparar con 128 y 256 muestras; tres fotogramas seguidos, para ver si el grano o la limpieza bailan; mirar a 1080p los segundos 2,5 y 9,5 con lo elegido y el último retoque del mar
+cercano; probar `tanda.sh`: que corta, que devuelve 10, que sigue y que rehace un `.parte.png`.
+
+**Falta en la ola** (los últimos cambios de `ola.py` no se han visto en ninguna imagen): cresta de 18,2 a 18,7 s, que aún recuerda a nieve; letras a 18,7-19,0, que parecían losas sin salpicadura; junta recta con el mar a 20,3;
+gotas que de cerca parecen puntos cuadrados; obturador.
+
+**Para seguir.** Primero la prueba, con `GVAG_OUT`, `GVAG_DATOS` y `GVAG_ROCAS` puestas. La orden se repite: sale con 10 mientras queden fotogramas y con 0 al acabar.
+
+    GVAG_MINUTOS=2 ./tanda.sh prueba 226 228 --samples 64 --limpia color
+
+Si corta, sigue y sale limpia, el tramo, desde una copia congelada del código:
+
+    ./tanda.sh final 0 363 --samples 64 --limpia color
