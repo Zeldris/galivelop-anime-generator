@@ -4,7 +4,7 @@
 
 **Objetivo:** la persona, al ver el Previo de `entrada` (2026-12-27): «es muy rápido» y «el haz de luz no está bien hecho».
 
-**Estado:** en marcha.
+**Estado:** hecha en su rama; falta el sí de la persona al Previo.
 
 ## Qué falla hoy
 
@@ -19,10 +19,33 @@
 - **Ritmo:** `entrada` pasa a 5 s (150 fotogramas). Es una propuesta de la sesión, no una decisión de la persona: P-m0jhh7 pide 3,2 s y su sonido ya está hecho, así que alargarla
   obliga a `galivelop-video-generator` a rehacerlo. Los tiempos son datos: volver a 96 es cambiar `planos.json`. No se le avisa hasta que la persona vea el Previo.
 
+## Cómo se hizo
+
+- **Gira como el de un faro.** La clave `baja` de `tiempos.haz` lo activa: `desde` y `hasta` pasan a ser el azimut visto desde arriba, y `baja`, los grados que cae hacia el agua. Sale hacia
+  la cámara, se abre a la derecha, cruza la zona del texto, toca el agua y se esconde detrás de la torre. Sin `baja`, la lámina de siempre: es lo que usa `cierre`.
+- **`bruma.py` suma la luz a lo largo de cada mirada**, sin muestras al azar: ni grano ni parpadeo. Dos láminas, una detrás de la torre (que la tapa) y otra delante. La bruma es un ruido
+  de tres escalas, giradas entre sí para que no salgan ladrillos, que deriva despacio.
+- **El color se mezcla con lo de detrás, no se suma**, así que no quema. Las láminas cuelgan de la colección `haz` y llevan alfa; la capa suelta no se ha sacado (GVAG-7). La estela del
+  agua es del material del mar: va en `fondo`.
+- **Agua, rocas y espuma:** el mar recibe dónde cae el haz y su reflejo, que la torre tapa; una luz ancha que gira con él da en las rocas; la espuma está en penumbra hasta que la alumbra.
+- **Tiempos (30 fps):** encendido 0-14, barrido 12-84, apagado 84-98, zona quieta 85-113, ola 114-149. Volver a 96 fotogramas es solo `planos.json`; los tests prueban también esa versión.
+
+## Medidas
+
+| Qué | Antes | Después |
+|---|---|---|
+| Segundos por fotograma, `previo`, Plano entero | 1,18 (96) | 2,16 (150) |
+| Segundos por fotograma, `estable`, sueltos (no son los mismos) | 2,55 (4) | 3,76 (5) |
+
+- `cierre` 40, 90, 104 y 117 en `previo`: psnr infinito contra los de 611f566. No se ha comparado el resto.
+- Zona del texto: máximo de 14, 24 y 31 (R, G, B) del 81 al 114 en `previo`, y en el 100 a 1080p.
+- Diferencia media de luz entre fotogramas seguidos, en `previo`: sube y baja sin picos sueltos hasta la ola. A 1080p no se han sacado seguidos.
+
 ## Aceptación
 
-- [ ] El haz se ve sin interrupciones durante el barrido, sin aparecer ni desaparecer de golpe, y a 1080p no parece un recorte.
-- [ ] La zona del texto (x 640-1800, y 270-870) queda barrida y luego lisa y oscura, con al menos 1 s quieta antes de la ola.
-- [ ] `cierre`, los mismos píxeles que antes, con su haz: la persona lo da por perfecto.
-- [ ] Fotogramas seguidos sin parpadeo. Segundos por fotograma, antes y después.
+- [ ] El haz se ve sin interrupciones durante el barrido, sin aparecer ni desaparecer de golpe, y a 1080p no parece un recorte. Salvo en el 81 y el 82, en que pasa por detrás de la torre
+  y casi no se ve: lo juzga la persona en el Previo.
+- [x] La zona del texto (x 640-1800, y 270-870) queda barrida y luego lisa y oscura, con al menos 1 s quieta antes de la ola.
+- [x] `cierre`, los mismos píxeles que antes, con su haz: la persona lo da por perfecto. Comprobado en cuatro fotogramas.
+- [x] Fotogramas seguidos sin parpadeo. Segundos por fotograma, antes y después. Seguidos, solo en `previo`.
 - [ ] La persona da el sí al Previo nuevo, también a los 5 s.
