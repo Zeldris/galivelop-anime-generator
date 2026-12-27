@@ -8,7 +8,6 @@ import dia
 import muelle
 import optica
 import tinta
-import torre
 from optica import DISTANCIA, FOCAL, OJO
 from torre import ROCAS
 
@@ -65,18 +64,9 @@ def _a_la_sombra(x, y, pilotes):
 
 
 def reflejado(x, y, fondo, camara):
-    """(x, altura) de lo que se ve reflejado en ese punto del agua, de algo que está a la distancia `fondo` de la torre."""
+    """(x, altura) de lo que se ve reflejado en ese punto del agua, de algo cuya `y` es `fondo`."""
     veces = (fondo + DISTANCIA) / (y + DISTANCIA)
     return camara + (x - camara) * veces, OJO * (veces - 1) * ESTIRA
-
-
-def perfil_de_la_torre(toma):
-    """[(altura, izquierda, derecha)], de abajo arriba: la plataforma y el cuerpo, con la vuelta de la toma."""
-    filas = []
-    for z, a, d in (*torre.PLATAFORMA, *torre.CUERPO[1:]):
-        equis = [torre.girado(toma, p)[0] for p in torre.anillo(z, a, d)]
-        filas.append((z, min(equis), max(equis)))
-    return filas
 
 
 def al_sol(por_x, por_y):
@@ -86,18 +76,14 @@ def al_sol(por_x, por_y):
 
 
 def _reflejos(x, y, toma):
-    """(torre, rocas): de 0 a 1, cuánto se reflejan en cada punto; hacia los lados se deshacen."""
+    """De 0 a 1, cuánto se reflejan las rocas en cada punto; hacia los lados se deshacen."""
     camara = sum(optica.PASEO[toma]) / 2
-    alturas, izquierda, derecha = map(np.array, zip(*perfil_de_la_torre(toma)))
-    ex, z = reflejado(x, y, 0.0, camara)
-    dentro = np.minimum(ex - np.interp(z, alturas, izquierda), np.interp(z, alturas, derecha) - ex)
-    de_torre = np.clip(0.55 + dentro / 0.7, 0, 1) * (z > 0)
     de_roca = np.zeros_like(x)
     for rx, ry, rz, sx, sy, sz in ROCAS:
         ex, z = reflejado(x, y, ry, camara)
         ancho = sx * np.sqrt(np.clip(1 - ((z - rz) / sz) ** 2, 0, 1))
         de_roca = np.maximum(de_roca, np.clip(0.5 + (ancho - np.abs(ex - rx)) / 0.5, 0, 1) * (z > 0) * (z < rz + sz))
-    return de_torre, de_roca
+    return de_roca
 
 
 def _malla(material, coleccion):
@@ -113,7 +99,7 @@ def _malla(material, coleccion):
     datos.update(calc_edges=True)
     datos.shade_smooth()
     datos.materials.append(material)
-    for nombre in ("espuma", "pie", "sombra", "cresta", "cerca", "sol", "lejos", "orilla", "torre", "rocas"):
+    for nombre in ("espuma", "pie", "sombra", "cresta", "cerca", "sol", "lejos", "orilla", "rocas"):
         datos.attributes.new(nombre, "FLOAT", "POINT")
     objeto = bpy.data.objects.new("mar", datos)
     objeto.visible_shadow = False
@@ -154,9 +140,8 @@ def construir(m, coleccion, toma, lados, semilla, pilotes=()):
     _datos = _malla(m["mar"], coleccion)
     cerca = np.repeat(np.clip(1.4 - d / 90, 0, 1), COLUMNAS).astype(np.float32)
     _datos.attributes["cerca"].data.foreach_set("value", cerca)
-    de_torre, de_roca = _reflejos(x, y, toma)
     for nombre, valor in (("sombra", _a_la_sombra(x, y, pilotes)), ("lejos", np.repeat(lejania(d), COLUMNAS)),
-                          ("orilla", np.clip(roca, 0, 9)), ("torre", de_torre), ("rocas", de_roca)):
+                          ("orilla", np.clip(roca, 0, 9)), ("rocas", _reflejos(x, y, toma))):
         _datos.attributes[nombre].data.foreach_set("value", valor.ravel().astype(np.float32))
 
 

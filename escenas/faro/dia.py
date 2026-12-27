@@ -28,7 +28,6 @@ TONOS = {
     "agua_2": ((0, "#58b5de"), (0.3, "#2f9ccb"), (0.6, "#0d4c6b"), (1, "#0b151b")),
     "agua_3": ((0, "#8fd0ea"), (0.3, "#4aaed6"), (0.6, "#125a7d"), (1, "#0b151b")),
     "agua_4": ((0, "#bfe4f3"), (0.3, "#63bbdd"), (0.6, "#176a91"), (1, "#0b151b")),
-    "reflejo_torre": ((0, "#8b9688"), (0.3, "#54797f"), (0.6, "#133f55"), (1, "#0b151b")),  # su ocre, apagado por el agua
     "reflejo_rocas": ((0, "#9ab6c5"), (0.3, "#5d9ab6"), (0.6, "#14506e"), (1, "#0b151b")),
     "pantalla": ((0, "#3fb3e6"), (0.3, "#3aa9dc"), (1, "#2f86ad")),  # la de la consola, encendida
     "pluma": ((0, "#e4ebef"), (0.5, "#a9bac4"), (1, "#5f7582")),  # las gaviotas

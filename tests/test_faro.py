@@ -994,7 +994,7 @@ class AguaDeDia(unittest.TestCase):
         self.assertLess(claridad(dia.tono("agua_4", 0)), claridad(dia.tono("bajo", 0)) - 15)  # y no se pierde en el cielo
 
     def test_de_noche_los_tonos_del_dia_acaban_en_el_del_agua(self):
-        for nombre in (*self.AZULES[1:], "reflejo_torre", "reflejo_rocas"):
+        for nombre in (*self.AZULES[1:], "reflejo_rocas"):
             self.assertEqual(dia.tono(nombre, 1), dia.tono("agua", 1), nombre)
 
     def test_la_lejania_va_de_cero_al_pie_del_cuadro_a_uno_en_el_horizonte(self):
@@ -1020,15 +1020,8 @@ class AguaDeDia(unittest.TestCase):
                                        proyecta("cierre", camara, (x, -8.0, 0.0))[0])
                 self.assertLess(self.mar.reflejado(x, 5.0, 0.0, camara)[1], 0)  # detrás no hay reflejo
 
-    def test_lo_que_se_refleja_tiene_las_medidas_de_la_torre(self):
-        for toma in optica.PASEO:
-            filas = self.mar.perfil_de_la_torre(toma)
-            alturas = [z for z, _, _ in filas]
-            self.assertEqual(alturas, sorted(alturas))
-            self.assertAlmostEqual(alturas[-1], self.torre.TERRAZA_1)
-            abajo = self.torre.anillo(*self.torre.PLATAFORMA[0])
-            self.assertAlmostEqual(filas[0][2], max(self.torre.girado(toma, p)[0] for p in abajo))
-            self.assertLess(filas[-1][2], filas[0][2])  # el cuerpo es más estrecho que la plataforma
+    def test_de_la_torre_no_queda_reflejo_ocre(self):
+        self.assertEqual([n for n in dia.TONOS if n.startswith("reflejo")], ["reflejo_rocas"], "vuelve a parecer arena")
 
 
 class Datos(unittest.TestCase):
