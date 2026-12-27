@@ -198,7 +198,8 @@ class Entrega(Base):
         self.assertEqual(contrato.entrega(ficha)[1],
                          "Sin comprobar aquí: los archivos (sin --carpeta), lo pedido (sin --encargo).")
         pedido = self.encargo(bucle=True, marcas=[{"tramo": [0, 1], "que": "x"}],
-                              escrito=[{"donde": "a", "texto": "b"}], zonas=[{"nombre": "n", "caja": [1, 1, 2, 2], "tramo": [0, 1], "maximo": 2}])
+                              escrito=[{"donde": "a", "texto": "b"}],
+                              zonas=[{"nombre": "n", "caja": [1, 1, 2, 2], "tramo": [0, 1], "maximo": 2}])
         self.assertEqual(contrato.entrega(ficha, pedido, str(self.carpeta))[1],
                          "Sin comprobar aquí: las marcas de tiempo, el bucle, la luz de las zonas, el texto escrito.")
 
