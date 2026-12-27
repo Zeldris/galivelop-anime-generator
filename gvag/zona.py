@@ -36,12 +36,11 @@ def _validar(donde, z, entrada):
         raise Fallo(f"{donde}: «maximo» tiene que ser un número entre 0 y 255")
 
 
-def zonas_de(plano):
-    """Las zonas del Plano; valida el archivo entero."""
+def zonas_apuntadas(plano):
+    """Las zonas del Plano, o [] si no hay `zonas.json` o no está en él; valida el archivo entero."""
     ruta = plano.carpeta / "zonas.json"
-    sin = f"{plano.id} no tiene zonas del texto: se apuntan en {ruta}"
     if not ruta.exists():
-        raise Fallo(sin)
+        return []
     datos = p.leer_json(ruta)
     if not isinstance(datos, dict):
         raise Fallo(f"{ruta}: tiene que ser un objeto")
@@ -58,9 +57,15 @@ def zonas_de(plano):
         nombres = [z["nombre"] for z in zonas]
         if len(set(nombres)) != len(nombres):
             raise Fallo(f"{donde}: hay dos zonas con el mismo nombre")
-    if plano.nombre not in datos:
-        raise Fallo(sin)
-    return datos[plano.nombre]
+    return datos.get(plano.nombre, [])
+
+
+def zonas_de(plano):
+    """Las zonas del Plano, que tiene que tenerlas."""
+    zonas = zonas_apuntadas(plano)
+    if not zonas:
+        raise Fallo(f"{plano.id} no tiene zonas del texto: se apuntan en {plano.carpeta / 'zonas.json'}")
+    return zonas
 
 
 def caja_en(serie, caja):
