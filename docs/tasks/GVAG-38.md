@@ -5,7 +5,8 @@
 **Objetivo:** el faro de `escenas/faro/` pasa a ser la Torre de Hércules (A Coruña). Lo pide la persona (2026-12-26): «que el faro sea la torre de hercules», en la apertura y
 en el cierre.
 
-**Estado:** en curso. Fusionada en `gvag-5-faro` (`a4dbdb5`), pero el 2026-12-27 la persona ve los Previos y dice que no es la Torre de Hércules: hay que rehacerla. Rehecha, y con el haz saliendo solo por el cristal; falta que la persona la vea junto a las fotos.
+**Estado:** en curso. Fusionada en `gvag-5-faro` (`a4dbdb5`), pero el 2026-12-27 la persona ve los Previos y dice que no es la Torre de Hércules: hay que rehacerla. Rehecha, y con el haz saliendo solo por el cristal. La persona dio el sí a las fijas el 2026-12-27: la torre con el haz recortado y la
+piedra ocre. Faltan los Previos.
 
 ## Alcance
 
@@ -49,7 +50,8 @@ La obra es del siglo XVIII y se modela desde cero: no entra ningún Modelo, foto
 
 ## Aceptación
 
-- [ ] La persona la reconoce como la Torre de Hércules a 1080p en `entrada` 60 y `cierre` 40 y 117, junto a fotos desde varios ángulos.
+- [x] La persona la reconoce como la Torre de Hércules a 1080p en `entrada` 60 y `cierre` 40 y 117, junto a fotos desde varios ángulos. Sí del
+      2026-12-27, a las fijas, no al Previo ni al Render.
 - [x] La linterna, en su píxel, (321, 270) y (1446, 236); la zona del texto, dentro de los límites de GVAG-5: máximo 22 de 255 en `entrada` 60 (`estable`) y en la zona del enlace de `cierre` 130 (`previo`).
 - [x] Las gaviotas no la tocan: la tercera sale algo antes (`vuelo.py`), y el test usa el ancho real de la torre.
 - [ ] Ventanas, barandas y banda no parpadean entre fotogramas seguidos. Con la torre nueva, sin mirar: se ve en los Previos.
@@ -74,7 +76,7 @@ corrigiendo que se ven dos caras en escorzo:
 | Plataforma, ancho | 2,76 (32,40 m) | 2,76 |
 
 - La linterna sigue en su píxel, (321, 270) y (1446, 236): con las proporciones reales, el lado mide 1,81 unidades (152 px) y el pie queda casi donde estaba.
-- La banda es una hélice de un solo hilo, no de dos. Filas de ventanas: 4 en la cara del sol y 5 en las otras; la de abajo de la cara en sombra, cortada por el suelo.
+- La banda es una hélice de un solo hilo, no de dos. Filas de ventanas: en `entrada`, 4 en la cara del sol y 5 en la de sombra, con la de abajo de esta cortada por el suelo; en `cierre`, con la media vuelta, las dos caras que se ven tienen 5 y ninguna cortada.
 - El haz sale solo por el cristal: ver «El haz».
 - La piedra tiene color propio, cálido de día y gris azulado de noche (`piedra` en `dia.py`), con sillares pequeños; el grabado son sus juntas. Las rocas, con el dibujo de antes, recolocadas y más bajas para que se vea el muro.
 - Están la garita y la caseta de la plataforma. No están las farolas del muro, los cables del pináculo ni la línea vertical junto a las esquinas. Las cuñas salen algo más curvas que las reales.
@@ -96,6 +98,9 @@ Pedido por la persona el 2026-12-27: la luz no salía del foco al apuntar hacia 
 | Sin haz, tapado por la galería | 36 a 95 (45° a 73°) | 115 a 167 (139° a 123°) |
 
 En `cierre`, el haz está apagado hasta el 78 y desde el 168.
+
+Consecuencia: la luz sobre el agua, la roca y la espuma que pedía GVAG-5 se pierde. El haz y el foco se cortan antes de bajar: el eje solo toca el agua dentro del cuadro
+en `entrada` 34 y 35 y en `cierre` 113 y 114, con 1,4° o menos de media abertura. Y `apaga` ([147, 168] en `cierre`) ya no se nota, porque el haz está tapado desde el 115.
 
 El haz barre así las zonas acordadas con vídeo, medido en una rejilla de 20 × 10 px: el 78 % de la del texto (`entrada`) y el 91 % de la del enlace (`cierre`); antes, el 100 %.
 Quedan sin barrer la esquina de abajo a la izquierda de la del texto (de x 640, bajo y 450, a x 1365, en y 865) y la de abajo a la derecha de la del enlace (x de 985 a 1200, y de 407 a 520).
@@ -121,5 +126,6 @@ La hoja está fuera de git, en la carpeta de salidas, `comparaciones/torre-de-he
 
 ## Ojo
 
+- `torre.ventana` no incluye el pináculo. Hoy no importa; con otros ángulos en `planos.json`, el haz podría atravesarlo.
 - `tests/test_faro.py` compara las gaviotas con la torre sin la plataforma, que es más ancha y queda por debajo de ellas.
 - `muelle.py`, `haz.py` y `escena.py` usan funciones de `torre.py`.

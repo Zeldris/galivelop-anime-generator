@@ -397,7 +397,7 @@ class Torre(unittest.TestCase):
         self.assertEqual(lista, t.ventanas())  # un fotograma depende solo de `n`
         for cara in range(4):
             suyas = [v for v in lista if v[0] == cara]
-            self.assertEqual(len(suyas), 8 if cara == 3 else 10)  # 4 filas en la cara del sol y 5 en las demás
+            self.assertEqual(len(suyas), 8 if cara == 3 else 10)  # en `entrada`, 4 filas en la cara del sol y 5 en las demás
             self.assertEqual({v[4] for v in suyas}, {True, False})
         for cara, u, z, alto, _ in lista:
             medio = t.VENTANA_W / 2 + t.DINTEL_VUELO
@@ -432,8 +432,28 @@ class Torre(unittest.TestCase):
         self.assertAlmostEqual(en_lados(t.PARARRAYOS), 55 / 11.75, delta=0.05)  # los 55 m, con lados de 11,75
         self.assertAlmostEqual(2 * t.RADIO_LINTERNA / t.LADO, 0.29, delta=0.03)  # el cristal: 0,32, 0,26 y 0,29 en las fotos
         self.assertAlmostEqual(2 * t.PLATAFORMA[-1][1] / t.LADO, 32.40 / 11.75, delta=0.05)
-        self.assertLess(t.MURO_ALTO / t.LADO, 0.35)
-        self.assertLess(max(z + sz for _, _, z, _, _, sz in t.ROCAS), t.PIE_Z - t.MURO_ALTO + 0.1)  # el muro se ve
+        rocas = max(z + sz for _, _, z, _, _, sz in t.ROCAS)
+        self.assertLess(t.PLATAFORMA[0][0], rocas)  # el muro nace entre las rocas, no flota
+        asoma = (t.PLATAFORMA[-1][0] - rocas) / t.LADO
+        self.assertTrue(0.2 < asoma < 0.35, f"el muro asoma {asoma} lados sobre las rocas")
+
+    def test_la_vuelta_de_la_toma_gira_la_torre_y_no_las_rocas(self):
+        t = self.torre
+        for toma in ("entrada", "cierre"):
+            coleccion, piezas, rocas = mock.MagicMock(objects=[]), [], []
+
+            def pone(lista):
+                lista.append(mock.MagicMock())
+                coleccion.objects.append(lista[-1])
+                return lista[-1]
+
+            with mock.patch.multiple(t, _torre=lambda *_: [pone(piezas)], _linterna=lambda *_: pone(piezas),
+                                     _roca=lambda *_: pone(rocas), _contorno=mock.MagicMock()):
+                t.construir(mock.MagicMock(), coleccion, 0, toma)
+            self.assertEqual([p.rotation_euler.z for p in piezas], [t.VUELTA[toma]] * 2, toma)
+            self.assertEqual(len(rocas), len(t.ROCAS))
+            for roca in rocas:
+                self.assertIsInstance(roca.rotation_euler.z, mock.MagicMock, toma)  # sin tocar
 
     def test_el_pinaculo_es_un_cono_liso_que_nace_de_la_terraza(self):
         t = self.torre
@@ -638,11 +658,67 @@ class Mallas(unittest.TestCase):
                 self.assertEqual(con, list(range(con[0], con[-1] + 1)), (toma, x))  # ni se va ni vuelve
 
 
+def importa_haz(torre):
+    """El haz sin Blender, sobre esa torre."""
+    with mock.patch.dict(sys.modules, {**{n: mock.MagicMock() for n in ("bpy", "bmesh", "mathutils", "numpy")}, "torre": torre}):
+        import haz
+    return haz
+
+
 class Foco(unittest.TestCase):
+    RECORTADOS = (("entrada", ENTRADA, (24, 33)), ("cierre", CIERRE, (100, 111)))
+
+    @classmethod
+    def setUpClass(cls):
+        cls.torre = importa_torre()
+        cls.haz = importa_haz(cls.torre)
+
+    def recortados(self):
+        """(toma, n, cámara, valores, primero, último) de fotogramas en que la torre tapa parte del haz."""
+        for toma, plano, fotogramas in self.RECORTADOS:
+            desde, hasta = optica.PASEO[toma]
+            for n in fotogramas:
+                v = tiempos.valores(plano, n)
+                x = desde + (hasta - desde) * v.camara
+                primero, ultimo = abertura(self.torre, toma, x, v.angulo, v.medio)
+                self.assertTrue(0.2 < ultimo - primero < 1.8, (toma, n))
+                yield toma, n, x, v, primero, ultimo
+
+    def test_la_lamina_solo_lleva_los_rayos_que_salen_por_el_cristal(self):
+        haz = self.haz
+        for toma, n, x, v, primero, ultimo in self.recortados():
+            rayos = haz.rayos(toma, x, v, primero, ultimo)
+            self.assertEqual(len(rayos), haz.RAYOS + 1)
+            for (nace, otro, giro), s in ((rayos[0], primero), (rayos[-1], ultimo)):
+                sitio, hacia = optica.rayo_del_haz(tiempos.LINTERNA[toma], v.angulo, v.medio, self.torre.radio_del_haz(), s)
+                px, py = proyecta(toma, x, nace)
+                self.assertAlmostEqual(px, sitio[0], delta=1e-6, msg=(toma, n, s))
+                self.assertAlmostEqual(py, sitio[1], delta=1e-6, msg=(toma, n, s))
+                # Un tramo corto: lejos, el rayo puede pasar por detrás de la cámara.
+                cerca = [a + (b - a) / 100 for a, b in zip(nace, otro)]
+                qx, qy = proyecta(toma, x, cerca)
+                va = math.degrees(math.atan2(qy - py, qx - px))
+                self.assertAlmostEqual((va - hacia + 180) % 360 - 180, 0, delta=1e-6, msg=(toma, n, s))
+                self.assertAlmostEqual(giro, math.acos(-s) / math.pi)
+
+    def test_el_foco_abre_lo_mismo_que_se_ve(self):
+        haz = self.haz
+        for toma, n, x, v, primero, ultimo in self.recortados():
+            eje, abre, energia = haz.foco(toma, x, v, primero, ultimo)
+            agua = min(optica.LAMPARA[2] / max(-eje[2], 1e-6), haz.LARGO)
+            self.assertGreater(abre, haz.FOCO_MINIMO)
+            medio = math.atan(math.tan(abre / 2) * (agua - haz.SALIDA) / agua)  # el que tiene al llegar al agua
+            caen = sorted((g - v.angulo + 180) % 360 - 180 for g in bordes_del_cono(toma, x, eje, medio))
+            for real, s in zip(caen, (primero, ultimo)):
+                self.assertAlmostEqual(real, v.medio * s, delta=0.01, msg=(toma, n))
+            self.assertAlmostEqual(energia, 5200 * v.haz, msg=(toma, n))
+            # Más estrecho de lo que Blender sabe hacer: se queda en el mínimo y pierde fuerza.
+            _, abre, energia = haz.foco(toma, x, v, 0.0, 0.01)
+            self.assertEqual(abre, haz.FOCO_MINIMO)
+            self.assertTrue(0 < energia < 1000 * v.haz, (toma, n, energia))
+
     def test_alumbra_los_mismos_rayos_que_se_ven_y_sin_haz_no_alumbra(self):
-        torre = importa_torre()
-        with mock.patch.dict(sys.modules, {**{n: mock.MagicMock() for n in ("bpy", "bmesh", "mathutils", "numpy")}, "torre": torre}):
-            import haz
+        torre, haz = self.torre, self.haz
         for toma, plano, sin, con in (("entrada", ENTRADA, (12, 60), (24, 29, 33)), ("cierre", CIERRE, (40, 117, 170), (100, 105, 111))):
             desde, hasta = optica.PASEO[toma]
             for n in sin + con:

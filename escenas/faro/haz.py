@@ -38,19 +38,40 @@ def construir(m, coleccion, toma):
     coleccion.objects.link(_foco)
 
 
-def _extender(toma, x, v, primero, ultimo):
-    """Pone la lámina entre esos dos rayos. Cada uno guarda su `giro`: el recorte no mueve los trazos."""
-    linterna, sitios, giros, lejos = tiempos.LINTERNA[toma], [], [], []
-    rayos = []
+def rayos(toma, x, v, primero, ultimo):
+    """Los rayos de la lámina entre esos dos: (donde nace, otro punto suyo, giro).
+
+    Cada uno guarda su `giro`: el recorte no mueve los trazos.
+    """
+    linterna, lista = tiempos.LINTERNA[toma], []
     for i in range(RAYOS + 1):
         s = primero + (ultimo - primero) * i / RAYOS
         (px, py), hacia = optica.rayo_del_haz(linterna, v.angulo, v.medio, torre.radio_del_haz(), s)
         c, d = math.cos(math.radians(hacia)), math.sin(math.radians(hacia))
-        nace, otro = (Vector(optica.en_plano(toma, x, px + k * c, py + k * d)) for k in (0, 100))
-        rayos.append((nace, (otro - nace).normalized(), math.acos(-min(max(s, -1.0), 1.0)) / math.pi))
+        nace, otro = (optica.en_plano(toma, x, px + k * c, py + k * d) for k in (0, 100))
+        lista.append((nace, otro, math.acos(-min(max(s, -1.0), 1.0)) / math.pi))
+    return lista
+
+
+def foco(toma, x, v, primero, ultimo):
+    """(eje, abertura, energía) del foco, abierto lo justo para llegar al agua tan ancho como lo que se ve."""
+    ojo = (x, -optica.DISTANCIA, optica.OJO)
+    eje, medio = optica.cono(ojo, lambda px, py: optica.rayo(toma, x, px, py), tiempos.LINTERNA[toma],
+                             v.angulo + v.medio * (primero + ultimo) / 2, v.medio * (ultimo - primero) / 2)
+    agua = min(optica.LAMPARA[2] / max(-eje[2], 1e-6), LARGO)
+    abre = 2 * math.atan(math.tan(medio) * agua / (agua - SALIDA))
+    return eje, max(abre, FOCO_MINIMO), 5200 * v.haz * min(abre / FOCO_MINIMO, 1.0)
+
+
+def _extender(toma, x, v, primero, ultimo):
+    """Pone la lámina entre esos dos rayos, por filas, de la lente hacia fuera."""
+    lista, sitios, giros, lejos = [], [], [], []
+    for nace, otro, giro in rayos(toma, x, v, primero, ultimo):
+        nace = Vector(nace)
+        lista.append((nace, (Vector(otro) - nace).normalized(), giro))
     for j in range(PASOS + 1):
         h = LARGO * j / PASOS
-        for nace, hacia, giro in rayos:
+        for nace, hacia, giro in lista:
             sitios.extend(nace + h * hacia)
             giros.append(giro)
             lejos.append(h)
@@ -61,17 +82,12 @@ def _extender(toma, x, v, primero, ultimo):
 
 
 def _alumbrar(toma, x, v, primero, ultimo):
-    """El foco, abierto lo justo para llegar al agua tan ancho como lo que se ve."""
-    ojo = (x, -optica.DISTANCIA, optica.OJO)
-    eje, medio = optica.cono(ojo, lambda px, py: optica.rayo(toma, x, px, py), tiempos.LINTERNA[toma],
-                             v.angulo + v.medio * (primero + ultimo) / 2, v.medio * (ultimo - primero) / 2)
+    eje, abre, energia = foco(toma, x, v, primero, ultimo)
     eje = Vector(eje)
-    agua = min(LAMPARA.z / max(-eje.z, 1e-6), LARGO)
     _foco.matrix_world = (Matrix.Translation(LAMPARA + eje * SALIDA)
                           @ (-eje).to_track_quat("Z", "Y").to_matrix().to_4x4())
-    abre = 2 * math.atan(math.tan(medio) * agua / (agua - SALIDA))
-    _foco.data.spot_size = max(abre, FOCO_MINIMO)
-    _foco.data.energy = 5200 * v.haz * min(abre / FOCO_MINIMO, 1.0)
+    _foco.data.spot_size = abre
+    _foco.data.energy = energia
 
 
 def apuntar(m, toma, x, v):
