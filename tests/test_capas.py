@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 import zlib
+from unittest import mock
 from pathlib import Path
 
 from dobles import ENTRADA, REPO, Arbol
@@ -122,12 +123,52 @@ class Capas(Arbol):
         self.assertEqual({capa: len(v) for capa, v in vistos.items()},
                          {"fondo": 6, "ola": 3, "ola-mascara": 3, "ola-borde": 3})
         for capa, visibles, transparente in (
-                ("fondo", ["foco", "halo", "hueco"], False), ("ola", ["agua", "agua_canto"], True),
-                ("ola-mascara", ["hueco.001"], True), ("ola-borde", ["agua", "agua_canto"], True)):
+                ("fondo", ["foco", "halo", "hueco"], False), ("ola", ["agua", "agua_canto", "espuma"], True),
+                ("ola-mascara", ["hueco.001"], True), ("ola-borde", ["agua", "agua_canto", "espuma"], True)):
             for d in vistos[capa]:
                 self.assertEqual((d["visibles"], d["transparente"]), (visibles, transparente), capa)
-        self.assertEqual(vistos["ola-borde"][0]["colores"], {"agua": [0, 0, 0, 1], "agua_canto": [1, 1, 1, 1]})
-        self.assertIsNone(vistos["ola"][0]["colores"]["agua"])
+        for d in vistos["ola-borde"]:
+            # El canto mezclado en el agua sale blanco, con su factor; la mezcla con otro color, negra.
+            self.assertEqual(d["colores"], {"agua": {"a": [0, 0, 0, 1], "b": [1, 1, 1, 1], "factor": True},
+                                            "agua_canto": [1, 1, 1, 1], "espuma": [0, 0, 0, 1]})
+        self.assertIsNotNone(vistos["ola"][0]["colores"]["agua"]["factor"])
+        self.assertIsNone(vistos["ola"][0]["colores"]["agua"]["a"])
+
+    def medidas(self):
+        return capas.leer_medidas(self.destino() / ".trabajo" / "medidas.jsonl")
+
+    def test_apunta_si_habia_cono(self):
+        self.con_render()
+        self.capas(GVAG_SIN_CONO="1,4")
+        self.assertEqual({n: m.get("cono") for n, m in self.medidas().items()},
+                         {n: n not in (1, 4) for n in range(6)})
+
+    def test_cortada_tras_el_png_no_pierde_el_dato_del_cono(self):
+        self.con_render()
+        self.no_capas("falló con código 11", GVAG_FALSO="corta:fondo/0002.png", GVAG_SIN_CONO="2")
+        self.capas(GVAG_SIN_CONO="2")
+        self.assertIs(self.medidas()[2].get("cono"), False)
+
+    def test_un_corte_al_crear_las_carpetas_no_deja_la_orden_negandose(self):
+        destino, trabajo = self.tmp / "d", self.tmp / "d" / ".trabajo"
+        crear = Path.mkdir
+
+        def cortar(ruta, *args, **kwargs):
+            crear(ruta, *args, **kwargs)
+            if ruta.name == "fondo":
+                raise KeyboardInterrupt
+
+        with mock.patch.object(Path, "mkdir", cortar), self.assertRaises(KeyboardInterrupt):
+            capas._preparar(destino, trabajo)
+        self.assertTrue((destino / "fondo").is_dir())
+        capas._preparar(destino, trabajo)
+        self.assertTrue((destino / "haz").is_dir())
+
+    def test_capas_sin_marca_siguen_sin_mezclarse(self):
+        destino = self.tmp / "d"
+        (destino / "fondo").mkdir(parents=True)
+        with self.assertRaisesRegex(capas.Fallo, "se empezaron con otro código"):
+            capas._preparar(destino, destino / ".trabajo")
 
     def test_cortada_no_rehace_lo_hecho(self):
         self.con_render()
@@ -188,11 +229,11 @@ class Comprobar(unittest.TestCase):
             (self.destino / capa).mkdir()
             for n in capas.fotogramas_de(capa, 8, [4, 7]):
                 (self.destino / capa / f"{n:04d}.png").write_bytes(png(8, 4, capas.COLOR[capa]))
-        self.medidas = {n: {"n": n, "pct": 0.0, "max": 1, "haz_vacio": True,
+        self.medidas = {n: {"n": n, "pct": 0.0, "max": 1, "haz_vacio": True, "cono": False,
                             "huellas": {"fondo": f"f{n}", "haz": "vacio"}} for n in range(8)}
         for n in range(4, 8):
             blanca = 255 if n >= 6 else 0
-            self.medidas[n].update(cubre=1.0 if n >= 5 else 0.3, mascara=[blanca, blanca, blanca / 255])
+            self.medidas[n].update(cubre=1.0 if n >= 5 else 0.3, ola_se_ve=True, borde_vacio=False, mascara=[blanca, blanca, blanca / 255])
             self.medidas[n]["huellas"]["ola-mascara"] = str(blanca)
 
     def fallos(self, ola=(4, 7)):
@@ -240,9 +281,23 @@ class Comprobar(unittest.TestCase):
 
     def test_haz_repetido_sin_estar_vacio(self):
         for n in (1, 2):
-            self.medidas[n].update(haz_vacio=False)
+            self.medidas[n].update(haz_vacio=False, cono=True)
             self.medidas[n]["huellas"]["haz"] = "cono"
         self.falla("haz: el 2 es igual que el anterior y no está vacío")
+
+    def test_haz_con_algo_sin_haber_cono(self):
+        self.medidas[2].update(haz_vacio=False)
+        self.medidas[2]["huellas"]["haz"] = "estela"
+        self.falla("haz: en el 2 no hay cono y no está vacío")
+
+    def test_ola_a_la_vista_con_el_borde_vacio(self):
+        self.medidas[4].update(borde_vacio=True)
+        self.falla("ola-borde: en el 4 la ola se ve y el borde está vacío")
+
+    def test_el_borde_puede_ir_vacio_sin_ola_o_tapandolo_todo(self):
+        self.medidas[4].update(borde_vacio=True, ola_se_ve=False)
+        self.medidas[5].update(borde_vacio=True)
+        self.assertEqual(self.fallos(), [])
 
     def test_el_montaje_no_casa(self):
         self.medidas[3].update(pct=0.06, max=9)

@@ -59,10 +59,14 @@ def escribir_png(ruta, puntos):
 
 
 def sacar_haz(render, fondo):
-    """El cono, por diferencia: el alfa más pequeño que lleva `fondo` al `render`, y su color."""
+    """El cono, por diferencia: el alfa más pequeño que lleva `fondo` al `render`, y su color.
+
+    Un nivel de 8 bits no cuenta: junto al 0 o al 255 pediría un alfa enorme.
+    """
     a, f = uno(render), uno(fondo)
-    sube = np.where(a > f, (a - f) / np.maximum(1 - f, 1e-6), 0)
-    baja = np.where(a < f, (f - a) / np.maximum(f, 1e-6), 0)
+    d, base = render.astype(np.int16) - fondo, fondo.astype(np.int16)
+    sube = np.maximum(d - 1, 0) / np.maximum(255 - base, 1)
+    baja = np.maximum(-d - 1, 0) / np.maximum(base, 1)
     alfa = (np.ceil(np.maximum(sube, baja).max(-1) * 255 - 1e-3) / 255).astype(np.float32)
     color = f + (a - f) / np.maximum(alfa, 1 / 255)[..., None]
     color[alfa <= 0] = 0
@@ -103,6 +107,19 @@ def _huella(puntos):
     return hashlib.sha1(puntos.tobytes()).hexdigest()
 
 
+def leer_conos(ruta):
+    """{n: si había cono}; vale la última, y una línea cortada no cuenta."""
+    conos = {}
+    with open(ruta, encoding="utf-8") as f:
+        for linea in f:
+            try:
+                dato = json.loads(linea)
+                conos[dato["n"]] = dato["cono"]
+            except (ValueError, KeyError, TypeError):
+                pass
+    return conos
+
+
 def mezclar(pedido, n):
     """Las capas finales del fotograma `n`, en disco, y su medida."""
     nombre, trabajo, destino = f"{n:04d}.png", pedido["trabajo"], pedido["destino"]
@@ -126,7 +143,8 @@ def mezclar(pedido, n):
     haz = np.zeros_like(fondo) if con_ola else sacar_haz(render[..., :3], rgb)
     guardar("fondo", copia=crudo)
     guardar("haz", haz)
-    medida = {"n": n, "haz_vacio": not haz[..., 3].any(), "huellas": {"fondo": _huella(rgb), "haz": _huella(haz)}}
+    medida = {"n": n, "cono": leer_conos(os.path.join(trabajo, "cono.jsonl"))[n], "haz_vacio": not haz[..., 3].any(),
+              "huellas": {"fondo": _huella(rgb), "haz": _huella(haz)}}
     if not con_ola:
         medida.update(medir(render, rgb, haz))
         return medida
@@ -135,9 +153,13 @@ def mezclar(pedido, n):
     final = ajustar_ola(render[..., :3], rgb, ola, hueco)
     guardar("ola", final)
     guardar("ola-mascara", mascara)
-    guardar("ola-borde", ocho(uno(borde[..., 0]) * uno(borde[..., 3])))
+    # Con el alfa de la `ola` entregada, no con el de Blender: si no, al teñir queda un filo sin teñir.
+    canto = ocho(uno(borde[..., 0]) * uno(final[..., 3]))
+    guardar("ola-borde", canto)
     medida.update(medir(render, rgb, haz, hueco, mascara, final))
-    medida["cubre"] = round(float((ola[..., 3] >= 253).mean()), 6)
+    medida["cubre"] = round(float((final[..., 3] >= 253).mean()), 6)
+    medida["ola_se_ve"] = bool(final[..., 3].any())
+    medida["borde_vacio"] = not canto.any()
     medida["mascara"] = [int(mascara.min()), int(mascara.max()), round(float(mascara.mean()) / 255, 6)]
     medida["huellas"]["ola-mascara"] = _huella(mascara)
     return medida

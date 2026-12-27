@@ -82,11 +82,12 @@ def _preparar(destino, trabajo):
     if not igual:
         raise Fallo(f"las capas de {destino} se empezaron con otro código: no se mezclan. Mueve esa carpeta y repite "
                     "la orden")
+    # La marca, antes que las carpetas de las capas: un corte en medio no las deja sin dueño.
+    _escribir(marca, codigo + "\n")
     for carpeta in [destino / c for c in CAPAS] + [trabajo / c for c in CRUDAS]:
         carpeta.mkdir(parents=True, exist_ok=True)
     for resto in [*destino.rglob("*.parcial.*"), *destino.rglob("*.parcial")]:
         resto.unlink()
-    _escribir(marca, codigo + "\n")
     for guion in GUIONES:
         _copiar(p.PAQUETE / guion, trabajo / guion)
 
@@ -197,6 +198,13 @@ def comprobar(destino, frames, tamano, ola, medidas):
             fallos.append(f"fondo: el {n} es igual que el anterior")
         if not ahora["haz_vacio"] and ahora["huellas"]["haz"] == antes["huellas"]["haz"]:
             fallos.append(f"haz: el {n} es igual que el anterior y no está vacío")
+    for n in range(frames):
+        if not medidas[n]["cono"] and not medidas[n]["haz_vacio"]:
+            fallos.append(f"haz: en el {n} no hay cono y no está vacío: a `fondo` le falta algo del Render")
+    for n in range(ola[0], ola[1] + 1):
+        m = medidas[n]
+        if m["ola_se_ve"] and m["cubre"] < TOPE_OLA and m["borde_vacio"]:
+            fallos.append(f"ola-borde: en el {n} la ola se ve y el borde está vacío")
     for n in range(frames):
         if medidas[n]["pct"] > TOPE_PCT:
             fallos.append(f"montaje: en el {n}, el {medidas[n]['pct']:.3f} % de los píxeles se va más de 2 niveles del "
