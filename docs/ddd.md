@@ -95,12 +95,12 @@ renderiza es de quien lo hace.
 
 ## 7. Contrato con quien pide
 
-**Encargo**, por Plano: `id`, para qué escena del vídeo, qué se ve y qué tiene que hacer sentir, `frames` y `fps`, `size`, `background` (`opaque` o
-`transparent`), marca, referencias, marcas de tiempo a las que algo tiene que ocurrir (un golpe de música, una sílaba), fecha y qué no puede salir.
+Cómo pedir y cómo comprobar: [`contrato.md`](contrato.md). Los campos los fijan los esquemas, y solo ellos: el **Encargo**, en
+[`encargo.1.schema.json`](../gvag/esquemas/encargo.1.schema.json); la Ficha de la **Entrega**, en
+[`entrega.1.schema.json`](../gvag/esquemas/entrega.1.schema.json).
 
-**Entrega**, por Plano: los fotogramas en PNG numerados desde 0, su Ficha, un vídeo ligero para verlo y, si sirve de fondo a un rótulo, la zona que
-queda lisa. Los fotogramas van fuera de git, en una carpeta del equipo con sus sumas sha256 (D-15); en el commit que entrega `gvsd` van la Ficha y la Escena, porque `gvsd`
-solo entrega lo que está en git.
+La Entrega son los fotogramas en PNG numerados desde 0, su Ficha y un vídeo ligero para verlo. Los fotogramas van fuera de git, en una carpeta del
+equipo con sus sumas sha256 (D-15); en el commit que entrega `gvsd` van la Ficha y la Escena, porque `gvsd` solo entrega lo que está en git.
 
 Quien pide manda la duración cerrada **después** de tener la voz y la música: rehacer un Plano por medio segundo puede costar otra noche.
 
