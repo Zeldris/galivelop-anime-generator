@@ -356,14 +356,18 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-40
 - Refs: GVAG-41, GVAG-42
-- Status: open
+- Status: answered
 - Asked: 2026-12-27
 - Question: Previo nuevo de la entrada del faro (5 s, haz que gira y ola nueva): ¿das el sí para la versión final? Con 5 s hay que rehacer su sonido.
 - Recommendation: sí, si la ola y el ritmo convencen en movimiento
+- Answer: sí: perfecta
+- Answered: 2026-12-27
 
 ## Q-41
 - Refs: GVAG-41
-- Status: open
+- Status: answered
 - Asked: 2026-12-27
 - Question: Previo nuevo del cierre del faro (6 s, con la ola nueva): ¿das el sí para la versión final?
 - Recommendation: sí, si la ola convence en movimiento
+- Answer: sí: perfecto
+- Answered: 2026-12-27
