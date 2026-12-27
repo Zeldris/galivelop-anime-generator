@@ -3,10 +3,11 @@ import json
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
-from gvag import esquema  # noqa: E402
+from gvag import contrato, esquema  # noqa: E402
 
 
 class Esquema(unittest.TestCase):
@@ -60,8 +61,16 @@ class Esquema(unittest.TestCase):
                 esquema.validar(reglas, {})
 
     def test_los_esquemas_del_repo_solo_usan_lo_conocido(self):
-        for ruta in (REPO / "gvag" / "esquemas").glob("*.json"):
+        rutas = sorted((REPO / "gvag" / "esquemas").glob("*.json"))
+        admitidos = {nombre for formatos in contrato.FORMATOS.values() for nombre in formatos.values()}
+        self.assertTrue(admitidos)
+        self.assertLessEqual(admitidos, {r.name for r in rutas})
+        for ruta in rutas:
             esquema.validar(json.loads(ruta.read_text(encoding="utf-8")), {})
+
+    def test_un_valor_demasiado_anidado_para_escribirlo(self):
+        with mock.patch.object(esquema.json, "dumps", side_effect=RecursionError):
+            self.fallos({"type": "object"}, [[]], "tiene que ser un objeto, y es algo demasiado anidado")
 
 
 if __name__ == "__main__":

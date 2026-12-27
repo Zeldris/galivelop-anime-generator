@@ -53,7 +53,10 @@ def _igual(a, b):
 
 
 def _ver(valor):
-    texto = json.dumps(valor, ensure_ascii=False)
+    try:
+        texto = json.dumps(valor, ensure_ascii=False)
+    except RecursionError:  # al leerlo cupo, al escribirlo ya no
+        return "algo demasiado anidado"
     return texto if len(texto) <= 60 else texto[:57] + "..."
 
 

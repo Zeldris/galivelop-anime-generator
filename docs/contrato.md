@@ -75,8 +75,8 @@ Con todo bien dice una línea por Plano y los avisos; si no, todos los fallos y 
 La Petición lleva ese JSON dentro de un bloque ` ```json ` en el cuerpo:
 
 ```sh
-gvsd send galivelop-anime-generator --type activo --title "Plano: ..." --body-file peticion.md
 bin/gvag encargo peticion.md           # antes de mandarla, comprueba el mismo archivo
+gvsd send galivelop-anime-generator --type activo --title "Plano: ..." --body-file peticion.md
 ```
 
 El Encargo aceptado se guarda aquí en `encargos/<id de la Petición>.json`. Un cambio se acuerda en el hilo y se corrige ahí.
@@ -98,8 +98,11 @@ bin/gvag entrega <plano>.json --encargo encargo.json --carpeta <salida>/<carpeta
 
 Sin `--encargo` no compara con lo pedido; sin `--carpeta` no mira los archivos (con ella lee varios GB). Dice todos los fallos y sale con 1.
 
+La Ficha, además, tiene que casar consigo misma: `carpeta` es `entregas/<escena>/<plano>/<nivel>-<huella>`; con `transparent` ninguna capa es `RGB`
+(valen `RGBA` y `gris`, una máscara) y `plano` es `RGBA`; con `opaque`, `plano` es `RGB`. Los nombres de zona son de una línea, también en el Encargo.
+
 Cumple el Encargo si `frames`, `fps`, `size` y `background` son iguales; están las capas pedidas, con su tramo (puede haber de más); y cada zona
 pedida está por su nombre, con una caja y un tramo que la contienen y un `maximo` igual o menor.
 
 **Queda sin comprobar**, y lo miras tú: que las `marcas` ocurran a su hora, que el `bucle` cierre, la luz real de las zonas, el texto escrito, y
-que lo que se ve sea lo que pediste.
+que lo que se ve, `prohibido` incluido, sea lo que pediste. Con `duracion_cerrada: false` en el Encargo, la Entrega lo vuelve a avisar.

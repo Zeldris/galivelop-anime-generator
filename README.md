@@ -43,7 +43,7 @@ bin/gvag zona faro/entrada                   # luz de las zonas del texto (zonas
 bin/gvag estado                              # hechos, pendientes, tiempos y síes
 bin/gvag limpiar                             # lo que sobra; borra solo con el código que enseña
 bin/gvag encargo encargo.json                # comprueba un Encargo (sin configuración ni Blender)
-bin/gvag entrega entrada.json --carpeta <dir># comprueba una Entrega; --encargo compara con lo pedido
+bin/gvag entrega uno.json --carpeta <dir>    # comprueba una Entrega; --encargo compara con lo pedido
 ```
 
 Los Niveles están en [`gvag/niveles.json`](gvag/niveles.json); sin `--nivel` es `alto`. Si una orden se corta, repetirla saca

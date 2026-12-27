@@ -264,8 +264,10 @@ def argumentos(argv):
 def main(argv=None):
     a = argumentos(argv)
     tandas.atender_senales()
+    sin_config = getattr(a, "sin_config", False)
     try:
-        if getattr(a, "sin_config", False):  # las corre quien pide, en un equipo sin nada de esto
+        if sin_config:  # las corre quien pide, en un equipo sin nada de esto
+            sys.stdout.reconfigure(errors="backslashreplace")  # una terminal sin tildes no lo pone en rojo
             a.funcion(a)
         else:
             cfg = cargar()
@@ -278,7 +280,12 @@ def main(argv=None):
         print(f"gvag: {e}", file=sys.stderr)
         return 1
     except tandas.Cortado as e:
-        print("gvag: cortado; " + ("si una Serie quedó a medio borrar, se termina repitiendo bin/gvag limpiar"
-                                   if a.orden == "limpiar" else "los fotogramas acabados se quedan"), file=sys.stderr)
+        if sin_config:
+            queda = "no se ha comprobado entero"
+        elif a.orden == "limpiar":
+            queda = "si una Serie quedó a medio borrar, se termina repitiendo bin/gvag limpiar"
+        else:
+            queda = "los fotogramas acabados se quedan"
+        print(f"gvag: cortado; {queda}", file=sys.stderr)
         return 128 + e.sig
     return 0

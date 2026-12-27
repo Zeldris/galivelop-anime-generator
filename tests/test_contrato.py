@@ -1,4 +1,5 @@
 """`gvag encargo` y `gvag entrega`: cada regla, con su motivo."""
+import contextlib
 import copy
 import hashlib
 import io
@@ -6,6 +7,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import struct
 import subprocess
 import sys
@@ -17,7 +19,7 @@ from unittest import mock
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
-from gvag import contrato  # noqa: E402
+from gvag import cli, contrato, tandas  # noqa: E402
 from gvag.config import Fallo  # noqa: E402
 
 PLANO = {"id": "uno", "para": "la web", "que_se_ve": "una luz", "sensacion": "calma", "frames": 3, "fps": 12,
@@ -27,10 +29,13 @@ FICHA = {
     "schema": "gvag.entrega/1", "escena": "demo", "plano": "uno", "motor": {"version": "1", "controlador": "vulkan"},
     "huella": "0123456789ab", "nivel": "estable", "valores": {"porcentaje": 100, "muestras": 16}, "semilla": 1,
     "size": [8, 6], "fps": 12, "frames": 3, "background": "opaque", "tiempos": {}, "segundos_por_fotograma": None,
-    "carpeta": "entregas/demo/uno/0123456789ab", "capas": {"plano": {"desde": 0, "hasta": 2, "color": "RGB"}},
+    "carpeta": "entregas/demo/uno/estable-0123456789ab", "capas": {"plano": {"desde": 0, "hasta": 2, "color": "RGB"}},
     "video": "video.mp4", "montaje": {"orden": ["plano"], "alfa": "recto", "mezcla": "sRGB"}, "zonas": [],
     "medidas": {}, "sumas_sha256": "0" * 64, "origen": ["propio"],
 }
+
+
+PERSONA = "lo que se ve, «prohibido» incluido (lo mira una persona)"
 
 
 def png(ancho=8, alto=6, color=2, gris=0):
@@ -122,6 +127,24 @@ class Encargo(Base):
         with mock.patch.object(sys, "stdin", mock.Mock(buffer=crudo)):
             self.assertEqual(len(contrato.encargo("-")), 1)
 
+    def test_markdown_con_codigo_en_linea_de_tres_comillas(self):
+        texto = f"```a``` es código en línea\n\n```json\n{json.dumps(ENCARGO)}\n```\n"
+        self.assertEqual(len(contrato.encargo(self.archivo("p.md", texto))), 1)
+
+    def test_carpeta_tuberia_y_entrada_cerrada(self):
+        self.falla(contrato.encargo, str(self.tmp), motivos=["es una carpeta, no un archivo"])
+        lee, escribe = os.pipe()
+        self.addCleanup(os.close, lee)
+        os.write(escribe, json.dumps(ENCARGO).encode())
+        os.close(escribe)
+        self.assertEqual(len(contrato.encargo(f"/dev/fd/{lee}")), 1)
+        with mock.patch.object(sys, "stdin", None):
+            self.falla(contrato.encargo, "-", motivos=["está cerrada"])
+
+    def test_nombre_de_zona_de_una_linea(self):
+        zona = {"nombre": "a\nb", "caja": [0, 0, 2, 2], "tramo": [0, 1], "maximo": 1}
+        self.plano("tiene que ser de una línea", zonas=[zona])
+
     def test_formato(self):
         self.malo(con(ENCARGO, schema=None), "se admite: gvag.encargo/1")
         self.malo(con(ENCARGO, schema="gvag.encargo/2"), "se admite: gvag.encargo/1")
@@ -191,17 +214,18 @@ class Entrega(Base):
         self.archivo("carpeta/sumas.sha256", self.sumas)
         lineas = contrato.entrega(ficha, self.encargo(), str(self.carpeta))
         self.assertEqual(lineas, ["uno: 3 fotogramas de 8x6, capas plano; cumple el Encargo; 4 archivos bien",
-                                  "Sin comprobar aquí: nada más de lo que pide el Encargo."])
+                                  f"Sin comprobar aquí: {PERSONA}."])
 
     def test_dice_lo_que_no_comprueba(self):
         ficha = self.montar(zonas=[{"nombre": "n", "caja": [0, 0, 8, 6], "tramo": [0, 2], "maximo": 1}])
         self.assertEqual(contrato.entrega(ficha)[1],
-                         "Sin comprobar aquí: los archivos (sin --carpeta), lo pedido (sin --encargo).")
+                         f"Sin comprobar aquí: los archivos (sin --carpeta), lo pedido (sin --encargo), {PERSONA}.")
         pedido = self.encargo(bucle=True, marcas=[{"tramo": [0, 1], "que": "x"}],
                               escrito=[{"donde": "a", "texto": "b"}],
                               zonas=[{"nombre": "n", "caja": [1, 1, 2, 2], "tramo": [0, 1], "maximo": 2}])
         self.assertEqual(contrato.entrega(ficha, pedido, str(self.carpeta))[1],
-                         "Sin comprobar aquí: las marcas de tiempo, el bucle, la luz de las zonas, el texto escrito.")
+                         "Sin comprobar aquí: las marcas de tiempo, el bucle, la luz de las zonas, el texto escrito, "
+                         f"{PERSONA}.")
 
     def test_ficha_contra_esquema(self):
         self.mala(self.montar(huella="x", sobra=1), "huella", "clave desconocida «sobra»")
@@ -269,6 +293,68 @@ class Entrega(Base):
             self.mala(self.montar(zonas=[dict(pedida, caja=caja)]), "no contiene la pedida", encargo=pedido)
         self.mala(self.montar(zonas=[dict(pedida, tramo=[2, 2])]), "no contiene el pedido", encargo=pedido)
         self.mala(self.montar(zonas=[dict(pedida, maximo=40.5)]), "admite 40.5 de luz", encargo=pedido)
+
+    def test_color_segun_el_fondo(self):
+        def capas(**colores):
+            return {nombre: {"desde": 0, "hasta": 2, "color": color} for nombre, color in colores.items()}
+
+        transparente = dict(background="transparent")
+        ficha = self.montar(**transparente)
+        self.mala(ficha, "capas.plano: con background transparent tiene que ser RGBA, y es RGB",
+                  encargo=self.encargo(**transparente), carpeta=True)
+        self.mala(self.montar(capas=capas(plano="gris"), **transparente), "tiene que ser RGBA, y es gris")
+        self.mala(self.montar(capas=capas(haz="RGB"), **transparente), "capas.haz: con background transparent no puede")
+        contrato.entrega(self.montar(capas=capas(plano="RGBA", mascara="gris"), **transparente))
+        self.mala(self.montar(capas=capas(plano="RGBA")), "con background opaque tiene que ser RGB, y es RGBA")
+
+    def test_la_carpeta_de_la_ficha(self):
+        for carpeta in ("entregas/otra/uno/estable-0123456789ab", "entregas/demo/otro/estable-0123456789ab",
+                        "entregas/demo/uno/alto-0123456789ab", "entregas/demo/uno/estable-000000000000"):
+            self.mala(self.montar(carpeta=carpeta), "tiene que ser entregas/demo/uno/estable-0123456789ab")
+
+    def test_miles_de_cifras_en_las_sumas(self):
+        self.montar()
+        nombre = f"plano/{'1' * 5000}.png"
+        self.mala(self.montar(sumas=f"{self.sumas}{'a' * 64}  {nombre}\n"), f"las sumas nombran de más: {nombre}")
+
+    def test_un_tramo_mal_no_hace_sobrar_sus_png(self):
+        ficha = self.montar()
+        datos = json.loads(Path(ficha).read_text(encoding="utf-8"))
+        datos["capas"]["plano"]["hasta"] = 3
+        self.archivo("ficha/uno.json", datos)
+        salida = self.mala(ficha, "capas.plano: el tramo [0, 3]", carpeta=True)
+        self.assertNotIn("de más", salida)
+        self.assertNotIn("sobran", salida)
+
+    def test_los_fallos_de_los_dos_archivos_a_la_vez(self):
+        ficha = self.montar(nombre="otro.json")
+        self.mala(ficha, "Encargo: no existe el archivo", "tiene que llamarse", encargo=str(self.tmp / "no.json"))
+        self.mala(ficha, "Encargo: ", "el JSON está roto", "tiene que llamarse", encargo=self.archivo("roto", "{"))
+        rota = self.archivo("rota.json", "{")
+        self.mala(rota, "Encargo: ", "clave desconocida «sobra»", "rota.json: el JSON está roto",
+                  encargo=self.encargo(sobra=1))
+
+    @unittest.skipIf(os.geteuid() == 0, "root lee sin permisos")
+    def test_sin_permiso_de_lectura_se_dice_con_los_demas(self):
+        for rel, motivo in (("plano", "no se pueden leer (Permission denied)"), ("", "no se puede leer "),
+                            ("sumas.sha256", "sumas.sha256: Permission denied")):
+            ficha = self.montar(nombre="otro.json")
+            self.archivo("carpeta/sumas.sha256", self.sumas)
+            cerrada = self.carpeta / rel
+            modo = cerrada.stat().st_mode
+            cerrada.chmod(0o100 if not rel else 0)  # la raíz deja entrar, pero no listar
+            try:
+                self.mala(ficha, "tiene que llamarse", motivo, carpeta=True)
+            finally:
+                cerrada.chmod(modo)
+        ficha = self.montar(nombre="otro.json")
+        sumas = Path(ficha).with_name("uno.sha256")
+        sumas.chmod(0)
+        self.mala(ficha, "tiene que llamarse", "uno.sha256: Permission denied")
+
+    def test_repite_el_aviso_de_la_duracion(self):
+        lineas = contrato.entrega(self.montar(), self.encargo(duracion_cerrada=False))
+        self.assertIn("aviso: uno lleva duracion_cerrada false", lineas[1])
 
     def test_archivos_que_faltan_rotos_o_cambiados(self):
         ficha = self.montar(frames=6, capas={"plano": {"desde": 0, "hasta": 5, "color": "RGB"}})
@@ -356,8 +442,8 @@ class Entrega(Base):
 
 
 class Ordenes(Base):
-    def gvag(self, *args, entrada=None):
-        entorno = {"PATH": os.environ["PATH"], "HOME": str(self.tmp / "sin-home")}
+    def gvag(self, *args, entrada=None, **mas):
+        entorno = {"PATH": os.environ["PATH"], "HOME": str(self.tmp / "sin-home"), **mas}
         return subprocess.run([sys.executable, str(REPO / "bin" / "gvag"), *args], env=entorno, cwd=self.tmp,
                               input=entrada, capture_output=True, text=True, timeout=60)
 
@@ -368,6 +454,21 @@ class Ordenes(Base):
         r = self.gvag("entrega", "no.json")
         self.assertEqual(r.returncode, 1)
         self.assertEqual(r.stderr, "gvag: no existe el archivo no.json\n")
+
+    def test_una_terminal_sin_tildes(self):
+        datos = con(ENCARGO, planos=[con(PLANO, duracion_cerrada=False)])
+        r = self.gvag("encargo", "-", entrada=json.dumps(datos), PYTHONIOENCODING="ascii")
+        self.assertEqual((r.returncode, r.stderr), (0, ""))
+        self.assertIn("la m\\xfasica", r.stdout)
+
+    def test_cortar_no_habla_de_fotogramas(self):
+        for orden, args in (("encargo", ["x"]), ("entrega", ["x"])):
+            errores, salida = io.StringIO(), io.TextIOWrapper(io.BytesIO())
+            with mock.patch.object(contrato, orden, side_effect=tandas.Cortado(signal.SIGINT)), \
+                    mock.patch.object(tandas, "atender_senales"), mock.patch.object(sys, "stdout", salida), \
+                    contextlib.redirect_stderr(errores):
+                self.assertEqual(cli.main([orden, *args]), 130)
+            self.assertEqual(errores.getvalue(), "gvag: cortado; no se ha comprobado entero\n")
 
     def test_cada_fallo_en_su_linea_de_stderr(self):
         r = self.gvag("encargo", "-", entrada=json.dumps(con(ENCARGO, a=1, b=2)))

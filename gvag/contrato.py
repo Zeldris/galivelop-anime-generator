@@ -5,6 +5,7 @@ import json
 import math
 import os
 import re
+import stat
 import struct
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -30,18 +31,32 @@ def _una_linea(texto):
     return "".join(c if c.isprintable() else repr(c)[1:-1] for c in texto)
 
 
+class Fallos(Fallo):
+    """Todos los fallos, para juntar los de varios archivos."""
+
+    def __init__(self, fallos):
+        self.lineas = list(fallos)
+        super().__init__("\ngvag: ".join(map(_una_linea, self.lineas)))
+
+
 def _fallar(fallos):
-    raise Fallo("\ngvag: ".join(map(_una_linea, fallos)))
+    raise Fallos(fallos)
 
 
 # Lectura
+
+def _abre(linea):
+    """La valla que abre un bloque, o None. Con otra comilla detrás, ``` es código en línea, no una valla."""
+    m = VALLA.match(linea)
+    return None if m and m[1][0] == "`" and "`" in linea[m.end(1):] else m
+
 
 def _bloque(donde, texto):
     """El JSON del único bloque ```json de un Markdown."""
     bloques, abierto, lineas = [], None, []
     for linea in texto.split("\n"):
         linea = linea.rstrip("\r")
-        m = VALLA.match(linea)
+        m = VALLA.match(linea) if abierto else _abre(linea)
         if abierto is None:
             if m:
                 abierto, lineas = (m[1], m[2].lower()), []
@@ -64,18 +79,22 @@ def _leer(origen, markdown=False):
     donde = "la entrada" if origen == "-" else origen
     try:
         if origen == "-":
+            if sys.stdin is None:
+                _fallar(["no hay entrada que leer: está cerrada"])
             crudo = sys.stdin.buffer.read()
-        else:
-            if not Path(origen).is_file():
-                _fallar([f"no existe el archivo {origen}"])
+        else:  # sin mirar antes qué es: una tubería, `<(cat p.md)`, también se lee
             crudo = Path(origen).read_bytes()
         texto = crudo.decode("utf-8-sig")
     except UnicodeDecodeError:
         _fallar([f"{donde}: no es UTF-8"])
+    except FileNotFoundError:
+        _fallar([f"no existe el archivo {donde}"])
+    except IsADirectoryError:
+        _fallar([f"{donde} es una carpeta, no un archivo"])
     except OSError as e:
-        _fallar([f"no se puede leer {donde}: {e}"])
+        _fallar([f"no se puede leer {donde}: {e.strerror}"])
     # Un texto de JSON no puede llevar un salto de línea, así que una línea que empieza por ``` es de Markdown.
-    if markdown and (any(VALLA.match(t) for t in texto.split("\n")) or not texto.lstrip().startswith(("{", "["))):
+    if markdown and (any(_abre(t) for t in texto.split("\n")) or not texto.lstrip().startswith(("{", "["))):
         texto = _bloque(donde, texto)
     repetidas = []
 
@@ -136,8 +155,15 @@ def _caja(donde, caja, size):
 def _zonas(donde, zonas, frames, size):
     fallos = _repetidos(donde, "la zona", [z["nombre"] for z in zonas])
     for i, z in enumerate(zonas):
+        if not z["nombre"].isprintable():  # como en zonas.json
+            fallos.append(f"{donde}[{i}]: el nombre «{z['nombre']}» tiene que ser de una línea, "
+                          "sin caracteres de control")
         fallos += _tramo(f"{donde}[{i}]", z["tramo"], frames) + _caja(f"{donde}[{i}]", z["caja"], size)
     return fallos
+
+
+def _aviso(plano):
+    return f"aviso: {plano} lleva duracion_cerrada false: solo se hace el Previo hasta que la voz y la música estén"
 
 
 def _mas_del_encargo(donde, datos):
@@ -178,8 +204,7 @@ def encargo(origen):
         ancho, alto = p["size"]
         lineas.append(f"{p['id']}: {ancho}x{alto}, {p['frames']} fotogramas a {p['fps']} fps "
                       f"({p['frames'] / p['fps']:.2f} s), {p['background']}")
-    lineas += [f"aviso: {p['id']} lleva duracion_cerrada false: solo se hace el Previo hasta que la voz y la música "
-               "estén" for p in datos["planos"] if not p["duracion_cerrada"]]
+    lineas += [_aviso(p["id"]) for p in datos["planos"] if not p["duracion_cerrada"]]
     return lineas
 
 
@@ -187,9 +212,14 @@ def encargo(origen):
 
 def _leer_sumas(ruta, declarada):
     """({ruta relativa: suma}, bytes del archivo, fallos)."""
-    if not ruta.is_file():
+    try:
+        if not stat.S_ISREG(ruta.stat().st_mode):
+            return None, None, [f"faltan las sumas: {ruta} no es un archivo"]
+        crudo = ruta.read_bytes()
+    except FileNotFoundError:
         return None, None, [f"faltan las sumas: no existe {ruta}"]
-    crudo = ruta.read_bytes()
+    except OSError as e:
+        return None, None, [f"no se puede leer {ruta}: {e.strerror}"]
     fallos, sumas = [], {}
     if hashlib.sha256(crudo).hexdigest() != declarada:
         fallos.append(f"{ruta}: su sha256 no es el «sumas_sha256» de la Ficha")
@@ -213,7 +243,7 @@ def _agrupar(rutas):
     """«fondo: 0-3, 7; video.mp4» de unas rutas, por carpeta."""
     grupos, sueltas = {}, []
     for ruta in sorted(rutas):
-        m = re.fullmatch(r"(.+)/([0-9]{4,})\.png", ruta)
+        m = re.fullmatch(r"(.+)/([0-9]{4,6})\.png", ruta)
         if m and f"{int(m[2]):04d}" == m[2]:
             grupos.setdefault(m[1], []).append(int(m[2]))
         else:
@@ -222,16 +252,36 @@ def _agrupar(rutas):
 
 
 def _esperadas(ficha):
-    """({ruta relativa: color del PNG, o None para el vídeo}, fallos de las capas)."""
-    rutas, fallos = {}, []
+    """({ruta relativa: color del PNG, o None para el vídeo}, capas sin tramo válido, fallos de las capas)."""
+    rutas, sin_tramo, fallos = {}, set(), []
     for capa, datos in ficha["capas"].items():
         mal = _tramo(f"capas.{capa}", [datos["desde"], datos["hasta"]], ficha["frames"])
         fallos += mal
-        if not mal:
+        if mal:  # no se sabe qué archivos tocan: ni se piden ni sobran
+            sin_tramo.add(capa)
+        else:
             for n in range(datos["desde"], datos["hasta"] + 1):
                 rutas[f"{capa}/{n:04d}.png"] = COLOR[datos["color"]]
     rutas[ficha["video"]] = None
-    return rutas, fallos
+    return rutas, sin_tramo, fallos
+
+
+def _colores(ficha):
+    """Los fallos de color de las capas contra el fondo: `plano` es el cuadro entero."""
+    fondo = ficha["background"]
+    quiere = "RGBA" if fondo == "transparent" else "RGB"
+    fallos = []
+    for capa, datos in ficha["capas"].items():
+        if capa == "plano" and datos["color"] != quiere:
+            fallos.append(f"capas.plano: con background {fondo} tiene que ser {quiere}, y es {datos['color']}")
+        elif fondo == "transparent" and datos["color"] == "RGB":
+            fallos.append(f"capas.{capa}: con background transparent no puede ser RGB: tiene que ser RGBA o gris")
+    return fallos
+
+
+def _carpeta_de(ficha):
+    quiere = f"entregas/{ficha['escena']}/{ficha['plano']}/{ficha['nivel']}-{ficha['huella']}"
+    return [] if ficha["carpeta"] == quiere else [f"carpeta: tiene que ser {quiere}, y es {ficha['carpeta']}"]
 
 
 def _cumple(ficha, pedido):
@@ -275,7 +325,11 @@ def _mirar_archivo(ruta, raiz, color, suma, size):
     if not _dentro(raiz, ruta):
         return "salen de la carpeta por un enlace simbólico"
     try:
-        if not ruta.is_file():
+        try:
+            datos = ruta.stat()  # is_file() se calla un permiso denegado
+        except (FileNotFoundError, NotADirectoryError):
+            return "faltan"
+        if not stat.S_ISREG(datos.st_mode):
             return "faltan"
         if color is not None:
             with open(ruta, "rb") as f:
@@ -285,7 +339,7 @@ def _mirar_archivo(ruta, raiz, color, suma, size):
             real, quiere = struct.unpack(">IIBB", cabeza[16:]), (*size, 8, color)
             if real != quiere:
                 return f"son (ancho, alto, bits, color) {real} y tienen que ser {quiere}"
-        elif not ruta.stat().st_size:
+        elif not datos.st_size:
             return "están vacíos"
         if suma is not None:
             with open(ruta, "rb") as f:
@@ -296,9 +350,17 @@ def _mirar_archivo(ruta, raiz, color, suma, size):
     return None
 
 
-def _comprobar_carpeta(carpeta, ficha, rutas, sumas, crudo):
+def _listar(carpeta, fallos):
+    try:
+        return list(carpeta.iterdir())
+    except OSError as e:
+        fallos.append(f"no se puede leer {carpeta}: {e.strerror}")
+        return []
+
+
+def _comprobar_carpeta(carpeta, ficha, rutas, sin_tramo, sumas, crudo):
     raiz = Path(os.path.realpath(carpeta))
-    if not raiz.is_dir():
+    if not os.path.isdir(raiz):
         return [f"no existe la carpeta {carpeta}"]
     fallos, motivos = [], {}
     with ThreadPoolExecutor(HILOS) as hilos:
@@ -310,13 +372,14 @@ def _comprobar_carpeta(carpeta, ficha, rutas, sumas, crudo):
     fallos += [f"en {carpeta}, {motivo}: {_agrupar(cuales)}" for motivo, cuales in motivos.items()]
 
     sobran = []
-    for hijo in raiz.iterdir():
+    for hijo in _listar(raiz, fallos):
         if hijo.name in ficha["capas"]:
             # Una capa que sale por un enlace ya se ha dicho, y no se lista.
-            if not _dentro(raiz, hijo):
+            if hijo.name in sin_tramo or not _dentro(raiz, hijo):
                 continue
-            if hijo.is_dir():
-                sobran += [f"{hijo.name}/{f.name}" for f in hijo.iterdir() if f"{hijo.name}/{f.name}" not in rutas]
+            if os.path.isdir(hijo):
+                dentro = [f"{hijo.name}/{f.name}" for f in _listar(hijo, fallos)]
+                sobran += [rel for rel in dentro if rel not in rutas]
             else:
                 sobran.append(hijo.name)
         elif hijo.name not in (ficha["video"], ".trabajo", "sumas.sha256"):
@@ -326,8 +389,13 @@ def _comprobar_carpeta(carpeta, ficha, rutas, sumas, crudo):
 
     copia = raiz / "sumas.sha256"
     if crudo is not None and os.path.lexists(copia):
-        if not (_dentro(raiz, copia) and copia.is_file() and copia.read_bytes() == crudo):
-            fallos.append(f"{copia} no es igual que las sumas que van con la Ficha")
+        try:
+            igual = _dentro(raiz, copia) and os.path.isfile(copia) and copia.read_bytes() == crudo
+        except OSError as e:
+            fallos.append(f"no se puede leer {copia}: {e.strerror}")
+        else:
+            if not igual:
+                fallos.append(f"{copia} no es igual que las sumas que van con la Ficha")
     return fallos
 
 
@@ -340,18 +408,25 @@ def _sin_comprobar(pedido, carpeta):
                          (pedido.get("zonas"), "la luz de las zonas"), (pedido.get("escrito"), "el texto escrito")):
             if hay:
                 faltan.append(que)
-    return f"Sin comprobar aquí: {', '.join(faltan) or 'nada más de lo que pide el Encargo'}."
+    faltan.append("lo que se ve, «prohibido» incluido (lo mira una persona)")
+    return f"Sin comprobar aquí: {', '.join(faltan)}."
 
 
 def entrega(ruta, origen=None, carpeta=None):
     """Las líneas que se dicen de una Entrega buena; `origen` es el del Encargo."""
     pedido_entero, fallos = None, []
     if origen is not None:
-        pedido_entero, del_encargo = _leer_encargo(origen)
+        try:
+            pedido_entero, del_encargo = _leer_encargo(origen)
+        except Fallos as e:
+            del_encargo = e.lineas
         if del_encargo:
             pedido_entero = None
             fallos += [f"Encargo: {f}" for f in del_encargo]
-    ficha, repetidas = _leer(ruta)
+    try:
+        ficha, repetidas = _leer(ruta)
+    except Fallos as e:
+        _fallar(fallos + e.lineas)
     fallos += repetidas
     del_esquema = _segun_esquema("entrega", ruta, ficha)
     if del_esquema:
@@ -361,12 +436,13 @@ def entrega(ruta, origen=None, carpeta=None):
     if ruta.name != f"{plano}.json":
         fallos.append(f"la Ficha del Plano «{plano}» tiene que llamarse {plano}.json, y se llama {ruta.name}")
     fallos += _zonas("zonas", ficha["zonas"], ficha["frames"], ficha["size"])
-    rutas, de_las_capas = _esperadas(ficha)
-    fallos += de_las_capas
+    rutas, sin_tramo, de_las_capas = _esperadas(ficha)
+    fallos += de_las_capas + _colores(ficha) + _carpeta_de(ficha)
     sumas, crudo, de_las_sumas = _leer_sumas(ruta.with_name(f"{plano}.sha256"), ficha["sumas_sha256"])
     fallos += de_las_sumas
     if sumas is not None:
-        diferencias = (("no nombran", rutas.keys() - sumas.keys()), ("nombran de más", sumas.keys() - rutas.keys()))
+        de_mas = {r for r in sumas.keys() - rutas.keys() if r.split("/")[0] not in sin_tramo}
+        diferencias = (("no nombran", rutas.keys() - sumas.keys()), ("nombran de más", de_mas))
         for que, cuales in diferencias:
             if cuales:
                 fallos.append(f"las sumas {que}: {_agrupar(cuales)}")
@@ -380,7 +456,7 @@ def entrega(ruta, origen=None, carpeta=None):
         else:
             fallos += _cumple(ficha, pedido)
     if carpeta is not None:
-        fallos += _comprobar_carpeta(carpeta, ficha, rutas, sumas, crudo)
+        fallos += _comprobar_carpeta(carpeta, ficha, rutas, sin_tramo, sumas, crudo)
     if fallos:
         _fallar(fallos)
 
@@ -390,4 +466,5 @@ def entrega(ruta, origen=None, carpeta=None):
         hecho.append("cumple el Encargo")
     if carpeta:
         hecho.append(f"{len(rutas)} archivos bien")
-    return ["; ".join(hecho), _sin_comprobar(pedido, carpeta)]
+    avisos = [_aviso(plano)] if pedido and not pedido["duracion_cerrada"] else []
+    return ["; ".join(hecho), *avisos, _sin_comprobar(pedido, carpeta)]
