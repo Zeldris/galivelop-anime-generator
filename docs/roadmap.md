@@ -45,7 +45,7 @@
 
 | ID | Tarea | Estado |
 |---|---|---|
-| GVAG-9 | Encargo y Entrega con esquema versionado y comprobador; sirve para vídeo, Tarkor y webs | pendiente |
+| GVAG-9 | Encargo y Entrega con esquema versionado y comprobador; sirve para vídeo, Tarkor y webs | en marcha |
 | GVAG-10 | Medidas completas: parpadeo, saltos de luz, ruido, bordes de transparencia y bucle cerrado | pendiente |
 | GVAG-11 | Biblioteca con licencia y origen por Modelo, textura y movimiento, con comprobador | pendiente |
 | GVAG-12 | Marcador: tiempo, Nivel, vueltas y nota de cada Plano | pendiente |

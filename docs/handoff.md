@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `gvag-5-faro` → PR → `v/0.1.0` |
-| **Fase / tarea** | **GVAG-36**, intro de estudio realista con cámara de cine (ficha `docs/tasks/GVAG-36.md`), pedida por la persona al ver el grabado. **GVAG-5**, hecha y medida; tras el Visionado (GVAG-6), la persona pide GVAG-37 y GVAG-38. Presupuesto de compactaciones: 1 |
+| **Rama** | `gvag-9-encargo`, que sale de `gvag-5-faro` → PR → `v/0.2.0` (nace de `main` cuando la 0.1.0 esté dentro). `gvag-5-faro` → PR → `v/0.1.0` |
+| **Fase / tarea** | **GVAG-9**, Encargo y Entrega con esquema y comprobador (ficha `docs/tasks/GVAG-9.md`), elegida por la persona (Q-43). GVAG-36, parada por ella. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | **GVAG-8 cerrada:** `gvag hoja` y `gvag zona`, revisadas (`6151635...03496b5`, seis hallazgos arreglados en `60ec265`) y probadas con los dos Renders aprobados: zonas del texto con máximo 22 de 40, síes válidos. Antes, GVAG-7: capas entregadas en P-m0jhh7 (`043d149`) |
-| **Siguiente paso** | La rama `agent/GVAG-7-capas` del remoto no se borra hasta que vídeo cierre P-m0jhh7; el Visionado con textos y sonido (GVAG-6) también espera a vídeo. **De la 0.1.0 no queda nada que no espere a vídeo o a la persona:** la persona elige **GVAG-9** (Q-43), que va en la rama `gvag-9-encargo`: sigue por la bitácora de esa rama. **GVAG-36: parada por la persona hasta que lo diga**; entonces autoriza el Render entero sin ver las fijas (las juzga la sesión, sin rebajar calidad). Falta: probar `tanda.sh`, fijas a 1080p y la ola; luego 0-363 y la ola, de 12 a 20 h, sin órdenes que pidan permiso y con bloqueo de suspensión (README de `spike/gvag-36-cine`, `f9a0344`) |
+| **Siguiente paso** | **GVAG-9:** diseño y esquemas hechos; el código va en dos ramas, `agent/GVAG-9-comprobador` (órdenes `encargo` y `entrega`, `docs/contrato.md`) y `agent/GVAG-9-ficha` (`gvag capas` escribe `gvag.entrega/1` y admite Planos sin ola). Luego: revisarlas, fusionarlas y comprobar las dos Entregas del faro. **La 0.1.0 espera a vídeo:** no borrar `agent/GVAG-7-capas` hasta que cierre P-m0jhh7; el Visionado (GVAG-6), también. **GVAG-36:** si la persona la reanuda, autoriza el Render entero sin ver las fijas (las juzga la sesión); falta `tanda.sh`, fijas a 1080p y la ola, y luego de 12 a 20 h de Render (README de `spike/gvag-36-cine`) |
 | **Check** | `bash .claude/gw/scripts/check.sh`: verde |
 
 ## Para la próxima publicación
