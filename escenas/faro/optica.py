@@ -25,12 +25,8 @@ LAMPARA = (0.0, 0.0, altura(FILA_LAMPARA))
 # de delante de la torre.
 PLANO = tuple(i / math.hypot(1, 4.7 / LAMPARA[2]) for i in (0.0, 1.0, -4.7 / LAMPARA[2]))
 
-CERCA = 0.95  # el haz se dibuja a esta parte de su distancia al ojo
-
-
-def delante(ojo, punto):
-    """El mismo píxel, más cerca: así el haz pasa por delante de la torre y se ve nacer en la lente."""
-    return tuple(a + CERCA * (b - a) for a, b in zip(ojo, punto))
+RADIO_HAZ = 0.65  # de la lente: con esta parte de su radio, a cada lado, nace el haz
+HOLGURA = 1.5  # px que deja el haz hasta la piedra y la cúpula, para no pisar su contorno
 
 
 def desvio(toma, x):
@@ -51,6 +47,65 @@ def pie_del_agua(toma):
 def rayo(toma, x, px, py):
     """Hacia dónde mira el píxel, con la cámara en `x`."""
     return (px - ANCHO / 2 + desvio(toma, x), FOCAL, horizonte(toma) - py)
+
+
+def proyecta(toma, x, punto):
+    """El píxel de un punto de la Escena, con la cámara en `x`."""
+    lejos = punto[1] + DISTANCIA
+    return (ANCHO / 2 - desvio(toma, x) + FOCAL * (punto[0] - x) / lejos,
+            horizonte(toma) - FOCAL * (punto[2] - OJO) / lejos)
+
+
+def en_plano(toma, x, px, py):
+    """El punto de `PLANO` que se ve en ese píxel."""
+    ojo, hacia = (x, -DISTANCIA, OJO), rayo(toma, x, px, py)
+    lejos = _por(PLANO, tuple(a - b for a, b in zip(LAMPARA, ojo))) / _por(PLANO, hacia)
+    return tuple(a + lejos * b for a, b in zip(ojo, hacia))
+
+
+def rayo_del_haz(linterna, angulo, medio, radio, s):
+    """De dónde sale, en px, y hacia qué ángulo va el rayo `s` del haz: de -1, un borde, a 1, el otro.
+
+    Nacen repartidos a lo ancho de la lente y se van abriendo: a lo lejos, los bordes van en `angulo` ± `medio`.
+    """
+    a = math.radians(angulo)
+    return (linterna[0] - s * radio * math.sin(a), linterna[1] + s * radio * math.cos(a)), angulo + s * medio
+
+
+def abertura(linterna, angulo, medio, radio, arriba, abajo):
+    """(primero, último) de los rayos que salen por el cristal, o None si no sale ninguno.
+
+    `arriba` y `abajo` son los píxeles de la cúpula y los de la torre desde la galería: entre los dos está la ventana.
+    """
+    return -1.0, 1.0  # todavía sin recortar
+
+    lado = 1 if math.cos(math.radians(angulo)) > 0 else -1  # hacia la izquierda, el borde de arriba es el otro
+
+    def pasa(t, puntos, signo):
+        (x, y), hacia = rayo_del_haz(linterna, angulo, medio, radio, lado * t)
+        c, s = math.cos(math.radians(hacia)), math.sin(math.radians(hacia))
+        return all(signo * lado * ((py - y) * c - (px - x) * s) >= HOLGURA
+                   for px, py in puntos if (px - x) * c + (py - y) * s > 0)
+
+    def limite(puntos, signo):
+        """Hasta qué rayo se llega desde el borde que está libre: el de abajo para la cúpula, el de arriba para la torre."""
+        libre, tapado = -signo, signo
+        if pasa(tapado, puntos, signo):
+            return tapado
+        if not pasa(libre, puntos, signo):
+            return libre
+        for _ in range(30):
+            medio_camino = (libre + tapado) / 2
+            if pasa(medio_camino, puntos, signo):
+                libre = medio_camino
+            else:
+                tapado = medio_camino
+        return libre
+
+    alto, bajo = limite(arriba, -1), limite(abajo, 1)
+    if alto >= bajo:
+        return None
+    return tuple(sorted((lado * alto, lado * bajo)))
 
 
 def _cruz(a, b):

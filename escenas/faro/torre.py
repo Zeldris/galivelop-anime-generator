@@ -21,6 +21,9 @@ ROCAS = ((0.0, 0.1, 0.0, 3.5, 3.1, 1.2), (-3.2, 0.4, 0.05, 1.6, 1.4, 1.15), (3.1
          (-3.8, -1.5, 0.0, 1.15, 0.9, 0.7), (-0.6, -3.5, -0.05, 0.75, 0.6, 0.45), (4.4, -0.2, 0.0, 0.95, 0.8, 0.55),
          (2.0, -3.4, -0.08, 0.7, 0.55, 0.4), (3.9, -2.1, -0.1, 0.6, 0.5, 0.4), (-2.7, -3.4, -0.1, 0.6, 0.5, 0.4),
          (2.95, -4.25, -0.05, 0.85, 0.65, 0.5), (4.35, -4.0, -0.1, 0.55, 0.45, 0.38))
+# Cuánto gira la torre en cada toma, sin las rocas. En `cierre` el haz va a la izquierda y se ve desde el otro lado: el
+# pináculo queda a la derecha de la linterna. Media vuelta deja las caras igual de escorzadas.
+VUELTA = {"entrada": 0.0, "cierre": 0.0}
 GRANDES = 7  # las primeras, con más caras
 
 # Las proporciones, medidas en las fotos en lados del cuerpo cuadrado y desde su pie (ver GVAG-38). El tamaño de la
@@ -101,6 +104,7 @@ CUPULA = ((_R, CRISTAL_Z), (_R + 0.025, CRISTAL_Z), (_R + 0.025, CRISTAL_Z + 0.0
           *((_R * math.cos(a), CRISTAL_Z + 0.025 + 0.095 * LADO * math.sin(a)) for a in (1.4 * i / 9 for i in range(10))),
           (0.028, CRISTAL_Z + 0.115 * LADO), (0.028, CRISTAL_Z + 0.125 * LADO), (0.045, CRISTAL_Z + 0.142 * LADO),
           (0.028, CRISTAL_Z + 0.16 * LADO), (0.0, CRISTAL_Z + 0.175 * LADO))
+TECHO = ((_R - 0.01, CRISTAL_Z - 0.006), (_R - 0.01, CRISTAL_Z - 0.002))  # por dentro; fino, para no estrechar la salida de la luz
 _G, _GZ = GARITA_R, TERRAZA_2 + 0.16 * LADO
 GARITA_PERFIL = ((_G, TERRAZA_2 - 0.02), (_G, _GZ), (_G * 1.32, _GZ + 0.02), (_G * 1.32, _GZ + 0.045),
                  *((_G * 1.02 * math.cos(a), _GZ + 0.045 + 0.065 * LADO * math.sin(a)) for a in (1.35 * i / 7 for i in range(8))),
@@ -195,6 +199,25 @@ def silueta():
     """Puntos que abarcan toda la torre, sin la plataforma."""
     prismas = [p for prisma in PRISMAS for nivel in prisma for p in anillo(*nivel)]
     return prismas + [p for r, z in CUPULA for p in _circulo(r, z)] + pinaculo() + [p for a in faldon() for p in a]
+
+
+def girado(toma, p):
+    """El punto de la torre, donde queda en esa toma."""
+    c, s = math.cos(VUELTA[toma]), math.sin(VUELTA[toma])
+    return p[0] * c - p[1] * s, p[0] * s + p[1] * c, p[2]
+
+
+def radio_del_haz():
+    """Medio ancho del haz al nacer, en px: cabe en la lente."""
+    return optica.RADIO_HAZ * RADIO_LENTE * optica.PX
+
+
+def ventana(toma):
+    """Lo que tapa la luz: (por arriba, por abajo). Entre los dos solo hay cristal."""
+    arriba = [p for r, z in (*CUPULA, *TECHO) for p in _circulo(r, z)]
+    abajo = [p for prisma in PRISMAS for nivel in prisma for p in anillo(*nivel)]
+    abajo += [p for r, z in GARITA_PERFIL for p in _circulo(r, z, GARITA)] + [p for a in faldon() for p in a]
+    return [girado(toma, p) for p in arriba], [girado(toma, p) for p in abajo]
 
 
 def _malla_de_anillos(nombre, anillos, material, coleccion, suave, tapas=True):
@@ -292,7 +315,7 @@ def _torre(m, coleccion):
         _ventana(cara, TERCERO, 0.0, TERRAZA_2 + 0.17 * LADO, 0.09 * LADO, 0.15 * LADO, not abierta, m, coleccion)
     piezas.append(_torno("cupula", CUPULA, m["cupula"], coleccion))
     # El techo por dentro, liso: el rayado de la cúpula se juntaría en el centro.
-    _torno("techo", ((_R - 0.01, CRISTAL_Z - 0.02), (_R - 0.01, CRISTAL_Z - 0.004)), m["hierro"], coleccion)
+    _torno("techo", TECHO, m["hierro"], coleccion)
     piezas.append(_torno("pinaculo", PINACULO_PERFIL, m["sillar"], coleccion, 24, centro=PINACULO))
     _torno("pararrayos", ((0.009, PINACULO_Z - 0.03), (0.009, PARARRAYOS)), m["hierro"], coleccion, 8, centro=PINACULO)
     piezas.append(_torno("garita", GARITA_PERFIL, m["sillar"], coleccion, 24, centro=GARITA))
@@ -365,10 +388,13 @@ def _contorno(objeto, material, coleccion, grueso=0.022):
     return copia
 
 
-def construir(m, coleccion, semilla):
+def construir(m, coleccion, semilla, toma):
     azar = np.random.default_rng(semilla)
+    antes = set(coleccion.objects)
     piezas = _torre(m, coleccion)
     _linterna(m, coleccion)
+    for objeto in set(coleccion.objects) - antes:
+        objeto.rotation_euler.z = VUELTA[toma]  # todas las piezas tienen el origen en el eje de la torre
     torre = len(piezas)
     for i, medidas in enumerate(ROCAS):
         puntos = azar.normal(size=(90 if i < GRANDES else 45, 3))

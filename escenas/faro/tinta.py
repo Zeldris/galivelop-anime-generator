@@ -350,14 +350,11 @@ def _cristal():
 def _haz():
     """Más denso por el centro, con el borde nítido y rayos finos que salen de la linterna."""
     g = Nodos("haz", mezclado=True)
-    g.material.use_backface_culling = True
-    lejos = g.mat("DIVIDE", g.xyz(g.local())[2], 24.0, tope=True)
+    lejos = g.mat("DIVIDE", g.atributo("lejos"), 24.0, tope=True)
     color = g.rampa(lejos, [(0.0, rgb("#eaf7ff")), (0.15, rgb("#7fd0f3")), (0.5, rgb(CIELO))])
     caida = g.rampa(lejos, [(x, (k, k, k, 1)) for x, k in ((0.0, 0.85), (0.125, 0.42), (0.5, 0.16), (1.0, 0.09))])
-    frente = g.vec("DOT_PRODUCT", g.geometria("Normal"), g.geometria("Incoming"), "Value")
     rayo = g.mat("MULTIPLY_ADD", g.onda(g.mat("MULTIPLY", g.atributo("giro"), 90.0)), 3.0, -0.8, tope=True)
-    rayo = g.mat("MULTIPLY_ADD", rayo, 0.45, 0.55)
-    fuerza = g.mat("MULTIPLY", g.mat("MULTIPLY", frente, 6.0, tope=True), rayo)
+    fuerza = g.mat("MULTIPLY_ADD", rayo, 0.45, 0.55)
     return g.sumado(color, g.mat("MULTIPLY", g.mat("MULTIPLY", fuerza, caida), g.valor("intensidad")))
 
 
