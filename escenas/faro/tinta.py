@@ -588,8 +588,8 @@ def _espuma():
     roza = g.mat("MULTIPLY_ADD", pliegue, -0.4, roza)
     # En lo hondo, encaje: hilos claros que rodean huecos, más finos cuanto menos espuma.
     tono = g.mat("ADD", g.atributo("tono"), roza)
-    hueco = g.grietas(g.vec("ADD", g.sitio, g.vec("MULTIPLY", corre, (110.0,) * 3)), 0.027, "3D")
-    grueso = g.mat("MULTIPLY_ADD", g.ruidos(0.012, 2.0, 1500.0), 0.50, 0.085)
+    hueco = g.grietas(g.vec("ADD", g.sitio, g.vec("MULTIPLY", corre, (190.0,) * 3)), 0.036, "3D")
+    grueso = g.mat("MULTIPLY_ADD", g.ruidos(0.012, 2.0, 1500.0), 1.15, 0.02)
     hilo = g.mat("MULTIPLY", g.mat("SUBTRACT", grueso, hueco), 14.0, tope=True)
     tono = g.mat("MULTIPLY_ADD", hilo, g.mat("MULTIPLY_ADD", tono, -0.8, 2.5, tope=True), tono)
     color = _pasos(g, tono, [g.tono("ola_4"), *[g.tono(f"espuma_{i}") for i in range(4)]])

@@ -197,10 +197,12 @@ class _Espuma(_Pieza):
         normal = _normales(p)
         # De un lado, el sol; en la base de cada masa y en los huecos entre ellas no entra.
         detras = _liso((-0.9 - c) / 0.8)
-        luz = 1.7 * (normal @ SOL) - 0.50 - 0.40 * detras - 0.60 * (1 - _liso(lleno / 0.65))
+        luz = 1.7 * (normal @ SOL) - 0.62 - 0.40 * detras - 0.60 * (1 - _liso(lleno / 0.65))
         cola = np.minimum(np.minimum(c - borde.COLA + 0.15 * detras, 0.9 * alto + 0.01 + 0.16 * detras),
                           np.degrees(a) * 0.020 + 0.12 + 0.6 * detras - 0.60 * _liso((c + 0.42) / 0.25))
-        self.poner(p, normal, en_cuadro, camara, s=1000 * u, t=1000 * v, q=1000 * w, tono=2.3 + 1.2 * luz, borde=9.0,
+        # Por delante, el dorso no se ve: asomaría de canto, como una aleta.
+        cola = np.minimum(cola, 1.2 - 1.2 * _liso((a - 1.35) / 0.5) * _liso((c + 1.0) / 0.3))
+        self.poner(p, normal, en_cuadro, camara, s=1000 * u, t=1000 * v, q=1000 * w, tono=2.35 + 1.45 * luz, borde=9.0,
                    cola=1000 * (cola - 0.24))
         return p, luz, cola + 0.15 * detras * _liso((1.2 - a) / 0.8)
 
@@ -216,7 +218,7 @@ class _Borbotones:
         self.c = borde.COLA + (0.06 - borde.COLA) * (np.arange(n) + azar.uniform(0, 1, n)) / n
         self.a = azar.uniform(0, 1, n)
         self.tandas = []
-        madre, radio = np.arange(n), 0.038 + 0.080 * azar.uniform(0, 1, n) ** 1.8
+        madre, radio = np.arange(n), 0.038 + 0.120 * azar.uniform(0, 1, n) ** 2.2
         for lados, anillos, hijas in zip(self.LADOS, self.ANILLOS, (None, *self.HIJAS)):
             sube = None
             if hijas:
@@ -285,7 +287,7 @@ class _Borbotones:
                 centro, heredada = sitio + d * 0.03, luz[madre] * 0.85
             else:
                 centro = antes[0][sube] + d * (antes[1][sube] * (aparta + 1.6 * vuela))[:, None]
-                heredada = antes[2][sube] + (cuadro @ SOL) * (0.26 if antes[3] is None else 0.14)
+                heredada = antes[2][sube] + (cuadro @ SOL) * (0.55 if antes[3] is None else 0.25)
             antes = centro, r, heredada, sube
             px, py, cerca = en_cuadro(centro[:, 0], centro[:, 1], centro[:, 2])
             mide = escala * r * cerca
@@ -294,7 +296,7 @@ class _Borbotones:
             y = py[:, None] - sale * forma[:, 1:2] * bola[:, 1]
             hacia = (CERCA / cerca)[:, None] - CERCA / borde.LEJOS * r[:, None] * bola[:, 2]
             datos.vertices.foreach_set("co", camara(x, y, hacia))
-            tono = 2.75 + (1.7 * np.tanh(1.5 * heredada) - 1.6 * fina)[:, None] + (bola @ SOL) * 0.55 + 0.35 * (bola[:, 2] - 0.6)
+            tono = 2.75 + (1.7 * np.tanh(1.5 * heredada) - 1.6 * fina)[:, None] + (bola @ SOL) * 0.95 - 0.27 + 0.35 * (bola[:, 2] - 0.6)
             # El dibujo es el mismo sólido que rueda, para que pase de una bola a otra.
             punto = centro[:, None] + r[:, None, None] * (bola @ de_cuadro)
             vv, ww = punto[..., 1] * cos - punto[..., 2] * sen, punto[..., 2] * cos + punto[..., 1] * sen
