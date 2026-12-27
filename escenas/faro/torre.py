@@ -38,13 +38,13 @@ def _z(lados):
     return PIE_Z + lados * LADO
 
 
-GIRO = math.radians(48)  # de la cara 0; la 3, a -42°, es la que coge el sol
+GIRO = math.radians(48)  # de la cara 0; en `entrada` el sol coge la 3, a -42°, y en `cierre`, con la vuelta, la 1
 MEDIO = LADO / 2  # medio lado del cuerpo cuadrado
 TERRAZA_1, TERRAZA_2 = _z(CUERPO_ALTO), _z(CUERPO_ALTO + SEGUNDO_ALTO)
 SUELO_GALERIA = _z(CUERPO_ALTO + SEGUNDO_ALTO + TERCERO_ALTO)
 CORNISA_Z = TERRAZA_1 - 0.05 * LADO  # donde acaba la cara lisa del cuerpo
 SEGUNDO, TERCERO, GALERIA_R = 0.39 * LADO, 0.225 * LADO, 0.26 * LADO  # apotemas
-PLATAFORMA_R, MURO_ALTO = 32.40 / 11.75 / 2 * LADO, 0.28 * LADO
+PLATAFORMA_R = 32.40 / 11.75 / 2 * LADO
 BARANDA_ALTO = 0.06 * LADO
 RADIO_LINTERNA, RADIO_LENTE = 0.15 * LADO, 0.06 * LADO
 # La banda: una hélice de un solo hilo. En cada cara sube un cuarto de `PASO` hacia la derecha; `BANDA_Z`, en la cara 3.
