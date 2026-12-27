@@ -80,7 +80,7 @@ def mezcla():
             crudo = f.read()
         with open(os.path.join(pedido["destino"], "fondo", f"{n:04d}.png"), "wb") as f:
             f.write(crudo)
-        guardar("haz", 6, 0)
+        guardar("haz", 6, int(os.environ.get("GVAG_HAZ", "0")))  # como otra mezcla: otros píxeles
         mal = modo == "mal" and n == 1
         medida = {"n": n, "cono": conos()[n], "haz_vacio": True, "huellas": {"fondo": f"f{n}", "haz": "vacio"},
                   "pct": 1.5 if mal else 0.0, "max": 40 if mal else 1}
