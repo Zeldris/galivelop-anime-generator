@@ -25,21 +25,22 @@ GRANDES = 7  # las primeras, con más caras
 
 GIRO = math.radians(48)  # de la cara 0; la 3, a -42°, es la que coge el sol
 MEDIO = 0.95  # medio lado del cuerpo cuadrado
-PIE_Z, CORNISA_Z = 1.7, 6.62  # lo alto de la plataforma y donde acaba la cara lisa del cuerpo
+PIE_Z, CORNISA_Z = 1.7, 6.19  # lo alto de la plataforma y donde acaba la cara lisa del cuerpo
 SEGUNDO, TERCERO = 0.75, 0.46  # apotema de los dos octógonos
 SUELO_GALERIA = 8.70
 RADIO_LINTERNA, RADIO_LENTE = 36 / optica.PX, 0.2
 # La banda: una hélice de dos hilos. En cada cara sube `SUBIDA` hacia la derecha; entre línea y línea hay `PASO`.
-BANDA_Z, SUBIDA, PASO = 1.9, 0.5, 1.0
+BANDA_Z, SUBIDA, PASO = 2.1, 0.45, 0.9
 BANDA_ALTO, BANDA_SALE, FILO = 0.06, 0.03, 0.025
 VENTANA_W, VENTANA_H, DINTEL_H = 0.26, 0.48, 0.04
+DINTEL_VUELO = 0.04  # lo que sobresale por cada lado
 COLUMNAS = (0.27, 0.73)  # partes de la cara
-FILA_BAJA = 2.2  # la fila de abajo, de aquí a un `PASO` más arriba
+FILA_BAJA = 2.15  # la fila de abajo, de aquí a un `PASO` más arriba
 # Por cara, de arriba abajo: 1, abierta; 0, ciega.
 ABIERTAS = (((1, 0), (1, 1), (0, 1), (0, 1)), ((0, 1), (1, 0), (0, 0), (1, 0)),
             ((1, 0), (0, 1), (1, 0), (0, 0)), ((0, 0), (0, 0), (0, 1), (0, 1)))
 PINACULO = (-0.52, 0.35)  # detrás de la linterna y a un lado
-PINACULO_PERFIL = ((0.17, 8.10), (0.15, 8.55), (0.175, 8.57), (0.175, 8.63), (0.14, 8.65), (0.12, 9.10), (0.145, 9.12),
+PINACULO_PERFIL = ((0.17, 7.92), (0.15, 8.55), (0.175, 8.57), (0.175, 8.63), (0.14, 8.65), (0.12, 9.10), (0.145, 9.12),
                    (0.145, 9.18), (0.11, 9.20), (0.09, 9.62), (0.115, 9.64), (0.115, 9.70), (0.075, 9.72), (0.05, 9.93),
                    (0.0, 9.99))
 PARARRAYOS = 10.27
@@ -61,13 +62,13 @@ CUERPO = (_cuadrado(1.2, MEDIO), _cuadrado(CORNISA_Z, MEDIO), _cuadrado(CORNISA_
           _cuadrado(CORNISA_Z + 0.08, MEDIO + 0.08), _cuadrado(CORNISA_Z + 0.09, MEDIO + 0.13),
           _cuadrado(CORNISA_Z + 0.17, MEDIO + 0.13))
 FALDON_DE, FALDON_A = CORNISA_Z + 0.17, CORNISA_Z + 0.82
-ALTO_SEGUNDO = 8.0
+ALTO_SEGUNDO = 7.82
 # El faldón: curvo, de cuadrado (con un chaflán que no se ve) a octógono.
 _faldon = tuple((FALDON_DE + t * (FALDON_A - FALDON_DE), SEGUNDO + (MEDIO - SEGUNDO) * (1 - t) ** 2,
                  SEGUNDO + (MEDIO * 1.40 - SEGUNDO) * (1 - t) ** 2) for t in (i / 8 for i in range(9)))
 CUERPO_2 = (*_faldon, _octogono(ALTO_SEGUNDO, SEGUNDO), _octogono(ALTO_SEGUNDO + 0.04, SEGUNDO + 0.07),
             _octogono(ALTO_SEGUNDO + 0.08, SEGUNDO + 0.11), _octogono(ALTO_SEGUNDO + 0.15, SEGUNDO + 0.11))
-CUERPO_3 = (_octogono(8.14, TERCERO), _octogono(SUELO_GALERIA - 0.13, TERCERO),
+CUERPO_3 = (_octogono(ALTO_SEGUNDO + 0.14, TERCERO), _octogono(SUELO_GALERIA - 0.13, TERCERO),
             _octogono(SUELO_GALERIA - 0.10, TERCERO + 0.05), _octogono(SUELO_GALERIA - 0.08, TERCERO + 0.05))
 GALERIA = (_octogono(SUELO_GALERIA - 0.08, 0.55), _octogono(SUELO_GALERIA, 0.55))
 PRISMAS = (PLATAFORMA, CUERPO, CUERPO_2, CUERPO_3, GALERIA)
@@ -141,18 +142,20 @@ def silueta():
     return prismas + [p for r, z in CUPULA for p in _circulo(r, z)] + pinaculo()
 
 
-def _malla_de_anillos(nombre, anillos, material, coleccion, suave):
+def _malla_de_anillos(nombre, anillos, material, coleccion, suave, tapas=True):
+    """Sin `tapas` donde el perfil es cerrado (saldría un disco) o la pieza es de cristal."""
     n = len(anillos[0])
     vertices = [p for a in anillos for p in a]
     caras = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i)
              for j in range(len(anillos) - 1) for i in range(n)]
-    caras += [tuple(range(n - 1, -1, -1)), tuple(range((len(anillos) - 1) * n, len(anillos) * n))]
+    if tapas:
+        caras += [tuple(range(n - 1, -1, -1)), tuple(range((len(anillos) - 1) * n, len(anillos) * n))]
     return tinta.malla(nombre, vertices, caras, material, coleccion, suave)
 
 
-def _torno(nombre, perfil, material, coleccion, lados=64, suave=30, centro=(0.0, 0.0)):
+def _torno(nombre, perfil, material, coleccion, lados=64, suave=30, centro=(0.0, 0.0), tapas=True):
     """Perfil [(radio, altura)] girado alrededor de un eje vertical."""
-    return _malla_de_anillos(nombre, [_circulo(r, z, centro, lados) for r, z in perfil], material, coleccion, suave)
+    return _malla_de_anillos(nombre, [_circulo(r, z, centro, lados) for r, z in perfil], material, coleccion, suave, tapas)
 
 
 def _bloque(nombre, cara, atras, delante, material, coleccion):
@@ -173,8 +176,8 @@ def _caja(nombre, cara, plano, u, z, ancho, alto, sale, material, coleccion):
 def _ventana(cara, plano, u, z, ancho, alto, abierta, m, coleccion):
     _caja("marco", cara, plano, u, z, ancho, alto, 0.02, m["marco"], coleccion)
     _caja("vano", cara, plano, u, z, ancho - 0.09, alto - 0.09, 0.03, m["hueco" if abierta else "sillar"], coleccion)
-    _caja("dintel", cara, plano, u, z + alto / 2 + DINTEL_H / 2, ancho + 0.08, DINTEL_H, 0.065, m["sillar"], coleccion)
-    _caja("filo", cara, plano, u, z + alto / 2 - FILO / 2, ancho + 0.08, FILO, 0.045, m["contorno"], coleccion)
+    _caja("dintel", cara, plano, u, z + alto / 2 + DINTEL_H / 2, ancho + 2 * DINTEL_VUELO, DINTEL_H, 0.065, m["sillar"], coleccion)
+    _caja("filo", cara, plano, u, z + alto / 2 - FILO / 2, ancho + 2 * DINTEL_VUELO, FILO, 0.045, m["contorno"], coleccion)
 
 
 def _banda(m, coleccion):
@@ -192,12 +195,13 @@ def _barra(radio, giro, z0, z1, w, material, coleccion):
     c, s = math.cos(giro), math.sin(giro)
     vertices = [((radio + b) * s + a * c, -(radio + b) * c + a * s, z)
                 for z in (z0, z1) for a, b in ((-w, -w), (w, -w), (w, w), (-w, w))]
-    caras = [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7), (3, 2, 1, 0)]
+    caras = [(4, 5, 1, 0), (5, 6, 2, 1), (6, 7, 3, 2), (7, 4, 0, 3), (7, 6, 5, 4), (0, 1, 2, 3)]
     tinta.malla("barra", vertices, caras, material, coleccion)
 
 
 def _aro(radio, z, grueso, lados=8):
-    return [(radio + grueso * math.cos(a), z + grueso * math.sin(a)) for a in np.linspace(0, math.tau, lados + 1)]
+    return [(radio + grueso * math.cos(a), z + grueso * math.sin(a))
+            for a in (math.tau * i / lados for i in range(lados + 1))]
 
 
 def _torre(m, coleccion):
@@ -210,14 +214,14 @@ def _torre(m, coleccion):
     for cara, u, z, abierta in ventanas():
         _ventana(cara, MEDIO, u, z, VENTANA_W, VENTANA_H, abierta, m, coleccion)
     for cara, abierta in enumerate((True, False, True, False)):
-        _ventana(cara, SEGUNDO, 0.0, 7.62, 0.22, 0.36, abierta, m, coleccion)
-        _ventana(cara, TERCERO, 0.0, 8.34, 0.16, 0.24, not abierta, m, coleccion)
+        _ventana(cara, SEGUNDO, 0.0, 7.41, 0.22, 0.36, abierta, m, coleccion)
+        _ventana(cara, TERCERO, 0.0, 8.27, 0.16, 0.24, not abierta, m, coleccion)
     piezas.append(_torno("cupula", CUPULA, m["cupula"], coleccion))
     # El techo por dentro, liso: el rayado de la cúpula se juntaría en el centro.
     _torno("techo", ((0.47, CRISTAL_Z - 0.02), (0.47, CRISTAL_Z - 0.004)), m["hierro"], coleccion)
     piezas.append(_torno("pinaculo", PINACULO_PERFIL, m["sillar"], coleccion, 24, centro=PINACULO))
     _torno("pararrayos", ((0.014, 9.95), (0.014, PARARRAYOS)), m["hierro"], coleccion, 8, centro=PINACULO)
-    _torno("baranda", _aro(0.54, SUELO_GALERIA + 0.17, 0.016), m["hierro"], coleccion)
+    _torno("baranda", _aro(0.54, SUELO_GALERIA + 0.17, 0.016), m["hierro"], coleccion, tapas=False)
     for i in range(16):
         _barra(0.54, (i + 0.5) / 16 * math.tau, SUELO_GALERIA, SUELO_GALERIA + 0.17, 0.012, m["hierro"], coleccion)
     for i in range(10):
@@ -228,9 +232,9 @@ def _torre(m, coleccion):
 def _linterna(m, coleccion):
     global _luz
     bola = [(RADIO_LENTE * math.cos(a), Z_LAMPARA + RADIO_LENTE * math.sin(a))
-            for a in np.linspace(-math.pi / 2, math.pi / 2, 20)]
+            for a in (math.pi * (i / 19 - 0.5) for i in range(20))]
     cristal = ((RADIO_LINTERNA, SUELO_GALERIA), (RADIO_LINTERNA, CRISTAL_Z))
-    for objeto in (_torno("cristal", cristal, m["cristal"], coleccion, suave=40),
+    for objeto in (_torno("cristal", cristal, m["cristal"], coleccion, suave=40, tapas=False),
                    _torno("lente", bola, m["lente"], coleccion)):
         objeto.visible_shadow = False
     _luz = bpy.data.lights.new("linterna", "POINT")

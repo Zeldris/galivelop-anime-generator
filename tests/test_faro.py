@@ -378,7 +378,7 @@ class Torre(unittest.TestCase):
             self.assertEqual(len(suyas), 8)
             self.assertEqual({v[3] for v in suyas}, {True, False})
         for cara, u, z, _ in lista:
-            medio = t.VENTANA_W / 2 + 0.04  # con el dintel
+            medio = t.VENTANA_W / 2 + t.DINTEL_VUELO
             self.assertLess(abs(u) + medio, t.MEDIO - 0.2)
             abajo, arriba = z - t.VENTANA_H / 2, z + t.VENTANA_H / 2 + t.DINTEL_H
             self.assertTrue(t.PIE_Z + 0.2 < abajo and arriba < t.CORNISA_Z - 0.1, (cara, u, z))
@@ -388,6 +388,21 @@ class Torre(unittest.TestCase):
                     libre = (linea + t.BANDA_ALTO / 2 < abajo - 0.05
                              or linea - t.BANDA_ALTO / 2 - t.FILO > arriba + 0.05)
                     self.assertTrue(libre, (cara, u, z, k))
+
+    def test_en_cada_fila_las_dos_ventanas_van_casi_a_la_par_y_suben_como_la_banda(self):
+        t = self.torre
+        for cara in range(4):
+            suyas = [v for v in t.ventanas() if v[0] == cara]
+            for izquierda, derecha in zip(suyas[:4], suyas[4:]):
+                self.assertLess(izquierda[1], derecha[1])
+                self.assertTrue(0 < derecha[2] - izquierda[2] < 0.25, f"cara {cara}: {izquierda[2]}, {derecha[2]}")
+
+    def test_los_cuerpos_de_arriba_guardan_la_proporcion(self):
+        t = self.torre
+        lado, alto_del_segundo = 2 * t.MEDIO, t.CUERPO_2[-1][0]
+        self.assertAlmostEqual((alto_del_segundo - t.FALDON_DE) / lado, 0.85, delta=0.02)
+        self.assertAlmostEqual((t.GALERIA[0][0] - alto_del_segundo) / lado, 0.34, delta=0.01)
+        self.assertLess(t.PINACULO_PERFIL[0][1], alto_del_segundo)  # apoyado, no en el aire
 
     def test_el_pinaculo_no_tapa_la_lente_y_asoma_junto_a_la_cupula(self):
         t = self.torre
@@ -414,6 +429,98 @@ class Torre(unittest.TestCase):
                     self.assertGreater(ancho, 60, (toma, x, cara))
             fijo = tiempos.LINTERNA[toma][0]
             self.assertLess(max(abs(px - fijo) for px, _ in en_pantalla(toma, t.silueta())), 160, toma)
+
+
+def modelada():
+    """Las mallas que pone el modelado: (nombre, material, vértices, caras)."""
+    torre, mallas = importa_torre(), []
+
+    def malla(nombre, vertices, caras, material, coleccion, suave=None):
+        mallas.append((nombre, material, list(vertices), list(caras)))
+        return mock.MagicMock()
+
+    materiales = {n: n for n in ("sillar", "marco", "hueco", "contorno", "hierro", "cupula", "cristal", "lente")}
+    with mock.patch.object(torre.tinta, "malla", malla):
+        torre._torre(materiales, mock.MagicMock())
+        torre._linterna(materiales, mock.MagicMock())
+    return torre, mallas
+
+
+def triangulos(vertices, caras):
+    return [(vertices[c[0]], vertices[c[i]], vertices[c[i + 1]]) for c in caras for i in range(1, len(c) - 1)]
+
+
+def resta(a, b):
+    return tuple(i - j for i, j in zip(a, b))
+
+
+def cruz(a, b):
+    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+
+
+def punto(a, b):
+    return sum(i * j for i, j in zip(a, b))
+
+
+def corta(origen, destino, triangulo):
+    """El tramo de `origen` a `destino` atraviesa el triángulo."""
+    a, b, c = triangulo
+    d, e1, e2 = resta(destino, origen), resta(b, a), resta(c, a)
+    p = cruz(d, e2)
+    det = punto(e1, p)
+    if abs(det) < 1e-12:
+        return False
+    s = resta(origen, a)
+    u = punto(s, p) / det
+    q = cruz(s, e1)
+    v = punto(d, q) / det
+    return u >= 0 and v >= 0 and u + v <= 1 and 0 < punto(e2, q) / det < 1
+
+
+class Mallas(unittest.TestCase):
+    """El modelado de la torre, con una `tinta.malla` que solo guarda lo que le dan."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.torre, cls.mallas = modelada()
+
+    def test_cerradas_y_con_las_caras_hacia_fuera_salvo_el_cristal(self):
+        for nombre, material, vertices, caras in self.mallas:
+            clave = [tuple(round(i, 6) for i in v) for v in vertices]
+            aristas = {}
+            for cara in caras:
+                puntos = list(dict.fromkeys(clave[i] for i in cara))
+                if len(puntos) < 3:  # la tapa de una punta
+                    continue
+                for a, b in zip(puntos, puntos[1:] + puntos[:1]):
+                    aristas[a, b] = aristas.get((a, b), 0) + 1
+            cerrada = all(veces == 1 and aristas.get((b, a)) == 1 for (a, b), veces in aristas.items())
+            self.assertEqual(cerrada, material != "cristal", nombre)
+            if cerrada:
+                volumen = sum(punto(a, cruz(b, c)) for a, b, c in triangulos(vertices, caras))
+                self.assertGreater(volumen, 0, nombre)
+
+    def test_la_lente_se_ve_entre_los_montantes_y_la_baranda(self):
+        t = self.torre
+        lente = [(t.RADIO_LENTE * i / 6, optica.LAMPARA[2] + t.RADIO_LENTE * j / 6)
+                 for i in range(-6, 7) for j in range(-6, 7) if i * i + j * j <= 36]
+        opacas = [(nombre, triangulos(v, c)) for nombre, material, v, c in self.mallas
+                  if material not in ("cristal", "lente")]
+        opacas = [(nombre, [tr for tr in lista if max(p[2] for p in tr) > 8.4]) for nombre, lista in opacas]  # los rayos pasan más altos
+        for toma in ("entrada", "cierre"):
+            desde, hasta = optica.PASEO[toma]
+            for x in (desde, (desde + hasta) / 2, hasta):
+                ojo, tapados, baranda, quienes = (x, -optica.DISTANCIA, optica.OJO), 0, 0, set()
+                for px, z in lente:
+                    suyos = {nombre for nombre, lista in opacas
+                             if any(corta(ojo, (px, 0.0, z), tri) for tri in lista)}
+                    tapados += bool(suyos)
+                    baranda += "baranda" in suyos
+                    quienes |= suyos
+                self.assertLessEqual(quienes, {"barra", "baranda"}, (toma, x))
+                # El pasamanos, una raya de lado a lado, y lo que suman los montantes: nada de un disco.
+                self.assertLess(baranda / len(lente), 0.15, (toma, x))
+                self.assertLess(tapados / len(lente), 0.3, (toma, x, quienes))
 
 
 class Gaviotas(unittest.TestCase):
