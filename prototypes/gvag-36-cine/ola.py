@@ -131,17 +131,20 @@ def malla(cam, giro, t, filas=420, cols=800):
     b = lambda e, k, vx: np.sqrt((2 * ruido((X + ax + vx * t) / e, (w + aw) / (1.5 * e) + k * 0.9 * t, k) - 1) ** 2 + 0.03)
     r_ = esc(t, 13.7, 14.4)                                # la cresta, lisa hasta que rompe del todo
     bulto = 5.5 * b(34, 0, 5) + (2.5 + 2 * r_) * b(13, 1, -4) + (0.6 + 1.8 * r_) * b(5, 2, 3) - 3.8 - 2 * r_
+    romo = 0.35 + 0.65 * np.clip((3.2 - s[:, None]) / 2.4, 0, 1)      # los bultos de la cresta, bajos: altos hacían de ella una ladera de roca nevada
     # solo hierven la cresta y el pie; la cara es agua tirante, con pliegues largos que suben por ella
     sube = np.clip((s[:, None] - 6.2) / 2.6, 0, 1)
     hierve = np.maximum(sube * sube * (3 - 2 * sube), np.clip((3.2 - s[:, None]) / 2.4, 0, 1))
     lisa = 5 * (ruido(X / 38, w / 60, 1) - 0.5) + 4.5 * (ruido((X + ax) / 17, w / 75, 2) - 0.5) + 1.5 * (ruido((X + ax) / 6.5, w / 34, 3) - 0.5)
     k = esc(t, 14.5, 15.1)
     amp = np.interp(t, T, _H) / 134
-    d = amp * (bulto * hierve * esc(esp, 0.35, 0.85) + lisa)
+    d = amp * (bulto * romo * hierve * esc(esp, 0.35, 0.85) + lisa)
     # de cerca un bulto de metros sería una montaña: mengua con la distancia, y su relieve pasa al dibujo
     lejos = np.sqrt((P[..., 0] - cam[0]) ** 2 + (P[..., 1] - cam[1]) ** 2 + (P[..., 2] - cam[2]) ** 2)
     d = d * (1 - k * (1 - np.clip(lejos / 90, 0.12, 1)))
     P = P + n * d[..., None]
+    # el pie no es una raya: el agua llega a lenguas
+    P[..., 1] -= 26 * (ruido(X / 27, 0 * X + 1.6 * t, 3) + 0.4 * ruido(X / 9, 0 * X + 2.3 * t, 1) - 0.7) * np.clip((4 - s[:, None]) / 3, 0, 1) * esc(t, 13.3, 14.3) * (1 - esc(t, 14.9, 15.2))
     cae = float(esc(t, 14.9, CUBRE[0] + 0.1))
     m, k = cam[1] + 14 - 8 * cae, 7.0 - 4.5 * cae         # nunca pasa de la barca: la pared se empina delante de ella
     P[..., 1] = m + k * np.logaddexp(0, (P[..., 1] - m) / k)
@@ -185,7 +188,7 @@ def _nacen():
     tb = r.uniform(13.3, 15.6, n)
     dist = np.maximum(np.interp(tb, T, _Y) - 0.7 * np.interp(tb, T, _H) - BARCA[1], 25)
     cara = dict(tb=tb, x=BARCA[0] + dist * np.tan(r.uniform(-0.45, 1.25, n)), s=r.uniform(1.0, 8.8, n), vida=r.uniform(0.5, 1.0, n), v=np.stack([r.normal(size=n) * 7, r.uniform(-28, -6, n), r.uniform(-4, 22, n)], 1),
-                lado=r.uniform(0.05, 0.12, n) * dist, f=0.35 * r.uniform(0.35, 0.85, n))
+                lado=r.uniform(0.05, 0.12, n) * dist, f=0.20 * r.uniform(0.35, 0.85, n))
     # bruma por delante de la pared, apagada: con OLA_NIEBLA=700 tapa el aspecto de hielo, pero también el relieve
     q, n = np.random.default_rng(364), int(os.environ.get("OLA_NIEBLA", 0))
     tb = q.uniform(13.15, 15.2, n)
@@ -250,12 +253,37 @@ def _llegan(todo, corta):
     q = r.uniform(3, 15, n)
     torre = dict(tb=tb, p=np.stack([P0.FARO[0] + q * np.sin(a), P0.FARO[1] + q * np.cos(a), r.uniform(1, 9, n) + 75 * np.clip(tb - 14.95, 0, 1)], 1), v=np.stack([6 * np.sin(a), 5 * np.cos(a) - 18, r.uniform(25, 58, n)], 1),
                  vida=r.uniform(0.5, 0.95, n), lado=r.uniform(8, 18, n), f=r.uniform(0.6, 1.0, n))
-    nuevo = {k: np.concatenate([borde[k], torre[k]]) for k in borde}
+    # el agua contra las letras: salta donde la superficie las corta, por delante y por los lados, todo el rato que asoman
+    L_ = []
+    for l in P0.LETRAS:
+        n = 260
+        tb = r.uniform(13.30, 14.35, n)
+        x0, y0, _ = P0.sitio(l["x"])
+        x = x0 + np.where(r.random(n) < 0.5, r.choice([-1, 1], n) * (l["ancho"] / 2 + r.uniform(0, 3, n)), r.uniform(-.5, .5, n) * l["ancho"])
+        y = y0 - P0.HONDO / 2 - r.uniform(1, 7, n)
+        z = np.empty(n)
+        for j in range(n):
+            c = (_base(np.linspace(0, 10.3, 60)) @ puntos(x[j:j + 1], tb[j])[:, 0])
+            z[j] = max(c[c[:, 0] <= y[j], 1].max(initial=0), 0)      # hasta dónde tapa el agua, visto de frente
+        k = np.clip(z / 30, 0.45, 1)
+        L_.append(dict(tb=tb, p=np.stack([x, y, np.maximum(z, 0) + r.uniform(-1, 4, n)], 1), v=np.stack([(x - x0) * r.uniform(0, 1.2, n) + r.normal(size=n) * 5, r.uniform(-30, -6, n), r.uniform(14, 52, n) * k ** .5], 1),
+                       vida=r.uniform(0.35, 0.8, n), lado=r.uniform(10, 27, n) * k ** .5, f=r.uniform(0.6, 1.2, n)))
+    # la cresta echa pelusa: jirones pequeños que el viento arranca hacia atrás y le quitan la línea de monte
+    n = 1900
+    tb = r.uniform(12.95, 15.0, n)
+    dist = np.maximum(np.interp(tb, T, _Y) - 0.3 * np.interp(tb, T, _H) - BARCA[1], 25)
+    x = BARCA[0] + dist * np.tan(r.uniform(-0.45, 1.25, n))
+    s_ = r.uniform(8.6, 10.3, n)
+    c = np.array([_base(s_[j]) @ puntos(x[j:j + 1], tb[j])[:, 0] for j in range(n)])[:, 0]
+    va = (np.interp(tb + .05, T, _Y) - np.interp(tb - .05, T, _Y)) / .1
+    pelusa = dict(tb=tb, p=np.stack([x, c[:, 0], c[:, 1] + 1], 1), v=np.stack([r.normal(size=n) * 6, 0.75 * va + r.uniform(0, 30, n), r.uniform(6, 30, n)], 1), vida=r.uniform(0.35, 0.8, n), lado=r.uniform(0.03, 0.095, n) * dist, f=r.uniform(0.35, 0.9, n))
+    borde["f"] = borde["f"] * (0.65 + 0.35 * np.clip((borde["tb"] - 14.95) / 0.25, 0, 1))      # antes de llegar, que deje ver el encaje de la pared
+    nuevo = {k: np.concatenate([c_[k] for c_ in (borde, torre, *L_, pelusa)]) for k in borde}
     m = len(nuevo["tb"])
     nuevo["semilla"], nuevo["giro"] = r.random(m), r.uniform(0, 6.28, m)
     G = todo["gotas"]
     viejas = todo["_k"] < corta
-    k = r.integers(m, size=2600)
+    k = r.integers(m, size=8000)
     mas = dict(tb=nuevo["tb"][k] + r.uniform(-.05, .15, len(k)), p=nuevo["p"][k] + r.normal(size=(len(k), 3)) * 3, v=nuevo["v"][k] * r.uniform(.8, 1.5, (len(k), 1)) + r.normal(size=(len(k), 3)) * 8, vida=r.uniform(.4, .9, len(k)),
                r=nuevo["lado"][k] * r.uniform(.004, .014, len(k)))
     out = {k: np.concatenate([todo[k][:corta], nuevo[k]]) for k in nuevo}
@@ -319,7 +347,7 @@ def mandos(m):
     cabeceo = 2.0 * esc(t, 12.7, 13.8) + 7.0 * esc(t, 14.6, 15.6)
     tiembla = esc(t, 13.4, 15.2) * np.array([math.sin(11 * m["t"]) + 0.6 * math.sin(17.3 * m["t"] + 1), math.sin(9.1 * m["t"] + 2) + 0.6 * math.sin(19 * m["t"])]) * 0.35
     cerca = float(np.clip((np.interp(t, T, _Y) - 0.7 * np.interp(t, T, _H) - P0.FARO[1]) / 190, 0.04, 1)) ** 1.2
-    m.update(alturas=[*alt, 1 - 88 * (1 - alt[3]) / 112], agua=[max(a, float(esc(t, 13.5, 13.9))) for a in m["agua"]], empuje=[0.0] * 9,
+    m.update(alturas=[*alt, 1 - 88 * (1 - alt[3]) / 112], agua=[max(a, 0.62 * float(esc(t, 13.5, 13.9))) for a in m["agua"]], empuje=[0.0] * 9,
              barca=[x, y, giro + tiembla[1], alza + 0.6 * cabeceo + tiembla[0], bal - 5.0 * esc(t, 14.5, 15.6), z + h, rumbo], proa=cabeceo, templa=cerca * luces(t), luces=luces(t), alba=float(1 - 0.92 * esc(t, 12.6, 13.6)))
     return m
 

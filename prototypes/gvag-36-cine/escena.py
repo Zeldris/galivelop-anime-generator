@@ -37,6 +37,7 @@ ap.add_argument("--serie", default="", help="de,a,fotogramas por segundo; los ma
 ap.add_argument("--guion", default="", help="segundos sueltos de guion.py, separados por comas")
 ap.add_argument("--logo", default="celeste", help="celeste o piedra")
 ap.add_argument("--bruma", default="", help="con --guion: repite cada segundo con estos ajustes de bruma, tesela:capas:sombras separados por comas")
+ap.add_argument("--limpia", default="", help="quita el grano con OpenImageDenoise en el compositor: color (solo la imagen) o guia (además, normal y color de lo que se ve)")
 ap.add_argument("--obturador", default="", help="desenfoque de movimiento: grados:pasos:fotogramas por segundo, p. ej. 180:8:24; reparte las muestras entre los pasos")
 ap.add_argument("--guarda", default="", help="guarda la Escena en este .blend y no renderiza")
 A = ap.parse_args(sys.argv[sys.argv.index("--") + 1:])
@@ -145,7 +146,7 @@ def marmol():
     v2 = g.mul(linea(qq, 0.14, (1, 0.45, 0.45), 0.020), g.ramp(g.noise(q, 0.07, 3), 0.44, 0.66))
     nube = g.ramp(g.noise(qq, 0.032, 6, 0.62, (1, 0.4, 0.4)), 0.42, 0.74)
     vv = g.math("MULTIPLY", g.add(g.add(g.mul(v1, 1.05), g.mul(v2, 0.70)), g.mul(nube, 0.26)), g.add(0.55, g.mul(veta, 0.6)), clamp=True)
-    base = g.mix(g.ramp(g.noise(q, 0.055, 5, 0.6), 0.30, 0.70), rgb("#dfd9cd"), rgb("#bdb8ae"))      # el blanco no es uno solo
+    base = g.mix(g.ramp(g.noise(q, 0.055, 5, 0.6), 0.30, 0.70), rgb("#e9e5dc"), rgb("#cdc8be"))      # el blanco no es uno solo
     c = g.mix(vv, base, rgb("#454c56"))
     # la piedra de verdad: escaneos de mármol, solo su claroscuro
     p1, p2 = g.vec("MULTIPLY", P, (1 / 27,) * 3), g.vec("MULTIPLY", P, (1 / 11.0,) * 3)
@@ -583,7 +584,12 @@ def ola_mat():
     foam = g.mul(g.ramp(x, 0.0, 0.42), g.ramp(fino, 0.25, 0.6, g.ramp(esp, 0.6, 1.0, 0.25, 0.8), 1.0))
     foam = g.mul(foam, g.add(0.55, g.mul(poro, g.ramp(esp, 0.6, 1.0, 0.55, 0.45))))
     agua = g.mix(g.mul(velo, 0.55), g.mix(luz, rgb("#020a10"), rgb("#0b3f4d")), rgb("#28535f"))
-    blanca = g.mix(g.ramp(g.add(g.mul(hueco, 0.35), g.add(g.mul(fino, 0.55), g.mul(medio, 0.55))), 0.45, 0.95), rgb("#5f818f"), rgb("#e4edf0"))
+    # de cerca se ve lo que es: encaje, con agua oscura entre hebra y hebra, estirado por donde corre
+    qe = g.vec("MULTIPLY", g.vec("ADD", P, g.vec("ADD", tuerce(0.05, 11.0, 5.0), tuerce(0.31, 2.2, 4.0))), (1.0, 0.55, 1.0))
+    hebra = [g.ramp(g.node("TexVoronoi", "Distance", dict(feature="DISTANCE_TO_EDGE"), Vector=qe, Scale=e_), a_, 0.0) for e_, a_ in ((0.10, 0.30), (0.31, 0.30), (0.95, 0.34))]
+    enc = g.math("MINIMUM", g.add(g.mul(hebra[0], 0.55), g.add(g.mul(hebra[1], 0.55), g.add(g.mul(hebra[2], 0.35), g.mul(g.ramp(medio, 0.42, 0.68), 0.75)))), 1.0)
+    foam = g.mul(foam, g.sub(1.0, g.mul(vivo(g, "encaje"), g.sub(1.0, enc))))
+    blanca = g.mix(g.ramp(g.add(g.mul(hueco, 0.16), g.add(g.mul(vetas, 0.24), g.add(g.mul(fino, 0.55), g.mul(medio, 0.50)))), 0.45, 0.95), rgb("#5f818f"), rgb("#e4edf0"))
     # la cara, tersa: ondas alargadas y rizo fino; la espuma, casi sin relieve
     hgt = g.add(g.mul(g.noise(q, 1.0, 4, 0.5, (0.10, 0.035, 1)), 2.2), g.add(g.mul(g.noise(c, 0.45, 4, 0.55), 0.35), g.mul(g.mul(foam, vivo(g, "ola_relieve")), g.add(g.mul(fino, 0.6), g.mul(medio, 1.6)))))
     pasa = g.mix(foam, g.mix(luz, g.mix(velo, (0, 0, 0, 1), rgb("#123b48")), rgb("#1f8fa0")), rgb("#8fb0bd", 0.5))
@@ -647,7 +653,8 @@ def pon_ola(t):
     OBJ["velo"].matrix_world = Matrix.Translation(CAM + 0.5 * Vector(f)) @ Matrix((Vector(r), Vector(u), -Vector(f))).transposed().to_4x4() @ Matrix.Scale(0.55, 4)
     pon_vivo("velo", k)
     pon_vivo("hierve", 0.25 * float(ola.esc(t, 14.5, 15.2)) + 1.6 * float(ola.esc(t, 15.15, 15.6)))
-    pon_vivo("ola_relieve", 0.25 + 0.75 * float(ola.esc(t, 13.9, 14.6)))      # de lejos, el relieve de la espuma parecía piedra
+    pon_vivo("encaje", 0.62 + 0.23 * float(ola.esc(t, 13.8, 14.5) * (1 - ola.esc(t, 15.05, 15.3))))
+    pon_vivo("ola_relieve", 0.15 + 0.45 * float(ola.esc(t, 13.9, 14.6)))      # de lejos, el relieve de la espuma parecía piedra
     pon_vivo("hierve_luz", 0.7 + 1.9 * float(ola.esc(t, 14.8, 15.7)))
     pon_vivo("velo_zoom", 2.6 * math.exp(-1.5 * max(t - ola.CUBRE[0], 0)))
 
@@ -718,7 +725,7 @@ def rociones(t, altura, empuje):
         sube = 0.25 + 0.75 * math.sin(math.pi * min(u * 1.25, 1.0)) ** 0.8
         f[:, 2] *= sube * (0.5 + 0.5 * k)
         f[:, 3] *= 0.8 + 0.4 * u
-        f[:, 6] *= 1.25 * k * min(u / 0.12, 1.0) * min((1 - u) / 0.45, 1.0)
+        f[:, 6] *= (1.25 if i is None else 2.1) * k * min(u / 0.12, 1.0) * min((1 - u) / 0.45, 1.0)
         F.append(f)
         g_ = gotas.copy()
         v = (u - gotas[:, 4]) / 0.65                       # tiro de cada gota
@@ -751,7 +758,7 @@ def cortina_mat():
     q = g.join(g.add(g.mul(u, 1.6), g.mul(seed, 91.0)), g.sub(g.mul(g.math("SQRT", g.add(m_, 0.5)), 2.2), vivo(g, "t", 6.0)), seed)
     n = g.noise(q, 2.1, 8, 0.68, (2.2, 0.42, 1), 0.3)
     borde = g.mul(g.ramp(u, 0.0, 0.35), g.ramp(u, 1.0, 0.65))
-    a = g.mul(g.mul(g.ramp(n, g.ramp(v, 1.0, 0.0, 0.36, 0.52), 0.70), borde), g.mul(g.attr("fuerza"), g.ramp(v, 1.0, 0.93)))
+    a = g.mul(g.mul(g.ramp(n, g.ramp(v, 1.0, 0.0, 0.37, 0.53), 0.74), borde), g.mul(g.attr("fuerza"), g.ramp(v, 1.0, 0.93)))
     sh = g.node("MixShader", 0, i0=0.45, i1=g.node("BsdfDiffuse", Color=rgb("#dfeaef")), i2=g.node("BsdfTranslucent", Color=rgb("#dfeaef")))
     g.L.new(g.node("MixShader", 0, i0=a, i1=g.node("BsdfTransparent"), i2=sh), g.out.inputs[0])
     return g.m
@@ -765,12 +772,15 @@ def caidas(i):
     me.vertices.foreach_get("normal", N)
     V, N = V.reshape(-1, 3), N.reshape(-1, 3)
     delante, C = (V[:, 1] < -P0.HONDO / 2 + 9) & (V[:, 2] > (3 if i < 9 else -99)), []
-    for sel, n, hw, fu in ((N[:, 2] < -0.55, 260, (1.0, 3.8), 1.9), (N[:, 2] > 0.5, 300, (0.6, 2.4), 1.6), (N[:, 1] < -0.7, 130, (0.25, 1.1), 0.9)):
+    for sel, n, hw, fu in ((N[:, 2] < -0.55, 190, (1.0, 3.8), 2.2), (N[:, 2] > 0.5, 190, (0.6, 2.2), 1.9), (N[:, 1] < -0.7, 90, (0.25, 1.1), 1.2)):
         idx = np.flatnonzero(sel & delante)
         k = r.choice(idx, min(n, len(idx)), replace=False)
         n = len(k)
         C.append(np.stack([V[k, 0], np.minimum(V[k, 1], -P0.HONDO / 2 + 6) - 0.7, V[k, 2], r.uniform(*hw, n), r.uniform(0.5, 1.0, n), r.random(n), fu * r.uniform(0.5, 1.0, n), r.uniform(0.42, 0.90, n)], 1))
     return np.concatenate(C)
+
+
+A_OLA = [False]                                          # si ya viene la ola: entonces el agua de las piezas la manda ella
 
 
 def cortinas(altura, agua):
@@ -779,7 +789,7 @@ def cortinas(altura, agua):
         OBJ["cortinas"].visible_shadow = False
     if A.serie or A.guion:                                 # el agua cuelga casi hasta que la piedra acaba de secarse, no solo al romper la superficie
         fin = guion.AGUA_FIN
-        agua = 0.42 + 0.58 * np.clip((np.array(agua) - fin) / (1 - fin), 0, 1) ** 0.4
+        agua = np.array(agua) if A_OLA[0] else 0.42 + 0.58 * np.clip((np.array(agua) - fin) / (1 - fin), 0, 1) ** 0.4
     C = []
     for i in range(10):
         if agua[i] < 0.45 or altura[i] < 0.0:
@@ -869,7 +879,7 @@ def lamp(kind, name, energy, color, loc=(0, 0, 0), aim=None, **kw):
 az = math.radians(47)       # por dónde amanece
 lamp("SUN", "luna", E("LUNA", 1.8), (0.50, 0.72, 1.0), aim=(0.12, -0.72, -0.66), angle=math.radians(1.2), specular_factor=0.25)
 lamp("SUN", "alba", E("ALBA", 4.0), (1.0, 0.60, 0.34), aim=(-math.sin(az), -math.cos(az), -0.11), angle=math.radians(7), specular_factor=0.05)
-lamp("SPOT", "haz", E("HAZ", 3.0e6), (0.78, 0.92, 1.0), LAMP, (0, 0, -1), spot_size=0.2, spot_blend=0.9, shadow_soft_size=0.35, volume_factor=E("HAZ_VOL", 15.0), specular_factor=0.4)
+lamp("SPOT", "haz", E("HAZ", 3.0e6), (0.78, 0.92, 1.0), LAMP, (0, 0, -1), spot_size=0.2, spot_blend=0.9, shadow_soft_size=0.35, volume_factor=E("HAZ_VOL", 9.0), specular_factor=0.4)
 centro = Vector((-18, -30, 38)) - LAMP
 lamp("SPOT", "falda", E("FALDA", 3.2e6), (0.72, 0.89, 1.0), LAMP + centro.normalized() * 2.6, centro, spot_size=math.radians(94), spot_blend=1.0, shadow_soft_size=0.6,
      volume_factor=0.12, specular_factor=0.15)
@@ -944,8 +954,8 @@ if "volumen" not in SIN:
     cerca = g.ramp(g.vec("DISTANCE", g.pos(), g.join(vivo(g, "camx"), vivo(g, "camy"), vivo(g, "camz")), "Value"), 8, 90, 0.15, 1.0)
     # junto a la lámpara la luz es tan densa que el haz saldría macizo: menos bruma allí, y jirones en todo él
     dl = g.vec("DISTANCE", g.pos(), tuple(LAMP), "Value")
-    jiron = g.ramp(g.noise(P, 0.042, 6, 0.70, (1, 1, 1.7), 0.6), 0.36, 0.66, 0.30, 1.35)
-    dens = g.mul(dens, g.mul(g.mul(g.ramp(dl, 4, 120, E("CERCA", 0.12), 1.0), g.ramp(dl, 140, 225, 1.0, 0.22)), g.mix(g.ramp(z, 14, 34), (1.0,) * 4, g.join(jiron, jiron, jiron))))
+    jiron = g.ramp(g.noise(P, 0.042, 6, 0.70, (1, 1, 1.7), 0.6), 0.36, 0.68, 0.16, 1.45)
+    dens = g.mul(dens, g.mul(g.mul(g.ramp(dl, 4, 120, E("CERCA", 0.12), 1.0), g.ramp(dl, 90, 225, 1.0, 0.16)), g.mix(g.ramp(z, 14, 34), (1.0,) * 4, g.join(jiron, jiron, jiron))))
     vol = g.node("VolumePrincipled", 0, Color=rgb("#c3dbe8"), Density=g.mul(g.mul(dens, cerca), E("BRUMA", 0.8)), Anisotropy=0.0)
     g.L.new(vol, g.out.inputs["Volume"])
     a, b = Vector((-700, -420, -3)), Vector((700, 620, 170))
@@ -995,12 +1005,24 @@ if True:
     for k, v in (("Type", "Bloom"), ("Threshold", 1.3), ("Strength", 0.22), ("Size", 0.42), ("Quality", "High")):
         gl.inputs[k].default_value = v
     BRILLO = gl.inputs["Strength"]
+    LIMPIA = rl.outputs[0]
+    if A.limpia:
+        capa = scene.view_layers[0]
+        d = t.nodes.new("CompositorNodeDenoise")
+        t.links.new(rl.outputs[0], d.inputs["Image"])
+        d.inputs["HDR"].default_value, d.inputs["Quality"].default_value = True, "High"
+        d.inputs["Prefilter"].default_value = "Fast"
+        if A.limpia == "guia":
+            capa.use_pass_normal = capa.use_pass_diffuse_color = True
+            t.links.new(rl.outputs["Normal"], d.inputs["Normal"])
+            t.links.new(rl.outputs["Diffuse Color"], d.inputs["Albedo"])
+        LIMPIA = d.outputs[0]
     if "brillo" in SIN:
         BRILLO = None
         t.nodes.remove(gl)
-        t.links.new(rl.outputs[0], su.inputs[6])
+        t.links.new(LIMPIA, su.inputs[6])
     else:
-        t.links.new(rl.outputs[0], gl.inputs[0])
+        t.links.new(LIMPIA, gl.inputs[0])
         t.links.new(gl.outputs[0], su.inputs[6])
     t.links.new(su.outputs[2], out.inputs[0])
     BORRA = t.nodes.new("CompositorNodeBlur")              # el ojo deslumbrado: desenfoca la imagen entera, antes del velo
@@ -1045,6 +1067,7 @@ def pon(m):
     at = pon_mar(t, m["empuje"])
     if "espuma" not in SIN:
         rociones(t, alt, m["empuje"])
+    A_OLA[0] = t > ola.INICIO
     cortinas(alt, m["agua"])
     gaviotas(t)
     if t > ola.INICIO:
@@ -1081,7 +1104,7 @@ def pon(m):
     o.data.energy = E("HAZ", 3.0e6) * max(cae ** 1.3, 0.12)
     k = float(ola.esc(ola.reloj(t), 14.2, 14.9)) if t > ola.INICIO else 0.0      # sobre la pared que se acerca, el borde del haz se deshace
     o.data.energy *= 1 - 0.88 * k
-    o.data.volume_factor = E("HAZ_VOL", 15.0) / (1 - 0.88 * k)              # en el aire se ve igual; sobre el agua ya no deja mancha
+    o.data.volume_factor = E("HAZ_VOL", 9.0) / (1 - 0.88 * k)              # en el aire se ve igual; sobre el agua ya no deja mancha
     o.data.spot_blend, o.data.shadow_soft_size = 0.9 + 0.1 * k, 0.35 + 2.5 * k
     ciega = m["ciega"] if "ciega" in m else math.exp(-(math.degrees(ax.angle(CAM - LAMP)) / 6.5) ** 2)
     VELA.default_value = (m.get("vela", 0.0),) * 3 + (1,)
