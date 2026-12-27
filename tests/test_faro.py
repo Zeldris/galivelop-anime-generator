@@ -1,5 +1,6 @@
 """Los tiempos de la Escena del faro, sin Blender."""
 import copy
+import functools
 import itertools
 import json
 import math
@@ -166,6 +167,22 @@ def bordes_del_cono(toma, x, eje, medio):
 
 class Optica(unittest.TestCase):
     TOMAS = {"entrada": ENTRADA, "cierre": CIERRE}
+
+    def test_un_pixel_llevado_al_plano_del_haz_vuelve_a_su_sitio(self):
+        for toma in self.TOMAS:
+            for x in optica.PASEO[toma]:
+                for px, py in (tiempos.LINTERNA[toma], (100, 500), (1800, 200)):
+                    p = optica.en_plano(toma, x, px, py)
+                    self.assertAlmostEqual(por(optica.PLANO, resta(p, optica.LAMPARA)), 0, delta=1e-9)
+                    for real, propio, debido in zip(proyecta(toma, x, p), optica.proyecta(toma, x, p), (px, py)):
+                        self.assertAlmostEqual(real, debido, delta=1e-6)
+                        self.assertAlmostEqual(propio, debido, delta=1e-6)
+
+    def test_los_bordes_del_haz_van_en_angulo_mas_menos_medio_y_nacen_a_lo_ancho_de_la_lente(self):
+        for s in (-1, 1):
+            (px, py), hacia = optica.rayo_del_haz((321, 270), 30, 8.5, 6, s)
+            self.assertAlmostEqual(hacia, 30 + 8.5 * s)
+            self.assertAlmostEqual((px - 321) * math.cos(math.radians(120)) + (py - 270) * math.sin(math.radians(120)), 6 * s)
 
     def test_la_lampara_cae_en_su_sitio_en_todo_el_paseo(self):
         for toma in self.TOMAS:
@@ -342,8 +359,10 @@ def importa_torre():
 
 
 def en_pantalla(toma, puntos):
-    """Los píxeles de esos puntos en los dos extremos del paseo y en el centro."""
+    """Los píxeles de esos puntos de la torre en los dos extremos del paseo y en el centro."""
     desde, hasta = optica.PASEO[toma]
+    torre = importa_torre()
+    puntos = [torre.girado(toma, p) for p in puntos]
     return [proyecta(toma, x, p) for x in (desde, (desde + hasta) / 2, hasta) for p in puntos]
 
 
@@ -368,6 +387,9 @@ class Torre(unittest.TestCase):
         for cara in range(4):
             self.assertGreater(t.banda_z(cara, 1.0, 0), t.banda_z(cara, 0.0, 0))  # sube hacia la derecha
             self.assertIn(sum(c == cara for c, *_ in t.tramos_de_banda()), (5, 6))
+        # Inclinación de las fotos: entre 0,11 y 0,15 lados por cara, un solo hilo.
+        self.assertAlmostEqual(t.SUBIDA / t.LADO, 0.13, delta=0.02)
+        self.assertAlmostEqual(t.PASO, 4 * t.SUBIDA)
 
     def test_las_ventanas_no_pisan_la_banda_ni_los_cantos(self):
         t = self.torre
@@ -375,13 +397,13 @@ class Torre(unittest.TestCase):
         self.assertEqual(lista, t.ventanas())  # un fotograma depende solo de `n`
         for cara in range(4):
             suyas = [v for v in lista if v[0] == cara]
-            self.assertEqual(len(suyas), 8)
-            self.assertEqual({v[3] for v in suyas}, {True, False})
-        for cara, u, z, _ in lista:
+            self.assertEqual(len(suyas), 8 if cara == 3 else 10)  # en `entrada`, 4 filas en la cara del sol y 5 en las demás
+            self.assertEqual({v[4] for v in suyas}, {True, False})
+        for cara, u, z, alto, _ in lista:
             medio = t.VENTANA_W / 2 + t.DINTEL_VUELO
             self.assertLess(abs(u) + medio, t.MEDIO - 0.2)
-            abajo, arriba = z - t.VENTANA_H / 2, z + t.VENTANA_H / 2 + t.DINTEL_H
-            self.assertTrue(t.PIE_Z + 0.2 < abajo and arriba < t.CORNISA_Z - 0.1, (cara, u, z))
+            abajo, arriba = z - alto / 2, z + alto / 2 + t.DINTEL_H
+            self.assertTrue(t.PIE_Z < abajo and arriba < t.CORNISA_Z - 0.1, (cara, u, z))
             for k in range(-4, 8):
                 for lado in (u - medio, u + medio):
                     linea = t.banda_z(cara, (lado / t.MEDIO + 1) / 2, k)
@@ -393,42 +415,103 @@ class Torre(unittest.TestCase):
         t = self.torre
         for cara in range(4):
             suyas = [v for v in t.ventanas() if v[0] == cara]
-            for izquierda, derecha in zip(suyas[:4], suyas[4:]):
+            for izquierda, derecha in zip(suyas[:len(suyas) // 2], suyas[len(suyas) // 2:]):
                 self.assertLess(izquierda[1], derecha[1])
                 self.assertTrue(0 < derecha[2] - izquierda[2] < 0.25, f"cara {cara}: {izquierda[2]}, {derecha[2]}")
 
-    def test_los_cuerpos_de_arriba_guardan_la_proporcion(self):
+    def test_guarda_las_proporciones_de_las_fotos(self):
         t = self.torre
-        lado, alto_del_segundo = 2 * t.MEDIO, t.CUERPO_2[-1][0]
-        self.assertAlmostEqual((alto_del_segundo - t.FALDON_DE) / lado, 0.85, delta=0.02)
-        self.assertAlmostEqual((t.GALERIA[0][0] - alto_del_segundo) / lado, 0.34, delta=0.01)
-        self.assertLess(t.PINACULO_PERFIL[0][1], alto_del_segundo)  # apoyado, no en el aire
+
+        def en_lados(z):
+            return (z - t.PIE_Z) / t.LADO
+
+        self.assertAlmostEqual(en_lados(optica.LAMPARA[2]), 4.105)  # la torre se mide desde su lámpara, que no se mueve
+        self.assertAlmostEqual(en_lados(t.CUERPO[-1][0]), 2.80, delta=0.05)
+        self.assertAlmostEqual((t.CUERPO_2[-1][0] - t.CUERPO[-1][0]) / t.LADO, 0.80, delta=0.03)
+        self.assertAlmostEqual((t.GALERIA[-1][0] - t.CUERPO_2[-1][0]) / t.LADO, 0.36, delta=0.03)
+        self.assertAlmostEqual(en_lados(t.PARARRAYOS), 55 / 11.75, delta=0.05)  # los 55 m, con lados de 11,75
+        self.assertAlmostEqual(2 * t.RADIO_LINTERNA / t.LADO, 0.29, delta=0.03)  # el cristal: 0,32, 0,26 y 0,29 en las fotos
+        self.assertAlmostEqual(2 * t.PLATAFORMA[-1][1] / t.LADO, 32.40 / 11.75, delta=0.05)
+        rocas = max(z + sz for _, _, z, _, _, sz in t.ROCAS)
+        self.assertLess(t.PLATAFORMA[0][0], rocas)  # el muro nace entre las rocas, no flota
+        asoma = (t.PLATAFORMA[-1][0] - rocas) / t.LADO
+        self.assertTrue(0.2 < asoma < 0.35, f"el muro asoma {asoma} lados sobre las rocas")
+
+    def test_la_vuelta_de_la_toma_gira_la_torre_y_no_las_rocas(self):
+        t = self.torre
+        for toma in ("entrada", "cierre"):
+            coleccion, piezas, rocas = mock.MagicMock(objects=[]), [], []
+
+            def pone(lista):
+                lista.append(mock.MagicMock())
+                coleccion.objects.append(lista[-1])
+                return lista[-1]
+
+            with mock.patch.multiple(t, _torre=lambda *_: [pone(piezas)], _linterna=lambda *_: pone(piezas),
+                                     _roca=lambda *_: pone(rocas), _contorno=mock.MagicMock()):
+                t.construir(mock.MagicMock(), coleccion, 0, toma)
+            self.assertEqual([p.rotation_euler.z for p in piezas], [t.VUELTA[toma]] * 2, toma)
+            self.assertEqual(len(rocas), len(t.ROCAS))
+            for roca in rocas:
+                self.assertIsInstance(roca.rotation_euler.z, mock.MagicMock, toma)  # sin tocar
+
+    def test_el_pinaculo_es_un_cono_liso_que_nace_de_la_terraza(self):
+        t = self.torre
+        radios = [r for r, _ in t.PINACULO_PERFIL]
+        self.assertEqual(radios, sorted(radios, reverse=True))  # sin anillos ni molduras
+        self.assertLessEqual(t.PINACULO_PERFIL[0][1], t.CUERPO_2[-1][0])
+        self.assertLess(math.hypot(*t.PINACULO) - t.PINACULO_BASE, t.TERCERO)  # pegado al tercer cuerpo
+        self.assertLess(math.hypot(*t.PINACULO) + t.PINACULO_BASE, t.CUERPO_2[-1][1])  # y dentro de la terraza
+        self.assertGreater(t.PINACULO_Z - max(z for _, z in t.CUPULA), 0.12 * t.LADO)
+
+    def test_el_faldon_va_de_cuadrado_a_octogono_con_una_cuna_en_cada_esquina(self):
+        t = self.torre
+        anillos = t.faldon()
+        self.assertEqual({len(a) for a in anillos}, {20})
+
+        def lejos(p):
+            return math.hypot(p[0], p[1])
+
+        for i in range(4):
+            canto, pie, lomo, otro = (5 * i + j for j in (1, 2, 3, 4))
+            self.assertAlmostEqual(lejos(anillos[0][lomo]), t.MEDIO * math.sqrt(2), delta=0.06)  # la esquina del cuadrado
+            self.assertAlmostEqual(lejos(anillos[-1][lomo]), t.SEGUNDO)  # la cara del octógono
+            self.assertAlmostEqual(math.dist(anillos[0][canto], anillos[0][pie]), 0)
+            self.assertAlmostEqual(math.dist(anillos[-1][pie], anillos[-1][otro]), 0)  # acaba en punta
+            medio = anillos[len(anillos) // 2]
+            centro = [(a + b) / 2 for a, b in zip(medio[pie], medio[otro])]
+            self.assertGreater(lejos(medio[lomo]) - lejos(centro), 0.05 * t.LADO)  # la cuña sale de la cara
 
     def test_el_pinaculo_no_tapa_la_lente_y_asoma_junto_a_la_cupula(self):
         t = self.torre
-        self.assertGreater(t.PINACULO[1], 0)  # detrás
-        for toma, plano in (("entrada", ENTRADA), ("cierre", CIERRE)):
+        for toma, lado in (("entrada", -1), ("cierre", 1)):  # al otro lado del haz, que va a la derecha y a la izquierda
             desde, hasta = optica.PASEO[toma]
             for x in (desde, hasta):
                 lx, ly = proyecta(toma, x, optica.LAMPARA)
                 lente = t.RADIO_LENTE * optica.PX
-                suyos = [proyecta(toma, x, p) for p in t.pinaculo()]
+                sin_vara = t.pinaculo()[:-1]
+                suyos = [proyecta(toma, x, t.girado(toma, p)) for p in t.pinaculo()]
                 self.assertGreater(min(math.hypot(px - lx, py - ly) for px, py in suyos), lente + 5, toma)
                 cupula = [proyecta(toma, x, p) for r, z in t.CUPULA for p in t._circulo(r, z)]
-                self.assertLess(min(px for px, _ in suyos), min(px for px, _ in cupula) - 3, toma)
-                self.assertLess(min(py for _, py in suyos), min(py for _, py in cupula) - 10, toma)
+                self.assertGreater(max(lado * px for px, _ in suyos), max(lado * px for px, _ in cupula) + 3, toma)
+                self.assertGreater(min(lado * (px - lx) for px, _ in suyos), 0, toma)
+                punta = min(proyecta(toma, x, t.girado(toma, p))[1] for p in sin_vara)
+                self.assertLess(punta, min(py for _, py in cupula) - 15, toma)  # la piedra, no el pararrayos
 
     def test_se_ven_dos_caras_y_la_torre_no_se_ensancha_de_mas(self):
         t = self.torre
         for toma in ("entrada", "cierre"):
             desde, hasta = optica.PASEO[toma]
             for x in (desde, hasta):
-                for cara in (0, 3):  # la de sombra y la del sol
-                    ancho = (proyecta(toma, x, t.en_cara(cara, t.MEDIO, t.MEDIO, 4.0))[0]
-                             - proyecta(toma, x, t.en_cara(cara, -t.MEDIO, t.MEDIO, 4.0))[0])
+                for cara in {"entrada": (0, 3), "cierre": (2, 1)}[toma]:  # la de sombra y la del sol
+                    ancho = (proyecta(toma, x, t.girado(toma, t.en_cara(cara, t.MEDIO, t.MEDIO, 4.0)))[0]
+                             - proyecta(toma, x, t.girado(toma, t.en_cara(cara, -t.MEDIO, t.MEDIO, 4.0)))[0])
                     self.assertGreater(ancho, 60, (toma, x, cara))
             fijo = tiempos.LINTERNA[toma][0]
-            self.assertLess(max(abs(px - fijo) for px, _ in en_pantalla(toma, t.silueta())), 160, toma)
+            self.assertLess(max(abs(px - fijo) for px, _ in en_pantalla(toma, t.silueta())), 135, toma)
+            muro = en_pantalla(toma, [p for nivel in t.PLATAFORMA for p in t.anillo(*nivel)])
+            self.assertGreater(max(abs(px - fijo) for px, _ in muro), 200, toma)  # mucho más ancha que la torre
+            self.assertTrue(all(0 < px < optica.ANCHO and py > 0 for px, py in muro + en_pantalla(toma, t.silueta())), toma)
 
 
 def modelada():
@@ -439,7 +522,7 @@ def modelada():
         mallas.append((nombre, material, list(vertices), list(caras)))
         return mock.MagicMock()
 
-    materiales = {n: n for n in ("sillar", "marco", "hueco", "contorno", "hierro", "cupula", "cristal", "lente")}
+    materiales = {n: n for n in ("sillar", "marco", "filo", "hueco", "contorno", "hierro", "cupula", "cristal", "lente")}
     with mock.patch.object(torre.tinta, "malla", malla):
         torre._torre(materiales, mock.MagicMock())
         torre._linterna(materiales, mock.MagicMock())
@@ -500,19 +583,29 @@ class Mallas(unittest.TestCase):
                 volumen = sum(punto(a, cruz(b, c)) for a, b, c in triangulos(vertices, caras))
                 self.assertGreater(volumen, 0, nombre)
 
+    @staticmethod
+    def cerca_de(toma, x, triangulo, px, py, margen):
+        """En pantalla, la caja del triángulo llega a `margen` del píxel."""
+        xs, ys = zip(*(proyecta(toma, x, p) for p in triangulo))
+        return min(xs) - margen <= px <= max(xs) + margen and min(ys) - margen <= py <= max(ys) + margen
+
     def test_la_lente_se_ve_entre_los_montantes_y_la_baranda(self):
         t = self.torre
         lente = [(t.RADIO_LENTE * i / 6, optica.LAMPARA[2] + t.RADIO_LENTE * j / 6)
                  for i in range(-6, 7) for j in range(-6, 7) if i * i + j * j <= 36]
         opacas = [(nombre, triangulos(v, c)) for nombre, material, v, c in self.mallas
                   if material not in ("cristal", "lente")]
-        opacas = [(nombre, [tr for tr in lista if max(p[2] for p in tr) > 8.4]) for nombre, lista in opacas]  # los rayos pasan más altos
+        opacas = [(nombre, [tr for tr in lista if max(p[2] for p in tr) > t.TERRAZA_2]) for nombre, lista in opacas]  # los rayos pasan más altos
         for toma in ("entrada", "cierre"):
             desde, hasta = optica.PASEO[toma]
+            giradas = [(nombre, [tuple(t.girado(toma, p) for p in tr) for tr in lista]) for nombre, lista in opacas]
             for x in (desde, (desde + hasta) / 2, hasta):
                 ojo, tapados, baranda, quienes = (x, -optica.DISTANCIA, optica.OJO), 0, 0, set()
+                lx, ly = tiempos.LINTERNA[toma]
+                delante = [(nombre, [tr for tr in lista if self.cerca_de(toma, x, tr, lx, ly, t.RADIO_LENTE * optica.PX + 2)])
+                           for nombre, lista in giradas]
                 for px, z in lente:
-                    suyos = {nombre for nombre, lista in opacas
+                    suyos = {nombre for nombre, lista in delante
                              if any(corta(ojo, (px, 0.0, z), tri) for tri in lista)}
                     tapados += bool(suyos)
                     baranda += "baranda" in suyos
@@ -521,6 +614,160 @@ class Mallas(unittest.TestCase):
                 # El pasamanos, una raya de lado a lado, y lo que suman los montantes: nada de un disco.
                 self.assertLess(baranda / len(lente), 0.15, (toma, x))
                 self.assertLess(tapados / len(lente), 0.3, (toma, x, quienes))
+
+    def test_el_haz_sale_por_el_cristal_sin_pisar_la_torre_ni_la_cupula(self):
+        # Todo lo que no deja pasar la luz. Por entre los montantes y la baranda sí pasa.
+        opacas = [(nombre, tri) for nombre, material, v, c in self.mallas
+                  if material not in ("cristal", "lente") and nombre not in ("barra", "baranda") for tri in triangulos(v, c)]
+        self.assertLessEqual({"cuerpo", "segundo", "tercero", "galeria", "garita", "pinaculo", "faldon", "cupula"},
+                             {nombre for nombre, _ in opacas})
+        for toma, plano in (("entrada", ENTRADA), ("cierre", CIERRE)):
+            suyas = [(nombre, [self.torre.girado(toma, p) for p in tri]) for nombre, tri in opacas]
+            visibles, pisadas = 0, {}
+            for n in range(plano["frames"]):
+                x, contorno = haz_en_pantalla(self.torre, plano, n)
+                if contorno is None:
+                    continue
+                visibles += 1
+                for px, py in contorno[:2]:  # donde nace
+                    lx, ly = tiempos.LINTERNA[toma]
+                    self.assertLess(math.hypot(px - lx, py - ly), self.torre.RADIO_LENTE * optica.PX, (toma, n))
+                pisa = {nombre for nombre, tri in suyas if se_pisan(contorno, [proyecta(toma, x, p) for p in tri])}
+                if pisa:
+                    pisadas[n] = sorted(pisa)
+            self.assertEqual(pisadas, {}, f"{toma}: el haz pisa la torre")
+            self.assertGreater(visibles, 10, toma)
+
+    def test_el_recorte_del_haz_es_continuo_y_acaba_en_nada(self):
+        for toma, plano, angulos in (("entrada", ENTRADA, (-70, 80)), ("cierre", CIERRE, (240, 100))):
+            medio = plano["tiempos"]["haz"]["medio"]
+            desde, hasta = optica.PASEO[toma]
+            for x in (desde, (desde + hasta) / 2, hasta):
+                anchos, antes = [], None
+                for i in range(501):
+                    angulo = angulos[0] + (angulos[1] - angulos[0]) * i / 500  # pasos de 0,3 grados
+                    sale = abertura(self.torre, toma, x, angulo, medio)
+                    anchos.append(sale[1] - sale[0] if sale else 0.0)
+                    if antes and sale:
+                        self.assertLess(max(abs(a - b) for a, b in zip(antes, sale)), 0.15, (toma, x, angulo))
+                    antes = sale
+                self.assertLess(max(abs(a - b) for a, b in zip(anchos, anchos[1:])), 0.15, (toma, x))
+                self.assertEqual((anchos[0], anchos[-1]), (0, 0), (toma, x))  # arriba lo tapa la cúpula; abajo, la galería
+                self.assertAlmostEqual(max(anchos), 2, msg=f"{toma}, {x}")  # y en algún ángulo sale entero
+                con = [i for i, ancho in enumerate(anchos) if ancho]
+                self.assertEqual(con, list(range(con[0], con[-1] + 1)), (toma, x))  # ni se va ni vuelve
+
+
+def importa_haz(torre):
+    """El haz sin Blender, sobre esa torre."""
+    with mock.patch.dict(sys.modules, {**{n: mock.MagicMock() for n in ("bpy", "bmesh", "mathutils", "numpy")}, "torre": torre}):
+        import haz
+    return haz
+
+
+class Foco(unittest.TestCase):
+    RECORTADOS = (("entrada", ENTRADA, (24, 33)), ("cierre", CIERRE, (100, 111)))
+
+    @classmethod
+    def setUpClass(cls):
+        cls.torre = importa_torre()
+        cls.haz = importa_haz(cls.torre)
+
+    def recortados(self):
+        """(toma, n, cámara, valores, primero, último) de fotogramas en que la torre tapa parte del haz."""
+        for toma, plano, fotogramas in self.RECORTADOS:
+            desde, hasta = optica.PASEO[toma]
+            for n in fotogramas:
+                v = tiempos.valores(plano, n)
+                x = desde + (hasta - desde) * v.camara
+                primero, ultimo = abertura(self.torre, toma, x, v.angulo, v.medio)
+                self.assertTrue(0.2 < ultimo - primero < 1.8, (toma, n))
+                yield toma, n, x, v, primero, ultimo
+
+    def test_la_lamina_solo_lleva_los_rayos_que_salen_por_el_cristal(self):
+        haz = self.haz
+        for toma, n, x, v, primero, ultimo in self.recortados():
+            rayos = haz.rayos(toma, x, v, primero, ultimo)
+            self.assertEqual(len(rayos), haz.RAYOS + 1)
+            for (nace, otro, giro), s in ((rayos[0], primero), (rayos[-1], ultimo)):
+                sitio, hacia = optica.rayo_del_haz(tiempos.LINTERNA[toma], v.angulo, v.medio, self.torre.radio_del_haz(), s)
+                px, py = proyecta(toma, x, nace)
+                self.assertAlmostEqual(px, sitio[0], delta=1e-6, msg=(toma, n, s))
+                self.assertAlmostEqual(py, sitio[1], delta=1e-6, msg=(toma, n, s))
+                # Un tramo corto: lejos, el rayo puede pasar por detrás de la cámara.
+                cerca = [a + (b - a) / 100 for a, b in zip(nace, otro)]
+                qx, qy = proyecta(toma, x, cerca)
+                va = math.degrees(math.atan2(qy - py, qx - px))
+                self.assertAlmostEqual((va - hacia + 180) % 360 - 180, 0, delta=1e-6, msg=(toma, n, s))
+                self.assertAlmostEqual(giro, math.acos(-s) / math.pi)
+
+    def test_el_foco_abre_lo_mismo_que_se_ve(self):
+        haz = self.haz
+        for toma, n, x, v, primero, ultimo in self.recortados():
+            eje, abre, energia = haz.foco(toma, x, v, primero, ultimo)
+            agua = min(optica.LAMPARA[2] / max(-eje[2], 1e-6), haz.LARGO)
+            self.assertGreater(abre, haz.FOCO_MINIMO)
+            medio = math.atan(math.tan(abre / 2) * (agua - haz.SALIDA) / agua)  # el que tiene al llegar al agua
+            caen = sorted((g - v.angulo + 180) % 360 - 180 for g in bordes_del_cono(toma, x, eje, medio))
+            for real, s in zip(caen, (primero, ultimo)):
+                self.assertAlmostEqual(real, v.medio * s, delta=0.01, msg=(toma, n))
+            self.assertAlmostEqual(energia, 5200 * v.haz, msg=(toma, n))
+            # Más estrecho de lo que Blender sabe hacer: se queda en el mínimo y pierde fuerza.
+            _, abre, energia = haz.foco(toma, x, v, 0.0, 0.01)
+            self.assertEqual(abre, haz.FOCO_MINIMO)
+            self.assertTrue(0 < energia < 1000 * v.haz, (toma, n, energia))
+
+    def test_alumbra_los_mismos_rayos_que_se_ven_y_sin_haz_no_alumbra(self):
+        torre, haz = self.torre, self.haz
+        for toma, plano, sin, con in (("entrada", ENTRADA, (12, 60), (24, 29, 33)), ("cierre", CIERRE, (40, 117, 170), (100, 105, 111))):
+            desde, hasta = optica.PASEO[toma]
+            for n in sin + con:
+                v = tiempos.valores(plano, n)
+                x = desde + (hasta - desde) * v.camara
+                with mock.patch.multiple(haz, _ventana=torre.ventana(toma), _haz=mock.MagicMock(), _halo=mock.MagicMock(),
+                                         _foco=mock.MagicMock(), _extender=mock.MagicMock(), _alumbrar=mock.MagicMock()):
+                    haz.apuntar(mock.MagicMock(), toma, x, v)
+                    self.assertEqual(haz._haz.hide_render, n in sin, (toma, n))
+                    self.assertEqual(haz._foco.data.energy, 0)  # solo `_alumbrar` lo enciende
+                    self.assertEqual(haz._alumbrar.call_args, haz._extender.call_args)
+                    self.assertEqual(haz._alumbrar.called, n in con, (toma, n))
+
+
+@functools.lru_cache(1)
+def ventana_en_pantalla(torre, toma, x):
+    return [[proyecta(toma, x, p) for p in puntos] for puntos in torre.ventana(toma)]
+
+
+def abertura(torre, toma, x, angulo, medio):
+    ventana = ventana_en_pantalla(torre, toma, x)
+    return optica.abertura(tiempos.LINTERNA[toma], angulo, medio, torre.radio_del_haz(), *ventana)
+
+
+def haz_en_pantalla(torre, plano, n):
+    """(cámara, contorno en px del haz): los dos puntos en que nace y los dos lejanos; None si no se ve."""
+    v, toma = tiempos.valores(plano, n), plano["tiempos"]["toma"]
+    desde, hasta = optica.PASEO[toma]
+    x = desde + (hasta - desde) * v.camara
+    sale = abertura(torre, toma, x, v.angulo, v.medio) if v.haz else None
+    if sale is None:
+        return x, None
+    bordes = [optica.rayo_del_haz(tiempos.LINTERNA[toma], v.angulo, v.medio, torre.radio_del_haz(), s) for s in sale]
+    a, b = (sitio for sitio, _ in bordes)
+    lejos = [(px + 3000 * math.cos(math.radians(g)), py + 3000 * math.sin(math.radians(g))) for (px, py), g in bordes]
+    return x, [a, b, lejos[1], lejos[0]]
+
+
+def se_pisan(uno, otro):
+    """Dos polígonos convexos se tocan: ningún lado los separa."""
+    for poligono in (uno, otro):
+        for (ax, ay), (bx, by) in zip(poligono, poligono[1:] + poligono[:1]):
+            nx, ny = ay - by, bx - ax
+            if math.hypot(nx, ny) < 1e-9:
+                continue
+            u, o = ([nx * px + ny * py for px, py in p] for p in (uno, otro))
+            if max(u) <= min(o) or max(o) <= min(u):
+                return False
+    return True
 
 
 class Gaviotas(unittest.TestCase):
@@ -542,9 +789,12 @@ class Gaviotas(unittest.TestCase):
                 self.assertFalse(any(map(a_la_vista, lista[n])), f"fotograma {n}: {lista[n]}")
             self.assertEqual(lista[a - 1] + lista[b + 1], [])
             torre = min(px for px, _ in en_pantalla("cierre", importa_torre().silueta()))
+            t = importa_torre()
+            muro = min(py for _, py in en_pantalla("cierre", [p for a in t.PLATAFORMA for p in t.anillo(*a)]))
             for n, tres in enumerate(lista):
                 for g in tres:
                     self.assertLess(g.x + g.envergadura / 2, torre, f"fotograma {n}")
+                    self.assertLess(g.y + g.envergadura / 2, muro, f"fotograma {n}")  # la plataforma, más ancha, queda debajo
                     self.assertTrue(90 <= g.envergadura <= 170, g)
 
     def test_no_se_pegan_unas_a_otras(self):

@@ -54,10 +54,10 @@ def montar(plano, nivel):
     capas = {nombre: bpy.data.collections.new(nombre) for nombre in ("fondo", "haz", "ola")}
     for capa in capas.values():
         escena.collection.children.link(capa)
-    torre.construir(_materiales, capas["fondo"], plano["semilla"])
+    torre.construir(_materiales, capas["fondo"], plano["semilla"], plano["tiempos"]["toma"])
     mar.construir(_materiales, capas["fondo"], plano["tiempos"]["toma"], _agua_a_la_vista, plano["semilla"],
                   muelle.hincados(plano["tiempos"]["toma"]))
-    haz.construir(_materiales, capas["haz"])
+    haz.construir(_materiales, capas["haz"], plano["tiempos"]["toma"])
     ola.construir(_materiales, capas["ola"], plano["semilla"])
     _sol = _nuevo_sol(capas["fondo"])
     escena.camera = _camara = _nueva_camara(capas["fondo"], plano["tiempos"]["toma"])
@@ -79,9 +79,6 @@ def fotograma(n):
     _camara.location = ojo
     _camara.data.shift_x = desvio / ANCHO
 
-    def rayo(px, py):
-        return optica.rayo(toma, x, px, py)
-
     def en_camara(px, py, lejos):
         return (px - ANCHO / 2 + desvio) * lejos / FOCAL, (horizonte - py) * lejos / FOCAL, -lejos
 
@@ -89,7 +86,7 @@ def fotograma(n):
     hacia, _sol.data.energy = dia.sol(v.noche)
     _sol.rotation_euler = Vector(hacia).to_track_quat("-Z", "Y").to_euler()
     torre.encender(_materiales, v.linterna)
-    haz.apuntar(_materiales, ojo, rayo, tiempos.LINTERNA[toma], v)
+    haz.apuntar(_materiales, toma, x, v)
     mar.mover(_materiales, n / _plano["fps"])
     if toma == "cierre":
         muelle.mover(_plano["tiempos"].get("gaviotas"), n, _plano["fps"], en_camara)

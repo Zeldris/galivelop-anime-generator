@@ -52,8 +52,9 @@ Un cierre de 8 s tiene que salir cambiando solo `frames` y estas cifras.
 ## Decisiones
 
 1. **El haz sale entero de la zona del texto** al acabar el barrido (72° en `entrada`, como en la pieza 2D, y 124° en `cierre`, más abajo que en ella): así en el fotograma 49 y en el 128 ya ha salido entero de la zona del texto. Tras el barrido, deriva
-   muy despacio y sin volver a entrar.
-2. **El haz es una luz de verdad:** su eje en 3D sale del ángulo en pantalla, con la cámara de ese fotograma, inclinado hacia quien mira para que al bajar toque agua, roca y espuma.
+   muy despacio y sin volver a entrar. Desde GVAG-38, los ángulos son los mismos, pero el haz deja de verse antes: solo sale por el cristal (no hay haz
+   en `entrada` 36 a 95 ni en `cierre` 115 a 167).
+2. **El haz es una luz de verdad:** su eje en 3D sale del ángulo en pantalla, con la cámara de ese fotograma, inclinado hacia quien mira. Desde GVAG-38 (ver «El haz») la galería lo tapa al bajar y ya no llega a alumbrar roca ni espuma, y el agua apenas.
 3. **La linterna se queda fija en pantalla,** en (321, 270) y (1446, 236): los rótulos no se mueven. La cámara se desplaza despacio de lado y el volumen se nota en
    cómo se separan torre, rocas y fondo.
 4. **La ola es una banda con dos bordes.** En `entrada` el de delante sube y tapa la escena; el de detrás sube después y destapa el vídeo. En `cierre` baja: delante tapa
@@ -76,7 +77,8 @@ Capas en PNG, máscara de la ola y Ficha (GVAG-7); vertical, cuadrado y cierre d
       cuadro lleno; ningún valor da un salto entre fotogramas seguidos; un cierre de 240 fotogramas con otras cifras vale.
 - [x] Un fotograma depende solo de `n`: sacado suelto y dentro de una tanda, los mismos píxeles.
 - [x] Zona del texto lisa y oscura, sin el haz: luz de 40 o menos (de 255) en `entrada` 50 a 71 y en `cierre` 110 a 179; de 70 o menos en el 100 del `cierre`.
-- [x] El faro se reconoce como el de GVAG-4 en los dos Planos; el haz aclara roca, agua y espuma; el mar se mueve en calma y sin parpadeo.
+- [x] El faro se reconoce como el de GVAG-4 en los dos Planos; el haz aclara roca, agua y espuma; el mar se mueve en calma y sin parpadeo. Sustituido en
+      parte por GVAG-38: el faro es la Torre de Hércules y el haz, que sale solo por el cristal, ya no aclara roca ni espuma, y el agua apenas.
 - [x] El fotograma 0 de `entrada` se entiende. Sin texto, logotipos ni marcas, tampoco en la consola.
 - [x] Segundos por fotograma a 1080p de cada Nivel y Plano.
 
