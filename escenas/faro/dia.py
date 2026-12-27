@@ -29,6 +29,18 @@ TONOS = {
     "agua_3": ((0, "#8fd0ea"), (0.3, "#4aaed6"), (0.6, "#125a7d"), (1, "#0b151b")),
     "agua_4": ((0, "#bfe4f3"), (0.3, "#63bbdd"), (0.6, "#176a91"), (1, "#0b151b")),
     "reflejo_rocas": ((0, "#9ab6c5"), (0.3, "#5d9ab6"), (0.6, "#14506e"), (1, "#0b151b")),
+    # La ola de la transición, del fondo del tubo al agua fina de la cresta, y su espuma, de la sombra al sol.
+    "ola_0": ((0, "#04496d"), (1, "#050e15")),
+    "ola_1": ((0, "#005f8e"), (1, "#08202e")),
+    "ola_2": ((0, HONDO), (1, "#0c3347")),
+    "ola_3": ((0, "#2595c8"), (1, "#124c68")),
+    "ola_4": ((0, "#58b5de"), (1, "#1f6d92")),
+    "ola_5": ((0, "#9ad8ee"), (1, "#3f9cc4")),
+    "ola_linea": ((0, "#063a56"), (1, "#03090d")),
+    "espuma_0": ((0, "#6fb3d2"), (1, "#2c617c")),
+    "espuma_1": ((0, "#a5cfe2"), (1, "#5b91ab")),
+    "espuma_2": ((0, "#d6e9f2"), (1, "#a3c6d6")),
+    "espuma_3": ((0, PAPEL), (1, "#e3f1f7")),
     "pantalla": ((0, "#3fb3e6"), (0.3, "#3aa9dc"), (1, "#2f86ad")),  # la de la consola, encendida
     "pluma": ((0, "#e4ebef"), (0.5, "#a9bac4"), (1, "#5f7582")),  # las gaviotas
 }

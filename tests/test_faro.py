@@ -234,20 +234,12 @@ class Optica(unittest.TestCase):
 
 
 class Ola(unittest.TestCase):
-    """Los bordes, en píxeles: la Escena por encima de la cresta, el vídeo por debajo del encaje."""
+    """Una ola que cruza el cuadro: por delante, lo que había; por detrás, lo que viene. Sin espejo, va hacia la derecha."""
 
-    X = range(-100, borde.ANCHO + 101, 20)
+    COLUMNAS = range(0, borde.ANCHO + 1, 160)
 
-    def bordes(self):
-        for nombre, plano in PLANOS.items():
-            a, b = plano["tiempos"]["ola"]
-            baja = plano["tiempos"]["toma"] == "cierre"
-            lista = []
-            for n in range(a, b + 1):
-                ola, s = tiempos.valores(plano, n).ola, (n - a) / plano["fps"]
-                filas = [[borde.cresta(x, ola, s, i, baja) for x in self.X] for i in range(len(borde.FILAS))]
-                lista.append((n, filas, [borde.encaje(x, ola, s, baja) for x in self.X]))
-            yield nombre, baja, lista
+    def cimas(self, ola):
+        return [borde.cima(x, ola) for x in self.COLUMNAS]
 
     def test_solo_hay_ola_en_su_tramo(self):
         for nombre, plano in PLANOS.items():
@@ -256,59 +248,55 @@ class Ola(unittest.TestCase):
             self.assertEqual(con, list(range(a, b + 1)), nombre)
 
     def test_empieza_y_acaba_fuera_del_cuadro(self):
-        for nombre, baja, lista in self.bordes():
-            abajo, arriba = (lista[-1], lista[0]) if baja else (lista[0], lista[-1])
-            for i, fila in enumerate(abajo[1]):
-                self.assertGreater(min(fila) - borde.GARRA[i], borde.ALTO, f"{nombre}: asoma la fila {i}")
-            self.assertGreater(min(abajo[2]), borde.ALTO, f"{nombre}: asoma el encaje")
-            self.assertLess(max(arriba[2]) + borde.FLECOS, 0, f"{nombre}: quedan flecos con el vídeo entero")
+        for ola in (0, 1):
+            self.assertGreater(min(self.cimas(ola)), borde.ALTO, ola)
 
-    def test_en_algun_fotograma_llena_el_cuadro_ella_sola(self):
-        for nombre, _, lista in self.bordes():
-            llenos = [n for n, filas, encaje in lista
-                      if max(filas[0]) < 0 and min(encaje) - borde.TAPADO > borde.ALTO]
-            self.assertTrue(llenos, nombre)
+    def test_tapa_el_cuadro_entero_mientras_se_cambia_de_lado(self):
+        """También lo que baja la cima al ondular y al romperse el labio: por eso el margen."""
+        a, b = borde.LLENA
+        for k in range(21):
+            self.assertLess(max(self.cimas(a + (b - a) * k / 20)), -250, k)
+        self.assertLess(borde.frontera(a), 0)
+        self.assertGreater(borde.frontera(b), borde.ANCHO)
 
-    def test_el_agua_tapa_el_borde_del_video_y_las_filas_van_en_orden(self):
-        for nombre, _, lista in self.bordes():
-            for n, filas, encaje in lista:
-                for alta, baja in zip(filas, filas[1:]):
-                    self.assertTrue(all(a < b + borde.FALDA for a, b in zip(alta, baja)), f"{nombre}, fotograma {n}")
-                for pie, fin in zip(filas[-1], encaje):
-                    alto = fin - borde.TAPADO  # desde aquí está pintado el vídeo
-                    donde = f"{nombre}, fotograma {n}: {pie:.0f} y {fin:.0f}"
-                    self.assertTrue(pie < alto or alto > borde.ALTO or pie < 0, f"el vídeo asoma sobre el agua, {donde}")
-                    self.assertTrue(pie + borde.FALDA < max(alto, 0) or alto > borde.ALTO, f"la falda asoma entre los flecos, {donde}")
+    def test_con_cualquier_largo_hay_un_fotograma_de_cuadro_lleno_y_ninguno_ensena_la_frontera(self):
+        for largo in (*range(tiempos.OLA_MINIMA, 32), 45, 60, 90):
+            llenos = 0
+            for n in range(largo + 1):
+                lleno = max(self.cimas(n / largo)) < 0
+                llenos += lleno
+                self.assertTrue(lleno or not 0 < borde.frontera(n / largo) < borde.ANCHO, (largo, n))
+            self.assertTrue(llenos, largo)
 
-    def test_los_dos_bordes_ondulan(self):
-        for turno in (borde.FILAS[0], borde.ENCAJE):
-            quieta = [borde.linea(x, 0, turno) for x in self.X]
-            self.assertGreater(max(quieta) - min(quieta), borde.VAIVEN)
-            self.assertLessEqual(max(map(abs, quieta)), borde.VAIVEN)
-            pasos = [abs(borde.linea(x, 0.1, turno) - y) for x, y in zip(self.X, quieta)]
-            self.assertGreater(max(pasos), 3)
+    def test_avanza_siempre_y_sin_tirones(self):
+        for largo in (23, 60):
+            sitios = [borde.paso(n / largo)[0] for n in range(largo + 1)]
+            pasos = [b - a for a, b in zip(sitios, sitios[1:])]
+            self.assertGreater(min(pasos), 0)
+            tirones = [abs(b - a) for a, b in zip(pasos, pasos[1:])]
+            self.assertLess(max(tirones), 0.4 * max(pasos), largo)
 
-    def test_la_bajada_es_la_subida_al_reves(self):
-        for turno in (*borde.FILAS, borde.ENCAJE):
-            for k in range(11):
-                self.assertAlmostEqual(borde.pasada(k / 10, turno, True), borde.pasada(1 - k / 10, turno))
-        for n in range(72, 96):
-            v = tiempos.valores(ENTRADA, n)
-            self.assertAlmostEqual(borde.pasada(v.ola, 0), v.ola_delante)
-            self.assertAlmostEqual(borde.pasada(v.ola, 1), v.ola_detras)
+    def test_la_curva_pasa_por_sus_puntos(self):
+        for ola, *valores in borde.PASO:
+            for sale, pide in zip(borde.paso(ola), valores):
+                self.assertAlmostEqual(sale, pide)
 
-    def test_las_garras_van_seguidas_de_lado_a_lado_y_salen_de_la_semilla(self):
-        for i in range(len(borde.FILAS)):
-            lista = borde.garras(7, i)
-            self.assertEqual(lista, borde.garras(7, i))
-            self.assertNotEqual(lista, borde.garras(8, i))
-            self.assertLess(lista[0].x - lista[0].sube, -borde.LADOS + 1)
-            self.assertGreater(lista[-1].x + lista[-1].baja, borde.ANCHO + borde.LADOS)
-            for una, otra in zip(lista, lista[1:]):
-                self.assertAlmostEqual(una.x + una.baja, otra.x - otra.sube)
-                self.assertGreater(borde.alzada(una.x, una), 0.94)
-                self.assertEqual(borde.alzada(una.x + una.baja, una), 0)
-                self.assertLessEqual(una.largo, borde.GARRA[i])
+    def test_el_labio_rompe_por_detras_y_el_hombro_sigue_entero(self):
+        for rota in (0.0, 0.5):
+            self.assertEqual(borde.rotura(borde.HOMBRO, rota), 0)
+            self.assertEqual(borde.rotura(borde.ROTO, rota), 1)
+            enteras = [borde.rotura(c / 10, rota) for c in range(-15, 21)]
+            self.assertEqual(enteras, sorted(enteras, reverse=True))
+
+    def test_la_espuma_tapa_por_detras_el_final_de_la_pared(self):
+        for ola in (0.3, 0.5, 0.8, 1):
+            for c in range(-275, -120, 5):
+                self.assertGreaterEqual(borde.alto_espuma(c / 100, ola), borde.alto_pared(c / 100, ola) - 1e-9, (ola, c))
+
+    def test_lo_que_viene_hacia_quien_mira_se_ve_mas_grande(self):
+        lejos, cerca = (borde.proyecta(0, 1, z, 960, 800) for z in (0, 1))
+        self.assertGreater(cerca[2], lejos[2])
+        self.assertLess(cerca[1], lejos[1])
 
 
 def visto(color):

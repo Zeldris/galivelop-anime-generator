@@ -58,7 +58,7 @@ def montar(plano, nivel):
     mar.construir(_materiales, capas["fondo"], plano["tiempos"]["toma"], _agua_a_la_vista, plano["semilla"],
                   muelle.hincados(plano["tiempos"]["toma"]))
     haz.construir(_materiales, capas["haz"], plano["tiempos"]["toma"])
-    ola.construir(_materiales, capas["ola"], plano["semilla"])
+    ola.construir(_materiales, capas["ola"], plano["semilla"], plano["tiempos"]["toma"] == "entrada")
     _sol = _nuevo_sol(capas["fondo"])
     escena.camera = _camara = _nueva_camara(capas["fondo"], plano["tiempos"]["toma"])
     if plano["tiempos"]["toma"] == "cierre":
