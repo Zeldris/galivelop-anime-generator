@@ -161,6 +161,8 @@ class _Espuma(_Pieza):
         c, a = self.c, self.a[:, None]
         alto = np.maximum(_columnas(borde.alto_espuma, c + 0.10 * _ruido(c * 3, 0.2, segundos), ola), 0)
         y, z = alto * np.sin(a), 0.40 + (0.30 + 0.62 * alto) * np.cos(a)
+        # Detrás, lo ya caído se extiende hacia quien mira: por debajo de la espuma no asoma lo que hay al otro lado.
+        z = z + np.array([borde.tiende(x) for x in c]) * np.clip(1 - a / 0.8, 0, 1) ** 1.5
         # Los bultos grandes son un sólido que rueda hacia delante.
         cos, sen = math.cos(RUEDA * segundos), math.sin(RUEDA * segundos)
         u, v, w = np.broadcast_to(c, z.shape), y * cos + z * sen, z * cos - y * sen

@@ -252,7 +252,10 @@ class Ola(unittest.TestCase):
             self.assertGreater(min(self.cimas(ola)), borde.ALTO, ola)
         # Ni el pie de la espuma, que va por delante de la cresta: si asoma, desaparece de golpe.
         sitio, escala, _ = borde.paso(1)
-        self.assertGreater(borde.proyecta(borde.COLA + 0.1, 0, 0.7, sitio, escala)[0], borde.ANCHO + 60)
+        for i in range(1, 25):  # ni el pie de la espuma, que se extiende hacia quien mira
+            c = borde.COLA + 0.1 * i
+            pie = borde.proyecta(c, 0, 0.7 + borde.tiende(c), sitio, escala)[0]
+            self.assertGreater(pie, borde.ANCHO + 60, c)
 
     def test_tapa_el_cuadro_entero_mientras_se_cambia_de_lado(self):
         """También lo que baja la cima al ondular y al romperse el labio: por eso el margen."""

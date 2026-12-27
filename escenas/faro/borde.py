@@ -19,7 +19,7 @@ LLENA = (0.47, 0.55)  # parte del tramo en que la ola tapa el cuadro ella sola
 
 # Por dónde va: (parte del tramo, columna de `c` = 0, px que mide una altura de ola, cuánto ha roto el labio).
 PASO = ((0.0, -1400, 640, -0.35), (0.12, -720, 700, -0.2), (0.30, 520, 900, 0.1), (0.47, 1080, 1720, 0.45),
-        (0.55, 1660, 1800, 0.7), (0.72, 2850, 1600, 0.9), (1.0, 5300, 1450, 1.1))
+        (0.55, 1660, 1800, 0.7), (0.72, 2850, 1600, 0.9), (1.0, 5750, 1450, 1.1))
 
 
 def suave(x):
@@ -68,6 +68,11 @@ def alto_espuma(c, ola):
     sube = suave((-0.12 - c) / 1.0) ** 0.8
     baja = suave((c - COLA) / 1.35)
     return 1.1 * sube * baja * cae(ola)
+
+
+def tiende(c):
+    """Cuánto se extiende el pie de la espuma hacia quien mira, para que por debajo no asome lo que hay al otro lado."""
+    return 0.75 * suave((-0.5 - c) / 0.8) * (0.35 + 0.65 * suave((c - COLA) / 1.2))
 
 
 def cae(ola):
