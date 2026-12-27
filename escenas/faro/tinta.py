@@ -482,7 +482,7 @@ class _Ola(Nodos):
 
     def hay_agua(self):
         """Mayor que 0 donde hay agua: el labio acaba en dedos rotos, y la cola, en jirones."""
-        dedos = self.mat("MULTIPLY_ADD", self.sobre((0.021, 0.0016), 0, 0.3, 4.0), -420.0, -28.0)
+        dedos = self.mat("MULTIPLY_ADD", self.sobre((0.013, 0.0022), 0, 0.3, 4.0), -420.0, -95.0)
         labio = self.mat("ADD", self.atributo("filo"), dedos)
         cola = self.mat("MULTIPLY_ADD", self.sobre((0.004, 0.007), 0, 0.2, 4.0), 700.0, self.atributo("cola"))
         cola = self.mat("SUBTRACT", cola, 190.0)
@@ -518,14 +518,14 @@ def _agua():
     hebra = g.mat("MULTIPLY", g.sobre((0.011, 0.0008), -700.0, 0.3, 3.0), 8.0)
     hebra = g.mat("MULTIPLY_ADD", g.sobre((0.045, 0.0016), -700.0, 0.3, 2.0), 6.0, hebra)
     # Junto a la cresta aún es agua; según cae, espuma.
-    rompe = g.mat("MULTIPLY_ADD", g.atributo("filo"), -0.0022, 5.6)
+    rompe = g.mat("MULTIPLY_ADD", g.atributo("filo"), -0.0028, 4.4)
     labio = g.mat("MULTIPLY_ADD", g.atributo("luz"), -1.2, g.mat("ADD", hebra, rompe))
     labio = _pasos(g, labio, [tonos[2], tonos[3], *blanca])
 
     dentro = g.geometria("Backfacing")
     color = g.mezcla(dentro, cara, labio)
     hay = g.hay_agua()
-    color = g.mezcla(_px(g, g.mat("SUBTRACT", 5.0, hay)), color, rgb(OLA["canto"]))
+    color = g.mezcla(_px(g, g.mat("SUBTRACT", 3.0, hay)), color, rgb(OLA["canto"]))
     return g.calado(color, g.mat("GREATER_THAN", hay, 0.0))
 
 
@@ -540,42 +540,23 @@ class _Borbotones(Nodos):
         sitio = self.vec("ADD", self.sitio, (lejos, 0.0, 0.0)) if lejos else self.sitio
         return self.mat("SUBTRACT", self.ruido(sitio, escala, detalle, 0.55), 0.5)
 
-    def bolas(self, mide, dobla):
-        """(del centro de cada bola al punto, en radios; lejanía de ese centro)."""
-        corre = self.junta(*(self.ruidos(0.55 / mide, 2.0, 700.0 * i) for i in range(3)))
-        sitio = self.vec("ADD", self.sitio, self.vec("MULTIPLY", corre, (dobla * mide,) * 3))
-        nodo = self.nuevo("TexVoronoi")
-        self.conectar(nodo.inputs["Vector"], sitio)
-        nodo.inputs["Scale"].default_value = 1 / mide
-        va = self.vec("MULTIPLY", self.vec("SUBTRACT", sitio, nodo.outputs["Position"]), (1 / mide,) * 3)
-        return va, nodo.outputs["Distance"]
-
     def hay(self):
-        """Mayor que 0 donde hay espuma: hacia la cola se llena de ojos redondos y se acaba en jirones."""
-        cola = self.mat("MULTIPLY_ADD", self.ruidos(0.0045, 4.0), 560.0, self.atributo("cola"))
-        hay = self.mat("SUBTRACT", cola, 45.0)
-        for mide, hasta in ((95.0, 420.0), (38.0, 260.0)):
-            _, lejos = self.bolas(mide, 1.1)
-            ojo = self.mat("MULTIPLY_ADD", cola, -0.62 / hasta, 0.62)
-            hay = self.mat("MINIMUM", hay, self.mat("MULTIPLY", self.mat("SUBTRACT", lejos, ojo), mide))
-        return hay
+        """Mayor que 0 donde hay espuma: el borde se rompe en jirones."""
+        return self.mat("MULTIPLY_ADD", self.ruidos(0.0050, 5.0), 420.0, self.atributo("cola"))
 
 
 def _espuma():
-    """Borbotones con tonos planos: los grandes son de la malla y los menudos, del dibujo."""
+    """Tonos planos: las masas de luz y sombra son de la malla; el dibujo solo les rompe el borde."""
     g = _Borbotones("espuma")
-    sol = g.junta(*(g.valor("sol_" + eje) for eje in "xyz"))
-    tono = g.mat("ADD", g.mat("MULTIPLY_ADD", g.atributo("luz"), 2.4, 0.55),
-                 g.mat("MULTIPLY_ADD", g.atributo("pliegue"), 2.4, -0.6))
-    for mide, pesa in ((120.0, 1.0), (46.0, 0.8)):
-        # Cada bola, clara del lado del sol y con la sombra en el pliegue de debajo.
-        va, lejos = g.bolas(mide, 0.9)
-        lado = g.mat("SUBTRACT", g.vec("DOT_PRODUCT", va, sol, "Value"), g.mat("POWER", lejos, 2.0))
-        tono = g.mat("MULTIPLY_ADD", lado, 1.5 * pesa, g.mat("ADD", tono, 0.3 * pesa))
-    color = _pasos(g, tono, [g.tono("ola_3"), *[g.tono(f"espuma_{i}") for i in range(4)]])
-    hay = g.hay()
-    color = g.mezcla(_px(g, g.mat("SUBTRACT", 3.0, hay)), color, rgb(OLA["canto"]))
-    return g.calado(color, g.mat("GREATER_THAN", hay, 0.0))
+    # Vetas que se retuercen, como las del agua batida, y grano que muerde los bordes.
+    corre = g.junta(*(g.ruidos(0.007, 2.0, 700.0 * i) for i in range(3)))
+    sitio = g.vec("MULTIPLY", g.vec("ADD", g.sitio, g.vec("MULTIPLY", corre, (240.0,) * 3)), (0.022, 0.008, 0.008))
+    veta = g.mat("SUBTRACT", g.ruido(sitio, 1.0, 3.0, 0.6), 0.5)
+    pliegue = g.mat("MULTIPLY_ADD", g.mat("ABSOLUTE", veta), -9.0, 1.0, tope=True)
+    roza = g.mat("MULTIPLY_ADD", veta, 2.4, g.mat("MULTIPLY", g.ruidos(0.060, 2.0, 700.0), 1.0))
+    roza = g.mat("MULTIPLY_ADD", pliegue, -0.7, roza)
+    color = _pasos(g, g.mat("ADD", g.atributo("tono"), roza), [g.tono("ola_4"), *[g.tono(f"espuma_{i}") for i in range(4)]])
+    return g.calado(color, g.mat("GREATER_THAN", g.hay(), 0.0))
 
 
 def _canto_de(nombre):
