@@ -37,6 +37,7 @@ ap.add_argument("--serie", default="", help="de,a,fotogramas por segundo; los ma
 ap.add_argument("--guion", default="", help="segundos sueltos de guion.py, separados por comas")
 ap.add_argument("--logo", default="celeste", help="celeste o piedra")
 ap.add_argument("--bruma", default="", help="con --guion: repite cada segundo con estos ajustes de bruma, tesela:capas:sombras separados por comas")
+ap.add_argument("--minutos", type=float, default=0, help="con --serie: a partir de estos minutos no empieza otro fotograma y sale con código 10 si quedan; 0, sin tope")
 ap.add_argument("--limpia", default="", help="quita el grano con OpenImageDenoise en el compositor: color (solo la imagen) o guia (además, normal y color de lo que se ve)")
 ap.add_argument("--obturador", default="", help="desenfoque de movimiento: grados:pasos:fotogramas por segundo, p. ej. 180:8:24; reparte las muestras entre los pasos")
 ap.add_argument("--guarda", default="", help="guarda la Escena en este .blend y no renderiza")
@@ -219,13 +220,13 @@ def mar_mat():
     if "espuma" in SIN:
         foam = g.math("MULTIPLY", foam, 0.0)
     # el rizo no baja del tamaño de un píxel: más fino, sus brillos salen como grano
-    rip = g.add(g.noise(P2, 0.55, 3, 0.5, (1.0, 2.0, 1)), g.add(g.mul(g.noise(P2, 3.2, 3, 0.6, (1, 1.7, 1)), g.ramp(far, 90, 15, 0.0, 0.25)),
+    rip = g.add(g.noise(P2, 0.55, 3, 0.5, (1.0, 2.0, 1)), g.add(g.mul(g.noise(P2, 3.2, 3, 0.6, (1, 1.7, 1)), g.ramp(far, 28, 7, 0.0, 0.25)),
                                                               g.mul(g.noise(P2, 14.0, 3, 0.6, (1, 1.5, 1)), g.ramp(far, 26, 6, 0.0, 0.05))))
     hgt = g.add(rip, g.mul(foam, 0.6))
     nrm = g.bump(hgt, 0.42, g.mul(g.ramp(far, 420, 30, 0.14, 1.0), 0.8))
     deep = g.mix(g.ramp(crest, 0.4, 2.4), rgb("#030d14"), rgb("#0c4152"))
     c = g.mix(foam, deep, rgb("#d3dee2"))
-    rough = g.math("MAXIMUM", g.ramp(far, 15, 300, 0.12, 0.30), g.mul(foam, 0.85))
+    rough = g.math("MAXIMUM", g.ramp(far, 5, 50, 0.24, E("MAR_ROMO", 0.50)), g.mul(foam, 0.85))
     return g.pbr(c, rough, nrm, IOR=1.333)
 
 
@@ -886,7 +887,7 @@ lamp("SPOT", "falda", E("FALDA", 3.2e6), (0.72, 0.89, 1.0), LAMP + centro.normal
 lamp("SPOT", "rastro", 0.0, (0.72, 0.89, 1.0), LAMP, (0, 1, 0), spot_size=0.5, spot_blend=0.35, shadow_soft_size=0.6, volume_factor=0.0, specular_factor=0.1)
 lamp("POINT", "linterna", E("LINTERNA", 9e3), (0.70, 0.90, 1.0), LAMP, shadow_soft_size=0.9, volume_factor=1.0, specular_factor=0.3)
 # la luz que se derrama de la linterna sobre su propia torre y las rocas
-lamp("POINT", "derrame", E("DERRAME", 9e4), (0.60, 0.82, 1.0), LAMP + Vector((-9, -9, 3)), shadow_soft_size=3.0, volume_factor=0.0, specular_factor=0.2)
+lamp("POINT", "derrame", E("DERRAME", 6e4), (0.60, 0.82, 1.0), LAMP + Vector((-9, -9, 3)), shadow_soft_size=3.0, volume_factor=0.0, specular_factor=0.2)
 
 # --- cielo
 w = bpy.data.worlds.new("cielo")
@@ -1128,7 +1129,7 @@ def pon(m):
         pon_vivo("tinte", m["alba"])
     if "templa" in m:                                      # la ola se echa encima de la linterna: de cerca quemaría
         LUZ["falda"].data.energy *= 1 - 0.96 * float(ola.esc(ola.reloj(t), 14.45, 14.9))      # y a un palmo de la linterna dejaría en la pared una mancha de borde duro
-        for k, w in (("haz", None), ("falda", None), ("rastro", None), ("linterna", E("LINTERNA", 9e3)), ("derrame", E("DERRAME", 9e4))):
+        for k, w in (("haz", None), ("falda", None), ("rastro", None), ("linterna", E("LINTERNA", 9e3)), ("derrame", E("DERRAME", 6e4))):
             LUZ[k].data.energy = (LUZ[k].data.energy if w is None else w) * m["templa"]
     r, u, f = (Vector(v) for v in P0.ejes())
     co.matrix_world = Matrix.Translation(CAM) @ Matrix((r, u, -f)).transposed().to_4x4()
@@ -1147,7 +1148,10 @@ if A.serie or A.guion:
     else:
         TOMAS = [(f"{A.name}_{float(v):05.2f}{b and '_' + b.replace(':', '-')}", float(v)) for v in A.guion.split(",") for b in A.bruma.split(",")]
     print(f"MONTAJE {time.perf_counter() - T0:.2f}", flush=True)
+    quedan = lambda: sum(not os.path.exists(f"{OUT}/{n}.png") for n, _ in TOMAS)
     for nombre, t in TOMAS:
+        if A.minutos and time.perf_counter() - T0 > 60 * A.minutos:
+            break
         if os.path.exists(f"{OUT}/{nombre}.png"):
             continue
         t1 = time.perf_counter()
@@ -1162,10 +1166,13 @@ if A.serie or A.guion:
             R.filepath = f"{OUT}/{nombre}.parte.png"
         else:
             bpy.ops.render.render(write_still=True)
+        with open(R.filepath, "rb") as f:                  # en el disco de verdad antes de darlo por hecho
+            os.fsync(f.fileno())
         os.replace(R.filepath, f"{OUT}/{nombre}.png")
         rss = int(next(ln for ln in open("/proc/self/status") if ln.startswith("VmRSS")).split()[1]) // 1024
         print(f"FOTOGRAMA {t:.2f} pone {t2 - t1:.2f} rinde {time.perf_counter() - t2:.2f} rss {rss} mallas {len(bpy.data.meshes)}", flush=True)
-    sys.exit(0)
+    print(f"QUEDAN {quedan()} de {len(TOMAS)}", flush=True)
+    sys.exit(10 if quedan() else 0)
 
 at = pon(mandos_fija())
 print("PLIEGUE", np.percentile(at["pliegue"], [50, 80, 90, 95, 99]).round(2), "ALTURA", np.percentile(at["cresta"], [1, 50, 99]).round(2), "OJOS", round(CAM.z, 2))

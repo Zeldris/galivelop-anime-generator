@@ -57,6 +57,6 @@ log.write(line + "\n")
 log.close()
 print(line)
 for ln in open(f"{base}/{name}.log"):
-    if ln.startswith(("GPU", "MONTAJE", "FOTOGRAMA")) or re.search(r"Error|Traceback|rror:", ln):
+    if ln.startswith(("GPU", "MONTAJE", "FOTOGRAMA", "QUEDAN")) or re.search(r"Error|Traceback|rror:", ln):
         print("  " + ln.rstrip()[:200])
 sys.exit(p.returncode)
