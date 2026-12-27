@@ -5,7 +5,7 @@
 **Objetivo:** el faro de `escenas/faro/` pasa a ser la Torre de Hércules (A Coruña). Lo pide la persona (2026-12-26): «que el faro sea la torre de hercules», en la apertura y
 en el cierre.
 
-**Estado:** en curso. Fusionada en `gvag-5-faro` (`a4dbdb5`), pero el 2026-12-27 la persona ve los Previos y dice que no es la Torre de Hércules: hay que rehacerla. Rehecha; falta que la persona la vea junto a las fotos.
+**Estado:** en curso. Fusionada en `gvag-5-faro` (`a4dbdb5`), pero el 2026-12-27 la persona ve los Previos y dice que no es la Torre de Hércules: hay que rehacerla. Rehecha, y con el haz saliendo solo por el cristal; falta que la persona la vea junto a las fotos.
 
 ## Alcance
 
@@ -38,7 +38,7 @@ DivesGallaecia2012-62.jpg»):
 
 - La lámpara no se mueve de `optica.LAMPARA`: linterna fija en pantalla y rótulos siguen igual. El lado del cuerpo sale de ahí: de la lámpara al pie hay 4,1 lados, como en la foto.
 - Girada unos 45°, algo menos, para que se vean dos caras: una al sol y otra en sombra. Es lo que la hace reconocible.
-- El pináculo, detrás de la linterna, para no tapar el haz en ninguno de los dos Planos.
+- El pináculo, al otro lado del haz en los dos Planos: en `cierre` la torre da media vuelta (`VUELTA`, en `torre.py`) y queda a la derecha de la linterna. Las rocas no giran.
 - Material de sillares de granito en cada cara, con el mismo grabado; hoy las líneas dan la vuelta a una torre redonda.
 - Todo modelado a mano. Sin letreros, ni las placas de bronce, ni logotipo.
 
@@ -75,10 +75,30 @@ corrigiendo que se ven dos caras en escorzo:
 
 - La linterna sigue en su píxel, (321, 270) y (1446, 236): con las proporciones reales, el lado mide 1,81 unidades (152 px) y el pie queda casi donde estaba.
 - La banda es una hélice de un solo hilo, no de dos. Filas de ventanas: 4 en la cara del sol y 5 en las otras; la de abajo de la cara en sombra, cortada por el suelo.
-- El haz se dibuja un 5 % más cerca del ojo (`optica.delante`): ocupa los mismos píxeles, pasa por delante de la torre y se ve nacer en la lente. En pantalla sigue cruzando
-  la torre cuando baja: a 72° no puede evitarla sin entrar en la zona del texto.
+- El haz sale solo por el cristal: ver «El haz».
 - La piedra tiene color propio, cálido de día y gris azulado de noche (`piedra` en `dia.py`), con sillares pequeños; el grabado son sus juntas. Las rocas, con el dibujo de antes, recolocadas y más bajas para que se vea el muro.
 - Están la garita y la caseta de la plataforma. No están las farolas del muro, los cables del pináculo ni la línea vertical junto a las esquinas. Las cuñas salen algo más curvas que las reales.
+
+## El haz
+
+Pedido por la persona el 2026-12-27: la luz no salía del foco al apuntar hacia abajo y atravesaba la piedra. Los `tiempos` y sus ángulos no cambian.
+
+- Es una lámina que nace dentro de la lente, con el 65 % de su ancho (`RADIO_HAZ`): más ancha, en ningún ángulo saldría entera entre la cúpula y la galería.
+- De los rayos que la forman, solo se dibujan los que pasan bajo la cúpula y sobre la galería, vistos desde la cámara de ese fotograma (`optica.abertura`). Al subir o bajar se
+  estrecha hasta desaparecer. El foco alumbra lo mismo que se ve; sin haz, nada. El halo y la linterna siguen encendidos.
+
+| Fotogramas (ángulo del eje) | `entrada` | `cierre` |
+|---|---|---|
+| Sin haz, tapado por la cúpula | 1 a 20 (-62° a -44°) | ninguno |
+| Recortado por la cúpula | 21 a 28 (-40° a -1°) | 79 a 103 (205° a 181°) |
+| Entero | 29 (5°) | 104 a 106 (177° a 170°) |
+| Recortado por la galería | 30 a 35 (11° a 41°) | 107 a 114 (166° a 142°) |
+| Sin haz, tapado por la galería | 36 a 95 (45° a 73°) | 115 a 167 (139° a 123°) |
+
+En `cierre`, el haz está apagado hasta el 78 y desde el 168.
+
+El haz barre así las zonas acordadas con vídeo, medido en una rejilla de 20 × 10 px: el 78 % de la del texto (`entrada`) y el 91 % de la del enlace (`cierre`); antes, el 100 %.
+Quedan sin barrer la esquina de abajo a la izquierda de la del texto (de x 640, bajo y 450, a x 1365, en y 865) y la de abajo a la derecha de la del enlace (x de 985 a 1200, y de 407 a 520).
 
 ## Diferencias con la real (de la torre rechazada)
 

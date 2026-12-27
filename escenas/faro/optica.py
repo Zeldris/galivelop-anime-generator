@@ -77,8 +77,6 @@ def abertura(linterna, angulo, medio, radio, arriba, abajo):
 
     `arriba` y `abajo` son los píxeles de la cúpula y los de la torre desde la galería: entre los dos está la ventana.
     """
-    return -1.0, 1.0  # todavía sin recortar
-
     lado = 1 if math.cos(math.radians(angulo)) > 0 else -1  # hacia la izquierda, el borde de arriba es el otro
 
     def pasa(t, puntos, signo):

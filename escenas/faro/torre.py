@@ -23,7 +23,7 @@ ROCAS = ((0.0, 0.1, 0.0, 3.5, 3.1, 1.2), (-3.2, 0.4, 0.05, 1.6, 1.4, 1.15), (3.1
          (2.95, -4.25, -0.05, 0.85, 0.65, 0.5), (4.35, -4.0, -0.1, 0.55, 0.45, 0.38))
 # Cuánto gira la torre en cada toma, sin las rocas. En `cierre` el haz va a la izquierda y se ve desde el otro lado: el
 # pináculo queda a la derecha de la linterna. Media vuelta deja las caras igual de escorzadas.
-VUELTA = {"entrada": 0.0, "cierre": 0.0}
+VUELTA = {"entrada": 0.0, "cierre": math.pi}
 GRANDES = 7  # las primeras, con más caras
 
 # Las proporciones, medidas en las fotos en lados del cuerpo cuadrado y desde su pie (ver GVAG-38). El tamaño de la
