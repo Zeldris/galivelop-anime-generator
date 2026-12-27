@@ -383,7 +383,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-43
 - Refs: GVAG-36, GVAG-9
-- Status: open
+- Status: answered
 - Asked: 2026-12-27
 - Question: Con la 0.1.0 a la espera de vídeo, ¿qué va ahora? a) solo GVAG-9 (esquema y comprobador de Encargos y Entregas), con GVAG-36 parada; b) solo GVAG-36 (la intro): fijas, ola y Render entero sin que la persona vea las fijas; c) las dos: el Render de GVAG-36 en segundo plano y GVAG-9 mientras tanto.
 - Recommendation: c
+- Answer: a
+- Answered: 2026-12-27
