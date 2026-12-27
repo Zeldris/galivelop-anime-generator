@@ -31,6 +31,7 @@
 | GVAG-36 | Intro de estudio: faro realista, cámara de cine, luz en el aire, letras y logotipo en 3D. Prueba en vídeo para que la persona elija | en marcha |
 | GVAG-37 | El muelle del `cierre`, con más calidad: tablas y pilotes desiguales, espuma al pie y tonos separados | en marcha |
 | GVAG-38 | El faro de los dos Planos es la Torre de Hércules, modelada a mano | en marcha |
+| GVAG-39 | La consola del `cierre` recuerda a una Steam Deck, sin logotipos ni letras | en marcha |
 | GVAG-6 | Previo de los dos Planos y Visionado con los textos y el sonido de vídeo | pendiente |
 | GVAG-7 | Render por capas (`fondo`, `haz`, `ola`), Ficha y comprobación de número, tamaño y repetidos; Entrega de P-m0jhh7 | pendiente |
 | GVAG-8 | Taller: guiones propios con tests a partir de lo que sirva de `scenario-labs/skills` y `EL4CTEO/blender-skills` (revisión por hojas de imágenes, encuadre, tandas), leído entero, con el commit fijado y su licencia. Skill `gvag-` solo si queda algo que pida criterio | pendiente |

@@ -5,7 +5,7 @@
 **Objetivo:** que el muelle del `cierre` se vea hecho a mano y metido en el agua. Lo pide la persona al ver el Previo (2026-12-26): «el puente creo que se puede
 mejorar la calidad no?».
 
-**Estado:** hecha y fusionada en `gvag-5-faro` (`a7ca847`, 2026-12-26); falta verla en movimiento y el sí de la persona al Previo, junto con GVAG-38.
+**Estado:** en curso, segunda vuelta. La primera se fusionó (`a7ca847`, 2026-12-26) y la persona pide mejorarla el 2026-12-27, tras dar el sí al faro.
 
 ## Qué falla hoy
 
@@ -34,3 +34,17 @@ La consola, las gaviotas, la cámara y los `tiempos` no cambian. El muelle sigue
 - [x] `entrada`, sin cambios: 5, 37 y 60, los mismos píxeles.
 - [x] Un fotograma depende solo de `n`; check en verde.
 - [ ] Previo de `cierre` visto y aprobado por la persona.
+
+## Segunda vuelta
+
+Mirado en `cierre` 40 a 1080p, junto a fotos de muelles de Wikimedia Commons (solo para mirar):
+
+1. **Vetas:** las testas llevan remolinos grandes y negros, casi iguales, que parecen un dibujo infantil. Van finas: anillos parciales y grietas, distintas en cada tabla.
+2. **Color:** el muelle es gris al lado de una torre ocre. Pasa a madera gastada, un pardo grisáceo que case con la piedra sin igualarla.
+3. **Aspas:** parecen palitos y se comen la vista. Menos y con más cuerpo, o solo en algunos tramos, con pilotes más gruesos.
+4. **Piso:** no se ve que se pueda andar por él: se ve algo más de tablero, con las juntas hacia el fondo.
+5. **Contraste:** blanco y negro por igual en todas partes. Luz arriba, medios en los cantos y sombra debajo, para que destaque la consola.
+6. **Agua:** la espuma de los pilotes se ve poco y falta su reflejo o sombra.
+
+- [ ] Los seis puntos, vistos en `cierre` 40 y 117 a 1080p junto a las fotos.
+- [ ] La persona da el sí a la fija.
