@@ -30,11 +30,11 @@ frente («ASUS ROG-Handheld-Leistungsanalyse 06», Geekerwan, CC BY 3.0) a 4,7 p
 | Botones: centro del rombo; diámetro | 133, 98; 9 | 133,1, 97,7; 9 |
 
 Pasa de 2,45 a 4,3 unidades de ancho y, en todo el paseo de la cámara, su caja va de x 146 a 679 e y 753 a 955. Los gatillos asoman algo más que en la foto, para que se
-vean. La línea clara entre piezas y el rayado de las empuñaduras son del dibujo, no de la real.
+vean. La línea clara entre piezas es del dibujo, no de la real: la persona la deja (2026-12-27) y quita el rayado de las empuñaduras.
 
 ## Aceptación
 
-- [ ] En `cierre` 40, a 1080p y junto a fotos de la real, la persona la reconoce.
+- [x] En `cierre` 40, a 1080p y junto a fotos de la real, la persona la reconoce. Sí del 2026-12-27, a la fija y a su tamaño.
 - [x] De noche (`cierre` 117) se distinguen pantalla, sticks y paneles.
 - [x] Sin texto, logotipos ni marcas. Sigue por debajo de la zona del texto (x 80 a 1200, y 160 a 520).
 - [x] Medidas y sitio de cada mando, comprobados con un test sin Blender.

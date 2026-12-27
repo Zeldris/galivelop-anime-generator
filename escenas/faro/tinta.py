@@ -541,14 +541,13 @@ def _maroma():
     return g.tintado(_de_madera(g, 1.12, cordon, luz, 0.0), color, cantidad)
 
 
-def _carcasa(nombre="carcasa", claro=1.0, rayado=0.0):
-    """La de la consola; con `rayado`, trazos claros a lo ancho donde le da la luz."""
+def _carcasa(nombre="carcasa", claro=1.0):
+    """La de la consola: lisa, más clara donde le da la luz."""
     g = Nodos(nombre)
     color, cantidad = g.luz()
     luz = _al_sol(g, cantidad)
     base = g.mezcla(g.mat("MULTIPLY", luz, claro), g.tono("carcasa_sombra"), g.tono("carcasa"))
-    raya = g.raya(g.mat("MULTIPLY", g.xyz(g.local())[2], 17.0), 1 / 17, 0.02)
-    return g.tintado(g.mezcla(g.mat("MULTIPLY", raya, rayado), base, g.tono("linea")), color, cantidad)
+    return g.tintado(base, color, cantidad)
 
 
 def _de_tono(nombre, tono):
@@ -594,7 +593,7 @@ def materiales():
         "tabla": _madera("tabla", 1.36, 0.11, (5, 0.35, 5), 0.5), "testa": _corte("testa", (0, 2), 0.84),
         "viga": _madera("viga", 0.7, 0.07, (0.5, 5, 5), 0.6, 0.6), "pilote": _pilote(), "maroma": _maroma(),
         "pilote_detras": _pilote("pilote_detras", 0.6, 0.35), "cabeza": _corte("cabeza", (0, 1), 1.05, 0.05),
-        "empunadura": _carcasa("empunadura", 0.35, 0.09), "mando": Nodos("mando").liso(rgb("#0a1116")),
+        "empunadura": _carcasa("empunadura", 0.35), "mando": Nodos("mando").liso(rgb("#0a1116")),
         "panel": _carcasa("panel", 0.3), "ranura": _de_tono("ranura", "carcasa_sombra"), "linea": _de_tono("linea", "linea"),
         "anillo": _de_tono("anillo", "linea"),
         "carcasa": _carcasa(), "pantalla": _pantalla(), "pluma": _pluma(), "pico": _pico(),

@@ -59,4 +59,4 @@ Parpadeo, medido en `previo`, 40 a 45, sobre el muelle (400 × 78 px desde 0, 46
 `entrada` 37 en `estable`: los mismos píxeles.
 
 - [x] Los seis puntos, vistos en `cierre` 40 y 117 a 1080p junto a las fotos.
-- [ ] La persona da el sí a la fija.
+- [x] La persona da el sí a la fija (2026-12-27).
