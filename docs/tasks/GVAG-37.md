@@ -5,7 +5,7 @@
 **Objetivo:** que el muelle del `cierre` se vea hecho a mano y metido en el agua. Lo pide la persona al ver el Previo (2026-12-26): «el puente creo que se puede
 mejorar la calidad no?».
 
-**Estado:** en curso, segunda vuelta. La primera se fusionó (`a7ca847`, 2026-12-26) y la persona pide mejorarla el 2026-12-27, tras dar el sí al faro.
+**Estado:** en curso: segunda vuelta revisada y con el sí a la fija (2026-12-27); falta el Previo. La primera se fusionó (`a7ca847`, 2026-12-26) y la persona pide mejorarla el 2026-12-27, tras dar el sí al faro.
 
 ## Qué falla hoy
 
