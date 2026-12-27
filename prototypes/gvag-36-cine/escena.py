@@ -49,6 +49,7 @@ import aves
 import mar
 import ola
 import plano as P0
+import torre
 from nodos import G, rgb
 
 CAM0 = P0.CAM.copy()
@@ -144,7 +145,8 @@ def marmol():
     v2 = g.mul(linea(qq, 0.14, (1, 0.45, 0.45), 0.020), g.ramp(g.noise(q, 0.07, 3), 0.44, 0.66))
     nube = g.ramp(g.noise(qq, 0.032, 6, 0.62, (1, 0.4, 0.4)), 0.42, 0.74)
     vv = g.math("MULTIPLY", g.add(g.add(g.mul(v1, 1.05), g.mul(v2, 0.70)), g.mul(nube, 0.26)), g.add(0.55, g.mul(veta, 0.6)), clamp=True)
-    c = g.mix(vv, rgb("#f2f0ec"), rgb("#454c56"))
+    base = g.mix(g.ramp(g.noise(q, 0.055, 5, 0.6), 0.30, 0.70), rgb("#dfd9cd"), rgb("#bdb8ae"))      # el blanco no es uno solo
+    c = g.mix(vv, base, rgb("#454c56"))
     # la piedra de verdad: escaneos de mármol, solo su claroscuro
     p1, p2 = g.vec("MULTIPLY", P, (1 / 27,) * 3), g.vec("MULTIPLY", P, (1 / 11.0,) * 3)
     d1 = g.node("RGBToBW", 0, Color=g.image(tex("marble_cliff_05", "diff"), p1, False))
@@ -152,9 +154,11 @@ def marmol():
     raw = g.attr("bruto")
     k = g.mix(raw, g.join(*[g.ramp(d2, 0.10, 0.55, 0.62, 1.10)] * 3), g.join(*[g.ramp(d1, 0.08, 0.42, 0.45, 1.12)] * 3))
     c = g.mix(1.0, c, k, "MULTIPLY")
-    t = g.add(0.80, g.mul(tono, 0.24))
+    t = g.add(0.74, g.mul(tono, 0.26))
     c = g.mix(1.0, c, g.join(t, t, g.add(0.02, t)), "MULTIPLY")
-    c = g.mix(g.mul(g.ramp(g.noise(P, 0.06, 5, 0.7), 0.52, 0.75), 0.35), c, rgb("#b3a690"))        # pátina de óxido, muy poca
+    c = g.mix(g.mul(g.ramp(g.noise(P, 0.06, 5, 0.7), 0.46, 0.72), 0.55), c, rgb("#a18d6e"))        # pátina de óxido
+    lluvia = g.mul(g.ramp(g.noise(P, 1.0, 6, 0.66, (0.55, 0.55, 0.030)), 0.50, 0.72), g.ramp(g.noise(P, 0.05, 3), 0.38, 0.62))
+    c = g.mix(g.mul(lluvia, 0.50), c, rgb("#5b5a55"))                         # churretes de años de lluvia
     crack = g.ramp(g.attr("grieta"), 0.12, 1.0)
     c = g.mix(g.mul(crack, 0.32), c, rgb("#2a2f33"))
     c = g.mix(g.mul(g.attr("surco"), 0.80), c, rgb("#1b2a35"))               # las paredes del grabado, en sombra
@@ -224,22 +228,36 @@ def mar_mat():
     return g.pbr(c, rough, nrm, IOR=1.333)
 
 
-def torre_mat(name="torre", hilada=0.42, claro="#c4c8c4", oscuro="#59605f"):
+def granito(name, fila=0.0, ancho=1.15, claro="#a89f8e", oscuro="#6d675c"):
+    """Granito de sillares, viejo y mojado. Las hiladas van en el plano de cada cara, así que los sillares doblan las esquinas; fila = 0, piedra lisa de marcos y cornisas."""
     g = G(name)
     P = g.pos()
     x, y, z = g.xyz(P)
-    a = g.mul(g.math("ARCTAN2", g.sub(x, FARO.x), g.mul(g.sub(y, FARO.y), -1.0)), 3.2)
-    br = g.node("TexBrick", None, dict(offset=0.5), Vector=g.join(a, z, 0.0), Color1=(1, 1, 1, 1), Color2=(0.74, 0.76, 0.76, 1), Mortar=(0.30, 0.32, 0.33, 1),
-                Scale=1.0, Mortar_Size=0.012, Mortar_Smooth=0.4, Brick_Width=1.05, Row_Height=hilada)
-    streak = g.noise(P, 1.0, 6, 0.65, (2.4, 2.4, 0.14))
-    k = g.ramp(g.mul(streak, g.noise(P, 0.6, 6, 0.65)), 0.20, 0.40)
-    c = g.mix(g.mul(k, 0.85), rgb(claro), rgb(oscuro))
-    c = g.mix(0.75, c, g.mix(1.0, c, br.outputs["Color"], "MULTIPLY"))
-    rust = g.mul(g.ramp(g.noise(P, 1.0, 5, 0.6, (3.6, 3.6, 0.09)), 0.58, 0.72), g.ramp(z, 22, 35))
-    c = g.mix(g.mul(rust, 0.65), c, rgb("#5e3f2a"))
-    c = g.mix(g.mul(g.ramp(g.add(z, g.mul(g.noise(P, 0.8, 5), 5)), 13, 7), 0.7), c, rgb("#1d241c"))       # verdín abajo
-    h = g.add(g.mul(g.sub(1.0, br.outputs["Fac"]), 0.5), g.add(g.mul(g.noise(P, 3.0, 8, 0.68), 0.55), g.mul(g.image(tex("dark_rock", "disp"), g.vec("MULTIPLY", P, (.3, .3, .3))), 0.4)))
-    return g.pbr(c, g.ramp(k, 0, 1, 0.62, 0.34), g.bump(h, 0.09, 0.9))
+    n = g.geo("True Normal")
+    nx, ny, nz = g.xyz(n)
+    grande, grano = g.noise(P, 0.16, 5, 0.62), g.noise(P, 5.5, 5, 0.75)
+    c = g.mix(g.ramp(grande, 0.30, 0.70), rgb(claro), rgb(oscuro))
+    c = g.mix(g.mul(g.ramp(g.noise(P, 0.45, 4, 0.6), 0.45, 0.75), 0.45), c, rgb("#8d7759"))      # ocres del liquen y del hierro
+    k = g.ramp(grano, 0.25, 0.75, 0.78, 1.16)
+    c = g.mix(1.0, c, g.join(k, k, k), "MULTIPLY")
+    h = g.add(g.mul(grano, 0.35), g.add(g.mul(g.noise(P, 1.3, 6, 0.66), 0.5), g.mul(g.image(tex("dark_rock", "disp"), g.vec("MULTIPLY", P, (.3, .3, .3))), 0.35)))
+    if fila:
+        largo = g.math("SQRT", g.add(g.add(g.mul(nx, nx), g.mul(ny, ny)), 1e-5))
+        a = g.math("DIVIDE", g.sub(g.mul(g.sub(y, FARO.y), nx), g.mul(g.sub(x, FARO.x), ny)), largo)
+        tuerce = g.mul(g.sub(g.noise(P, 0.8, 3), 0.5), 0.05)
+        q = g.join(g.add(a, g.add(tuerce, 40.0)), g.add(z, tuerce), 0.0)
+        kw = dict(Scale=1.0, Mortar_Smooth=0.6, Brick_Width=ancho, Row_Height=fila)
+        b1 = g.node("TexBrick", None, dict(offset=0.5, squash=0.72, squash_frequency=3), Vector=q, Color1=(0.62, 0.62, 0.62, 1), Color2=(1.18, 1.18, 1.18, 1), Mortar=(0.42, 0.42, 0.42, 1), Mortar_Size=0.022, **kw)
+        c = g.mix(1.0, c, g.mix(0.85, (1, 1, 1, 1), b1.outputs["Color"]), "MULTIPLY")
+        h = g.add(h, g.add(g.mul(g.sub(1.0, b1.outputs["Fac"]), 0.9), g.mul(g.node("RGBToBW", 0, Color=b1.outputs["Color"]), 0.5)))
+    # churretes de lluvia bajo cornisas y alféizares, y el pie, verde y mojado
+    ch = g.mul(g.ramp(g.noise(P, 1.0, 6, 0.65, (1.5, 1.5, 0.07)), 0.48, 0.72), g.ramp(g.noise(P, 0.22, 3), 0.35, 0.6))
+    c = g.mix(g.mul(ch, 0.62), c, rgb("#2f302c"))
+    pie = g.ramp(g.add(z, g.mul(g.sub(g.noise(P, 0.5, 5, 0.65), 0.5), 6)), 7.0, 1.5)
+    c = g.mix(g.mul(pie, 0.75), c, rgb("#1c2219"))
+    arriba = g.ramp(nz, 0.5, 0.9)
+    c = g.mix(g.mul(arriba, 0.5), c, rgb("#4b4c40"))                          # musgo y polvo en lo que mira al cielo
+    return g.pbr(c, g.math("MINIMUM", g.ramp(ch, 0, 1, 0.78, 0.45), g.ramp(pie, 0, 1, 1.0, 0.28)), g.bump(h, 0.07, 0.9), Specular_IOR_Level=0.35)
 
 
 def hierro_mat():
@@ -249,7 +267,8 @@ def hierro_mat():
     return g.pbr(g.mix(r, rgb("#141c21"), rgb("#5a3420")), g.ramp(r, 0, 1, 0.30, 0.75), g.bump(g.noise(P, 6.0, 6, 0.7), 0.02, 0.8), Metallic=0.35)
 
 
-M = {"marmol": marmol(), "roca": roca(), "torre": torre_mat(), "piedra": torre_mat("piedra", 0.62, "#7d8483", "#343b3b"), "hierro": hierro_mat(),
+M = {"marmol": marmol(), "roca": roca(), "torre": granito("torre", 0.46), "muro": granito("muro", 0.62, 1.5, "#8b8577", "#57534a"), "sillar": granito("sillar", 0.0, 1.0, "#b5ac9b", "#7f786b"), "hierro": hierro_mat(),
+     "baranda": hierro_mat(), "vidrio": G("vidrio").pbr(rgb("#0a1118"), 0.12, Specular_IOR_Level=0.6), "cupula": G("cupula").pbr(rgb("#8d9694"), 0.42, Metallic=0.5),
      "ventana": G("ventana").emit(rgb("#ffb468"), 7.0), "lente": G("lente").emit(rgb("#e6f5ff"), 90.0),
      "cristal": G("cristal", blended=True).add_light(rgb("#bfe6f7"), 0.10)}
 
@@ -399,10 +418,11 @@ def put(k, x, y, z, size, rot, sz=1.0, shore=True):
     return o
 
 
-# el islote del faro: pie de roca negra, bajo hacia el nombre y alto hacia fuera
-for dx, dy, z, size, rot, k, sz in ((0, 1, -1.6, 17, 20, 2, 1.0), (4, -4, -1.8, 13, 200, 1, 1.0), (10, 2, -1.5, 19, -30, 2, 1.25), (-5.5, -3, -1.5, 7.5, 70, 1, 0.8), (3, 6, -1.0, 15, 120, 1, 1.0),
-                                    (17, -5, -2.0, 15, 10, 1, 1.1)):
-    put(k, FARO.x + dx, FARO.y + dy, z, size, rot, sz)
+# el islote del faro: roca negra alrededor de la plataforma, baja por donde se la ve
+_r = np.random.default_rng(77)
+for j_, (der, fondo, z, size, rot, k, sz) in enumerate(((-13, -5, -2.4, 14, 20, 2, .9), (-9, -12, -2.2, 12, 200, 1, .8), (0, -15, -2.0, 11, -30, 2, .7), (8, -13, -2.0, 13, 70, 1, .85), (14, -6, -2.0, 15, 120, 2, 1.0),
+                                                        (-15, 6, -1.8, 15, 260, 1, 1.0), (18, 4, -2.0, 19, 10, 2, 1.15), (0, 13, -1.5, 22, 150, 1, 1.0), (24, -3, -2.6, 12, 300, 1, .9), (-20, -4, -2.6, 8, 40, 1, .8))):
+    put(k, FARO.x + der * torre._der[0] + fondo * torre._fondo[0], FARO.y + der * torre._der[1] + fondo * torre._fondo[1], z, size, rot, sz)
 
 
 # --- faro
@@ -412,90 +432,47 @@ def lathe(name, prof, m, at=FARO, seg=128, smooth=35):
     return mesh(name, v, f, m, smooth)
 
 
-def ring(R0, z, r, m):
-    return lathe("aro", [(R0 + r * math.cos(a), z + r * math.sin(a)) for a in np.linspace(0, math.tau, 9)], m)
-
-
-def strut(a, b, w, m):
-    a, b = Vector(a), Vector(b)
-    q = (b - a).to_track_quat("Z", "Y")
-    v = [tuple(p + q @ Vector((sx * w, sy * w, 0))) for p in (a, b) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-    return mesh("barra", v, [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7), (3, 2, 1, 0)], m)
-
-
-def polar(r, a, z):
-    return (FARO.x + r * math.sin(a), FARO.y - r * math.cos(a), z)
-
-
 L0 = P0.LAMPARA_Z
-fuste = lambda z: 3.35 - 1.25 * ((z - 9.6) / (L0 - 14.4)) ** 0.85
-top = L0 - 4.8
-lathe("zocalo", [(4.5, 1), (4.3, 5), (4.0, 9.0), (4.25, 9.1), (4.25, 9.6), (3.4, 9.8)], M["piedra"])
-lathe("fuste", [(3.35, 9.6)] + [(fuste(z), z) for z in np.linspace(9.6, top, 24)] + [(2.25, top + .3), (2.5, top + .8), (2.62, top + .85), (2.62, top + 1.1), (3.1, top + 1.5)], M["torre"])
-for i in range(16):     # ménsulas bajo el balcón
-    a = (i + .5) / 16 * math.tau
-    strut(polar(2.2, a, top + .1), polar(3.3, a, top + 1.45), 0.11, M["hierro"])
-b = top + 1.5
-lathe("balcon", [(3.0, b - .02), (3.65, b), (3.65, b + .25), (1.9, b + .25)], M["hierro"])
-lathe("antepecho", [(1.95, b + .2), (1.93, L0 - 1.55), (2.2, L0 - 1.5), (2.2, L0 - 1.3), (1.8, L0 - 1.25)], M["torre"])
-lathe("cupula", [(1.8, L0 + 1.35), (2.3, L0 + 1.35), (2.3, L0 + 1.6)] + [(2.1 * math.cos(a), L0 + 1.6 + 1.5 * math.sin(a)) for a in np.linspace(0, 1.42, 14)]
-      + [(0.28, L0 + 3.3)] + [(0.45 * math.cos(a), L0 + 3.6 + 0.4 * math.sin(a)) for a in np.linspace(-1.2, 1.3, 12)] + [(0.05, L0 + 4.1), (0.02, L0 + 5.6)], M["hierro"])
-for i in range(12):     # nervios de la cúpula
-    a = i / 12 * math.tau
-    for t0, t1 in zip(np.linspace(0, 1.35, 7), np.linspace(0, 1.35, 7)[1:]):
-        strut(polar(2.12 * math.cos(t0), a, L0 + 1.62 + 1.5 * math.sin(t0)), polar(2.12 * math.cos(t1), a, L0 + 1.62 + 1.5 * math.sin(t1)), 0.035, M["hierro"])
-for z in (.65, 1.0, 1.35):
-    ring(3.55, b + z, 0.035 if z < 1.3 else 0.05, M["hierro"])
-for i in range(36):
-    a = i / 36 * math.tau
-    strut(polar(3.55, a, b + .2), polar(3.55, a, b + 1.35), 0.045 if i % 4 == 0 else 0.022, M["hierro"])
-for i in range(10):
-    a, a2 = (i + .35) / 10 * math.tau, (i + 1.35) / 10 * math.tau
-    strut(polar(1.92, a, L0 - 1.3), polar(1.92, a, L0 + 1.4), 0.05, M["hierro"])
-    strut(polar(1.92, a, L0 + .1), polar(1.92, a2, L0 + .1), 0.03, M["hierro"])
-glass = lathe("cristal", [(1.86, L0 - 1.3), (1.86, L0 + 1.35)], M["cristal"], seg=40)
-lens = lathe("lente", [(0.05, L0 - 1.05)] + [(0.62 + 0.32 * math.sin((i + .5) / 16 * math.pi) + 0.06 * (i % 2), L0 - 1.0 + i * 0.125) for i in range(17)] + [(0.05, L0 + 1.05)], M["lente"], seg=48)
+_junta = {}
+for n_, V_, F_, m_, canto in torre.piezas():              # una malla por material: son cientos de piezas
+    V, F = _junta.setdefault((m_, canto), ([], []))
+    F += [tuple(i + len(V) for i in f) for f in F_]
+    V += [tuple(p) for p in V_]
+for (m_, canto), (V, F) in _junta.items():
+    o = mesh(f"torre_{m_}", V, F, M[m_], canto)
+    o.visible_shadow = m_ != "baranda"                    # la reja partiría el haz en rayas que bailan
+glass = lathe("cristal", [(torre.RL, torre.GAL), (torre.RL, torre.CRISTAL)], M["cristal"], seg=40)
+lens = lathe("lente", [(0.05, L0 - 0.72)] + [(0.40 + 0.24 * math.sin((i + .5) / 16 * math.pi) + 0.04 * (i % 2), L0 - 0.70 + i * 0.0875) for i in range(17)] + [(0.05, L0 + 0.72)], M["lente"], seg=48)
 glass.visible_shadow = lens.visible_shadow = False
-
-
-def arch(z0, z1, hw, r, depth, ang, m, r0=1.0):
-    pts = [(-hw, z0), (hw, z0)] + [(hw * math.cos(a), z1 - hw + hw * math.sin(a)) for a in np.linspace(0, math.pi, 13)]
-    c, s, n = math.cos(ang), math.sin(ang), len(pts)
-    v = [(FARO.x + x * c + d * s, FARO.y + x * s - d * c, z) for d in (r - r0, r + depth) for x, z in pts]
-    return mesh("hueco", v, [tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], m)
-
-
-hacia = math.atan2(CAM0[0] - FARO.x, -(CAM0[1] - FARO.y))        # ventanas y puerta, algo vueltas hacia la barca
-for z, da in ((14, -.25), (20.5, .15), (27, -.25), (33, .15)):
-    r = fuste(z + 1)
-    arch(z - .22, z + 1.95, 0.62, r, 0.10, hacia + da, M["piedra"])
-    arch(z, z + 1.7, 0.38, r, 0.13, hacia + da, M["ventana"])
-    strut(polar(r + .15, hacia + da, z), polar(r + .15, hacia + da, z + 1.7), 0.03, M["hierro"])
-arch(5.2, 8.6, 0.95, 4.25, 0.16, hacia + .1, M["torre"])
-arch(5.2, 8.3, 0.66, 4.25, 0.20, hacia + .1, M["hierro"])
-
 
 
 # --- la costa: acantilados lejanos detrás del faro cuando la barca llega; desde el encuadre final quedan fuera, a la derecha
 def acantilados():
-    n, r = 520, ola.ruido
+    n, m, r = 1100, 130, ola.ruido
     u = np.linspace(0, 1, n)
     k = [(0, .12, .3, .55, .8, 1), (760, 560, 400, 330, 270, 190), (6, -100, -190, -290, -420, -640), (8, 46, 72, 96, 112, 90)]        # de la punta que se pierde a la izquierda al macizo de la derecha
     x, y, h = (np.interp(u, k[0], v) for v in k[1:])
     s = np.cumsum(np.hypot(np.gradient(x), np.gradient(y)))
-    h = h * (0.62 + 0.55 * r(s / 90, 0 * s + 2.2) + 0.28 * r(s / 27, 0 * s + 6.1, 1) + 0.10 * r(s / 8, 0 * s + 1.7, 2))
+    h = h * (0.62 + 0.55 * r(s / 90, 0 * s + 2.2) + 0.28 * r(s / 27, 0 * s + 6.1, 1) + 0.12 * r(s / 8, 0 * s + 1.7, 2) + 0.05 * r(s / 3, 0 * s + 4.7, 3))
     fx, fy = -np.gradient(y), np.gradient(x)
     l = np.hypot(fx, fy)
     fx, fy = -np.abs(fx / l), np.where(fx > 0, -1, 1) * fy / l                       # hacia el mar
     P = np.array([(-6, -.08), (0, .02), (5, .20), (9, .40), (13, .58), (19, .74), (30, .88), (48, .97), (80, 1.02), (130, .9), (200, .5)])
-    j = np.linspace(0, 10, 44)
+    j = np.linspace(0, 10, m)
     at, al = np.interp(j, range(11), P[:, 0]), np.interp(j, range(11), P[:, 1])
     S, J = np.meshgrid(s, j)
-    at = at[:, None] + 26 * (r(S / 60, J / 9, 3) - .5) + 13 * (r(S / 17, J / 2.5, 1) - .5) + 5 * (r(S / 6, J / 1.1, 2) - .5)
-    zz = al[:, None] * h + 5 * (r(S / 11, J / 1.4, 0) - .5) * (al[:, None] > 0.1)
+    Z0 = al[:, None] * h
+    # el relieve se mide en metros a lo largo y a lo alto: con el alto en filas salían pliegues de cortina de arriba abajo
+    a = 9 * (r(S / 40, Z0 / 33, 1) - .5)
+    B = Z0 + 0.22 * S + a                                                            # los estratos, inclinados y algo torcidos
+    capa = r(B / 9, S / 160, 2)
+    risco = 1 - np.abs(2 * r((S + a) / 31, (Z0 + 0.5 * a) / 24, 3) - 1)
+    d = 34 * (r(S / 85, Z0 / 95, 3) - .5) + 17 * (risco - .5) + 9 * (capa - .5) + 7 * (r(S / 9, Z0 / 8, 1) - .5) + 3.5 * (r(S / 3.7, Z0 / 3.1, 2) - .5)
+    at = at[:, None] + d * np.clip(1.25 - al[:, None], .25, 1)
+    zz = Z0 + (6 * (r(S / 13, at / 11, 0) - .5) + 2.5 * (r(S / 4.1, at / 4.7, 1) - .5)) * (al[:, None] > 0.1)
     V = np.stack([x - fx * at, y - fy * at, zz], -1).reshape(-1, 3)
-    i = np.arange(44 * n).reshape(44, n)
-    o = mesh("costa", V, np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4), M["roca"], 40)
+    i = np.arange(m * n).reshape(m, n)
+    o = mesh("costa", V, np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4), M["roca"], 50)
     o.visible_shadow = False
 
 
@@ -702,7 +679,8 @@ def focos():
     r, out = np.random.default_rng(36), []
     for i in [None, *range(9)]:
         if i is None:
-            p = ISLOTE[np.hypot(ISLOTE[:, 0] - FARO.x, ISLOTE[:, 1] - FARO.y) < 16]
+            p = ISLOTE[np.hypot(ISLOTE[:, 0] - FARO.x, ISLOTE[:, 1] - FARO.y) < 22]
+            p = p[np.hypot(p[:, 0] - FARO.x, p[:, 1] - FARO.y) > torre.PLAT + 1]
         else:
             x, y, a = P0.sitio(P0.LETRAS[i]["x"])
             p = orilla(i, donde(x, y, 0.0, a))
@@ -787,7 +765,7 @@ def caidas(i):
     me.vertices.foreach_get("normal", N)
     V, N = V.reshape(-1, 3), N.reshape(-1, 3)
     delante, C = (V[:, 1] < -P0.HONDO / 2 + 9) & (V[:, 2] > (3 if i < 9 else -99)), []
-    for sel, n, hw, fu in ((N[:, 2] < -0.55, 150, (1.0, 3.6), 1.5), (N[:, 2] > 0.5, 170, (0.6, 2.2), 1.2), (N[:, 1] < -0.7, 60, (0.25, 1.1), 0.9)):
+    for sel, n, hw, fu in ((N[:, 2] < -0.55, 260, (1.0, 3.8), 1.9), (N[:, 2] > 0.5, 300, (0.6, 2.4), 1.6), (N[:, 1] < -0.7, 130, (0.25, 1.1), 0.9)):
         idx = np.flatnonzero(sel & delante)
         k = r.choice(idx, min(n, len(idx)), replace=False)
         n = len(k)
@@ -799,6 +777,9 @@ def cortinas(altura, agua):
     if "cortinas" not in OBJ:
         OBJ["cortinas"] = mesh("cortinas", [(0, 0, -50), (1, 0, -50), (0, 1, -50)], [(0, 1, 2)], cortina_mat())
         OBJ["cortinas"].visible_shadow = False
+    if A.serie or A.guion:                                 # el agua cuelga casi hasta que la piedra acaba de secarse, no solo al romper la superficie
+        fin = guion.AGUA_FIN
+        agua = 0.42 + 0.58 * np.clip((np.array(agua) - fin) / (1 - fin), 0, 1) ** 0.4
     C = []
     for i in range(10):
         if agua[i] < 0.45 or altura[i] < 0.0:
@@ -888,7 +869,7 @@ def lamp(kind, name, energy, color, loc=(0, 0, 0), aim=None, **kw):
 az = math.radians(47)       # por dónde amanece
 lamp("SUN", "luna", E("LUNA", 1.8), (0.50, 0.72, 1.0), aim=(0.12, -0.72, -0.66), angle=math.radians(1.2), specular_factor=0.25)
 lamp("SUN", "alba", E("ALBA", 4.0), (1.0, 0.60, 0.34), aim=(-math.sin(az), -math.cos(az), -0.11), angle=math.radians(7), specular_factor=0.05)
-lamp("SPOT", "haz", E("HAZ", 2.4e6), (0.78, 0.92, 1.0), LAMP, (0, 0, -1), spot_size=0.2, spot_blend=0.55, shadow_soft_size=0.35, volume_factor=E("HAZ_VOL", 18.0), specular_factor=0.4)
+lamp("SPOT", "haz", E("HAZ", 3.0e6), (0.78, 0.92, 1.0), LAMP, (0, 0, -1), spot_size=0.2, spot_blend=0.9, shadow_soft_size=0.35, volume_factor=E("HAZ_VOL", 15.0), specular_factor=0.4)
 centro = Vector((-18, -30, 38)) - LAMP
 lamp("SPOT", "falda", E("FALDA", 3.2e6), (0.72, 0.89, 1.0), LAMP + centro.normalized() * 2.6, centro, spot_size=math.radians(94), spot_blend=1.0, shadow_soft_size=0.6,
      volume_factor=0.12, specular_factor=0.15)
@@ -1094,14 +1075,14 @@ def pon(m):
         diana = MW[i] @ Vector((0, -P0.HONDO / 2, 0 if i == 9 else 88 - 44 * alt[i]))         # el centro de lo que ya asoma
     ax = (diana - LAMP).normalized()
     o = LUZ["haz"]
-    o.location, o.rotation_euler, o.data.spot_size = LAMP + ax * 2.6, ax.to_track_quat("-Z", "Y").to_euler(), math.radians(m["abre"])
+    o.location, o.rotation_euler, o.data.spot_size = LAMP + ax * E("NACE", 0.9), ax.to_track_quat("-Z", "Y").to_euler(), math.radians(m["abre"] * E("ABRE", 1.14))
     # de cerca el haz quema: se templa según lo lejos que cae. Y al que le da de lleno en los ojos, lo deslumbra
     cae = min(LAMP.z / max(-ax.z, 1e-3), 230) / 230
-    o.data.energy = E("HAZ", 2.4e6) * max(cae ** 1.3, 0.12)
+    o.data.energy = E("HAZ", 3.0e6) * max(cae ** 1.3, 0.12)
     k = float(ola.esc(ola.reloj(t), 14.2, 14.9)) if t > ola.INICIO else 0.0      # sobre la pared que se acerca, el borde del haz se deshace
     o.data.energy *= 1 - 0.88 * k
-    o.data.volume_factor = E("HAZ_VOL", 18.0) / (1 - 0.88 * k)              # en el aire se ve igual; sobre el agua ya no deja mancha
-    o.data.spot_blend, o.data.shadow_soft_size = 0.55 + 0.45 * k, 0.35 + 2.5 * k
+    o.data.volume_factor = E("HAZ_VOL", 15.0) / (1 - 0.88 * k)              # en el aire se ve igual; sobre el agua ya no deja mancha
+    o.data.spot_blend, o.data.shadow_soft_size = 0.9 + 0.1 * k, 0.35 + 2.5 * k
     ciega = m["ciega"] if "ciega" in m else math.exp(-(math.degrees(ax.angle(CAM - LAMP)) / 6.5) ** 2)
     VELA.default_value = (m.get("vela", 0.0),) * 3 + (1,)
     for b in BORRAS:
