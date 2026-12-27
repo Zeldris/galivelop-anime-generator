@@ -267,7 +267,7 @@ class Ola(unittest.TestCase):
         sitio, escala, _ = borde.paso(1)
         for i in range(1, 25):  # ni el pie de la espuma, que se extiende hacia quien mira
             c = borde.COLA + 0.1 * i
-            pie = borde.proyecta(c, 0, 0.7 + borde.tiende(c), sitio, escala)[0]
+            pie = borde.proyecta(c, 0, borde.pie_espuma(c), sitio, escala)[0]
             self.assertGreater(pie, borde.ANCHO + 60, c)
 
     def test_tapa_el_cuadro_entero_mientras_se_cambia_de_lado(self):
@@ -286,6 +286,15 @@ class Ola(unittest.TestCase):
                 llenos += lleno
                 self.assertTrue(lleno or not 0 < borde.frontera(n / largo) < borde.ANCHO, (largo, n))
             self.assertTrue(llenos, largo)
+
+    def test_por_debajo_de_la_espuma_no_asoma_nada(self):
+        for largo in (*range(tiempos.OLA_MINIMA, 32), 45, 60, 90):
+            for n in range(largo + 1):
+                sitio, escala, _ = borde.paso(n / largo)
+                for i in range(-215, -99, 5):  # donde la espuma es más alta que el cuadro o está cerca de serlo
+                    x, fila, _ = borde.proyecta(i / 100, 0, borde.pie_espuma(i / 100), sitio, escala)
+                    if 0 <= x <= borde.ANCHO:
+                        self.assertGreater(fila, borde.ALTO + 40, (largo, n, i))
 
     def test_avanza_siempre_y_sin_tirones(self):
         for largo in (23, 60):

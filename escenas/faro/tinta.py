@@ -198,10 +198,10 @@ class Nodos:
         self.enlaces.new(mezcla.outputs[0], self.salida.inputs[0])
         return self.material
 
-    def grietas(self, v, escala):
+    def grietas(self, v, escala, dimensiones="2D"):
         """Distancia a la pared más cercana de un panal irregular."""
         nodo = self.nuevo("TexVoronoi")
-        nodo.voronoi_dimensions, nodo.feature = "2D", "DISTANCE_TO_EDGE"
+        nodo.voronoi_dimensions, nodo.feature = dimensiones, "DISTANCE_TO_EDGE"
         self.conectar(nodo.inputs["Vector"], v)
         nodo.inputs["Scale"].default_value = escala
         return nodo.outputs["Distance"]
@@ -504,9 +504,12 @@ class _Ola(Nodos):
         return self.grietas(self.junta(x, self.mat("MULTIPLY", y, aplasta), 0.0), escala)
 
     def hay_agua(self):
-        """Mayor que 0 donde hay agua: el labio acaba en dedos rotos, y la cola, en jirones."""
-        dedos = self.mat("MULTIPLY_ADD", self.sobre((0.016, 0.0036), 0, 0.3, 4.0), -400.0, -95.0)
-        labio = self.mat("ADD", self.atributo("filo"), dedos)
+        """Mayor que 0 donde hay agua: el labio se rompe en flecos, ventanas y gotas, y la cola, en jirones."""
+        # Unos trozos cuelgan mucho más que otros; cerca del filo, cuanto más menudo el ruido, más redondo lo que suelta.
+        cuelga = self.mat("MULTIPLY", self.sobre((0.0060, 0.0002), 0, 0.3, 2.0), 620.0)
+        fleco = self.mat("MULTIPLY_ADD", self.sobre((0.020, 0.0065), -260.0, 0.3, 3.0), 560.0, cuelga)
+        gota = self.mat("MULTIPLY_ADD", self.sobre((0.060, 0.030), -260.0, 0.3, 2.0, 900.0), 260.0, fleco)
+        labio = self.mat("ADD", self.atributo("filo"), self.mat("ADD", gota, -150.0))
         cola = self.mat("MULTIPLY_ADD", self.sobre((0.004, 0.007), 0, 0.2, 4.0), 700.0, self.atributo("cola"))
         cola = self.mat("SUBTRACT", cola, 190.0)
         return self.mat("MINIMUM", labio, cola)
@@ -538,16 +541,19 @@ def _agua():
     cara = g.mezcla(_px(g, encaje), cara, g.mezcla(_canto_neto(g, g.mat("ADD", fino, 0.04)), blanca[3], blanca[2]))
 
     # El labio que cae: hebras de espuma y, entre ellas, agua.
-    hebra = g.mat("MULTIPLY", g.sobre((0.011, 0.0008), -700.0, 0.3, 3.0), 8.0)
-    hebra = g.mat("MULTIPLY_ADD", g.sobre((0.045, 0.0016), -700.0, 0.3, 2.0), 6.0, hebra)
-    # Junto a la cresta aún es agua; según cae, espuma.
-    rompe = g.mat("MULTIPLY_ADD", g.atributo("filo"), -0.0028, 4.4)
-    labio = g.mat("MULTIPLY_ADD", g.atributo("luz"), -1.2, g.mat("ADD", hebra, rompe))
-    labio = _pasos(g, labio, [tonos[2], tonos[3], *blanca])
+    hay = g.hay_agua()
+    hebra = g.mat("MULTIPLY", g.sobre((0.008, 0.0011), -260.0, 0.3, 4.0), 9.0)
+    hebra = g.mat("MULTIPLY_ADD", g.sobre((0.035, 0.0040), -260.0, 0.3, 3.0), 5.0, hebra)
+    # Donde la lámina es fina, cerca de cada roto, la luz la atraviesa; el filo mismo es espuma.
+    fina = g.mat("MULTIPLY_ADD", hay, -1 / 260.0, 1.0, tope=True)
+    orla = g.mat("MULTIPLY_ADD", g.sobre((0.05, 0.02), -260.0, 0.3, 2.0), 90.0, hay)
+    orla = g.mat("MULTIPLY_ADD", orla, -1 / 14.0, 2.6, tope=True)
+    labio = g.mat("MULTIPLY_ADD", fina, -1.3, g.mat("ADD", hebra, 4.6))
+    labio = g.mat("MULTIPLY_ADD", g.atributo("luz"), -0.9, g.mat("MULTIPLY_ADD", orla, 3.5, labio))
+    labio = _pasos(g, labio, [tonos[2], tonos[3], tonos[4], tonos[5], *blanca[2:]])
 
     dentro = g.geometria("Backfacing")
     color = g.mezcla(dentro, cara, labio)
-    hay = g.hay_agua()
     color = g.mezcla(_px(g, g.mat("SUBTRACT", 3.0, hay)), color, rgb(OLA["canto"]))
     return g.calado(color, g.mat("GREATER_THAN", hay, 0.0))
 
@@ -578,9 +584,15 @@ def _espuma():
     sitio = g.vec("MULTIPLY", g.vec("ADD", g.sitio, g.vec("MULTIPLY", corre, (240.0,) * 3)), (0.022, 0.008, 0.008))
     veta = g.mat("SUBTRACT", g.ruido(sitio, 1.0, 3.0, 0.6), 0.5)
     pliegue = g.mat("MULTIPLY_ADD", g.mat("ABSOLUTE", veta), -9.0, 1.0, tope=True)
-    roza = g.mat("MULTIPLY_ADD", veta, 2.1, g.mat("MULTIPLY", g.ruidos(0.060, 2.0, 700.0), 1.0))
-    roza = g.mat("MULTIPLY_ADD", pliegue, -0.6, roza)
-    color = _pasos(g, g.mat("ADD", g.atributo("tono"), roza), [g.tono("ola_4"), *[g.tono(f"espuma_{i}") for i in range(4)]])
+    roza = g.mat("MULTIPLY_ADD", veta, 1.3, g.mat("MULTIPLY", g.ruidos(0.060, 2.0, 700.0), 1.0))
+    roza = g.mat("MULTIPLY_ADD", pliegue, -0.4, roza)
+    # En lo hondo, encaje: hilos claros que rodean huecos, más finos cuanto menos espuma.
+    tono = g.mat("ADD", g.atributo("tono"), roza)
+    hueco = g.grietas(g.vec("ADD", g.sitio, g.vec("MULTIPLY", corre, (110.0,) * 3)), 0.027, "3D")
+    grueso = g.mat("MULTIPLY_ADD", g.ruidos(0.012, 2.0, 1500.0), 0.50, 0.085)
+    hilo = g.mat("MULTIPLY", g.mat("SUBTRACT", grueso, hueco), 14.0, tope=True)
+    tono = g.mat("MULTIPLY_ADD", hilo, g.mat("MULTIPLY_ADD", tono, -0.8, 2.5, tope=True), tono)
+    color = _pasos(g, tono, [g.tono("ola_4"), *[g.tono(f"espuma_{i}") for i in range(4)]])
     return g.calado(color, g.mat("GREATER_THAN", g.hay(), 0.0))
 
 

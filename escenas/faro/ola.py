@@ -17,6 +17,7 @@ GAJOS, VUELTA = 420, 150  # de la espuma: a lo largo y alrededor
 CERCA = 1.6  # de la cámara a la cresta; todo va delante de la Escena
 SOL = np.array((-0.50, 0.72, 0.48)) / math.sqrt(0.50 ** 2 + 0.72 ** 2 + 0.48 ** 2)  # derecha, arriba, hacia quien mira
 GOTAS = 2600
+MASAS = 150  # bultos grandes de espuma, los que se leen de lejos
 MADRES = 1500  # borbotones grandes
 RUEDA = 0.9  # radianes por segundo
 VISTA = 0.78  # de la vuelta del rodillo que llevan borbotones; por detrás no se ven
@@ -145,16 +146,37 @@ class _Agua(_Pieza):
         # Y al pie de lo que ya ha roto, la espuma que queda sobre el agua.
         encaje = np.maximum(encaje, 0.95 * _liso((roto - 0.55) / 0.4) * _liso((0.34 - l) / 0.3))
         self.poner(p, normal, en_cuadro, camara, s=1000 * c, q=1000 * arco, tono=tono, luz=luz,
-                   filo=1000 * (1 - l) * (0.5 + 1.3 * roto), encaje=encaje, cola=1000 * (c - borde.COLA - 0.95))
+                   filo=1000 * (1 - l) * (0.5 + 1.3 * roto) + 230 * (1 - _liso(roto / 0.55)), encaje=encaje, cola=1000 * (c - borde.COLA - 0.95))
 
 
 class _Espuma(_Pieza):
-    """Lo ya roto: un rodillo que cae hacia delante; lo que se ve de él son, sobre todo, sus borbotones."""
+    """Lo ya roto: un rodillo que cae hacia delante, hecho de masas grandes; encima van los borbotones."""
 
-    def __init__(self, m, coleccion):
+    def __init__(self, m, coleccion, semilla):
         super().__init__("espuma", VUELTA, GAJOS, m, coleccion, ("s", "t", "q", "tono", "cola", "borde"))
         self.c = np.linspace(borde.COLA, 0.05, GAJOS)
         self.a = np.radians(np.linspace(3, 168, VUELTA))
+        self.pie = _columnas(borde.pie_espuma, self.c)
+        azar = np.random.default_rng([semilla, 43])
+        self.masa_c = borde.COLA + (0.1 - borde.COLA) * (np.arange(MASAS) + azar.uniform(0, 1, MASAS)) / MASAS
+        self.masa_a = np.mod(np.arange(MASAS) * 0.618 + azar.uniform(-0.12, 0.12, MASAS), 1)
+        self.masa_r = 0.15 + 0.17 * azar.uniform(0, 1, MASAS) ** 1.4
+
+    def masas(self, c, a, alto, segundos):
+        """De 0, en el hueco entre dos masas, a 1, en lo alto de una; y lo que sale del rodillo."""
+        vuelta = math.radians(168)
+        va = np.mod(self.masa_a - segundos * RUEDA / vuelta, 1)
+        radio = self.masa_r * _liso(va / 0.06) * _liso((1 - va) / 0.15) + 1e-3
+        ancho = 0.30 + 0.75 * alto
+        lleno, sale = np.zeros(c.shape), np.zeros(c.shape)
+        for c0, a0, r in zip(self.masa_c, va * vuelta, radio):
+            de, hasta = np.searchsorted(self.c, (c0 - 1.3 * r, c0 + 1.3 * r))
+            tramo = slice(de, hasta)
+            queda = 1 - ((c[:, tramo] - c0) ** 2 + ((a[:, tramo] - a0) * ancho[:, tramo]) ** 2) / (r * r)
+            alza = np.sqrt(np.clip(queda, 0, 1))
+            lleno[:, tramo] = np.maximum(lleno[:, tramo], alza)
+            sale[:, tramo] = np.maximum(sale[:, tramo], alza * r)
+        return lleno, sale
 
     def mover(self, ola, rota, segundos, en_cuadro, camara):
         """Devuelve dónde está el rodillo y la luz que le da, para poner encima los borbotones."""
@@ -162,19 +184,25 @@ class _Espuma(_Pieza):
         alto = np.maximum(_columnas(borde.alto_espuma, c + 0.10 * _ruido(c * 3, 0.2, segundos), ola), 0)
         y, z = alto * np.sin(a), 0.40 + (0.30 + 0.62 * alto) * np.cos(a)
         # Detrás, lo ya caído se extiende hacia quien mira: por debajo de la espuma no asoma lo que hay al otro lado.
-        z = z + np.array([borde.tiende(x) for x in c]) * np.clip(1 - a / 0.8, 0, 1) ** 1.5
-        # Los bultos grandes son un sólido que rueda hacia delante.
+        z = z + (self.pie - 0.7) * np.clip(1 - a / 0.9, 0, 1) ** 1.3
+        # Los bultos son un sólido que rueda hacia delante.
         cos, sen = math.cos(RUEDA * segundos), math.sin(RUEDA * segundos)
         u, v, w = np.broadcast_to(c, z.shape), y * cos + z * sen, z * cos - y * sen
-        sale = 0.20 * _ruido(u * 2.3, v * 2.3, w * 2.3 + 40) * np.minimum(alto * 1.4, 1)
+        tuerce, dobla = (0.09 * _ruido(u * 4, v * 4, w * 4 + k) for k in (90, 130))
+        lleno, sale = self.masas(u + tuerce, a + dobla, np.broadcast_to(alto, z.shape), segundos)
+        sale = (0.95 * sale + 0.07 * _ruido(u * 2.3, v * 2.3, w * 2.3 + 40)) * np.minimum(alto * 1.4, 1)
         y, z = y + sale * np.sin(a), z + sale * np.cos(a)
-        p = np.stack([u, np.maximum(y, 0.015), z], -1)
+        y = y * _liso((a - 0.05) / 0.25)  # el filo de abajo, en el suelo
+        p = np.stack([u, y, z], -1)
         normal = _normales(p)
-        luz = normal @ SOL
-        cola = np.minimum(np.minimum(c - borde.COLA, 0.9 * alto + 0.02), np.degrees(a) * 0.020 + 0.12)
-        self.poner(p, normal, en_cuadro, camara, s=1000 * u, t=1000 * v, q=1000 * w, tono=1.95 + 1.8 * luz, borde=9.0,
-                   cola=1000 * (cola - 0.24 + 0.15 * _liso((-0.9 - c) / 0.8)))
-        return p, luz, cola + 0.30 * _liso((-0.9 - c) / 0.8) * _liso((1.2 - a) / 0.8)
+        # De un lado, el sol; en la base de cada masa y en los huecos entre ellas no entra.
+        detras = _liso((-0.9 - c) / 0.8)
+        luz = 1.7 * (normal @ SOL) - 0.50 - 0.40 * detras - 0.60 * (1 - _liso(lleno / 0.65))
+        cola = np.minimum(np.minimum(c - borde.COLA + 0.15 * detras, 0.9 * alto + 0.01 + 0.16 * detras),
+                          np.degrees(a) * 0.020 + 0.12 + 0.6 * detras - 0.60 * _liso((c + 0.42) / 0.25))
+        self.poner(p, normal, en_cuadro, camara, s=1000 * u, t=1000 * v, q=1000 * w, tono=2.3 + 1.2 * luz, borde=9.0,
+                   cola=1000 * (cola - 0.24))
+        return p, luz, cola + 0.15 * detras * _liso((1.2 - a) / 0.8)
 
 
 class _Borbotones:
@@ -228,7 +256,7 @@ class _Borbotones:
                 malla.attributes["cola"].data.foreach_set("value", np.full(len(malla.vertices), 1e4, np.float32))
                 malla.attributes["borde"].data.foreach_set("value", np.tile(borde_malla, total).astype(np.float32))
             self.tandas.append((datos, canto, bola, vuelta, madre, sube, radio, d, forma, azar.uniform(0, 1, total),
-                                0.92 + 1.5 * salta, borde_roto))
+                                0.90 + 0.8 * salta, borde_roto))
 
     def mover(self, rodillo, segundos, escala, en_cuadro, camara):
         p, luz, cola = rodillo
@@ -236,7 +264,7 @@ class _Borbotones:
         va = np.mod(self.a - segundos * RUEDA / math.radians(165 * VISTA), 1)
         fila, col = va * VISTA * (VUELTA - 1), (self.c - borde.COLA) / (0.05 - borde.COLA) * (GAJOS - 1)
         fila, col = fila.astype(int), np.clip(col, 0, GAJOS - 1).astype(int)
-        nace = _liso(va / 0.10) * _liso((1 - va) / 0.10)
+        nace = _liso(va / 0.05) * _liso((1 - va) / 0.10)
         sitio, luz, cola = p[fila, col], luz[fila, col], cola[fila, col]
         giro = -segundos * RUEDA
         cos, sen = math.cos(giro), math.sin(giro)
@@ -254,10 +282,10 @@ class _Borbotones:
             vuela = 0 if sube is None or antes[3] is None else fina * suerte ** 3
             r = r * (1 - 0.6 * vuela)
             if sube is None:
-                centro, heredada = sitio + d * 0.03, luz[madre] * 0.62
+                centro, heredada = sitio + d * 0.03, luz[madre] * 0.85
             else:
-                centro = antes[0][sube] + d * (antes[1][sube] * (aparta + 2.6 * vuela))[:, None]
-                heredada = antes[2][sube] + (cuadro @ SOL) * (0.42 if antes[3] is None else 0.20)
+                centro = antes[0][sube] + d * (antes[1][sube] * (aparta + 1.6 * vuela))[:, None]
+                heredada = antes[2][sube] + (cuadro @ SOL) * (0.26 if antes[3] is None else 0.14)
             antes = centro, r, heredada, sube
             px, py, cerca = en_cuadro(centro[:, 0], centro[:, 1], centro[:, 2])
             mide = escala * r * cerca
@@ -266,7 +294,7 @@ class _Borbotones:
             y = py[:, None] - sale * forma[:, 1:2] * bola[:, 1]
             hacia = (CERCA / cerca)[:, None] - CERCA / borde.LEJOS * r[:, None] * bola[:, 2]
             datos.vertices.foreach_set("co", camara(x, y, hacia))
-            tono = 2.75 + (1.7 * np.tanh(1.5 * heredada) - 1.6 * fina)[:, None] + (bola @ SOL) * 0.75 + 0.45 * (bola[:, 2] - 0.6)
+            tono = 2.75 + (1.7 * np.tanh(1.5 * heredada) - 1.6 * fina)[:, None] + (bola @ SOL) * 0.55 + 0.35 * (bola[:, 2] - 0.6)
             # El dibujo es el mismo sólido que rueda, para que pase de una bola a otra.
             punto = centro[:, None] + r[:, None, None] * (bola @ de_cuadro)
             vv, ww = punto[..., 1] * cos - punto[..., 2] * sen, punto[..., 2] * cos + punto[..., 1] * sen
@@ -357,7 +385,7 @@ def construir(m, coleccion, semilla, espejo):
     global _capa, _agua, _espuma, _borbotones, _rocio, _hueco, _tabla, _espejo
     _capa, _espejo = coleccion, espejo
     _tabla = np.random.default_rng([semilla, 40]).permutation(256)
-    _agua, _espuma, _rocio = _Agua(m, coleccion), _Espuma(m, coleccion), _Rocio(m, coleccion, semilla)
+    _agua, _espuma, _rocio = _Agua(m, coleccion), _Espuma(m, coleccion, semilla), _Rocio(m, coleccion, semilla)
     _borbotones = _Borbotones(m, coleccion, semilla)
     _hueco = _rejilla("hueco", 2, 2, m["video"], coleccion)
     coleccion.hide_render = True
