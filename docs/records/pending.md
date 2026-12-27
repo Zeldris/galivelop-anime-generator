@@ -28,3 +28,4 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVAG-41, leve: ningún test pide que el labio rompa más con el tiempo (`rota` en `borde.rotura`).
 - GVAG-7: la carpeta `.trabajo` de las capas entregadas ocupa 653 MB (2026-12-27) y `gvag limpiar` no toca `entregas/`; `docs/ddd.md` dice que los intermedios se borran al aprobar el Plano. Decidirlo cuando vídeo cierre P-m0jhh7.
 - GVAG-7: la Ficha dice `mezcla: sRGB`, pero sus medidas llevan los bordes de la ola sobre el vídeo en luz lineal; todo en sRGB, el peor es el 0,447 % (`cierre` 8). El hilo lo avisa, la Ficha no da la cifra.
+- GVAG-8, anterior a la tarea: en Python 3.11, `gvag aprobar <plano> fotograma --nivel estable 6` sale con «unrecognized arguments: 6» (comprobado con 3.11.18; en el Python del sistema va bien). El número delante de `--nivel` funciona. Arreglo: en `argumentos` de `gvag/cli.py`, recoger también el `n` opcional, como con las listas.
