@@ -16,8 +16,8 @@ COLUMNAS, LLANO, SUBIDA = 520, 14, 170  # de la malla de agua: a lo largo, y del
 GAJOS, VUELTA = 420, 150  # de la espuma: a lo largo y alrededor
 CERCA = 1.6  # de la cámara a la cresta; todo va delante de la Escena
 SOL = np.array((-0.50, 0.72, 0.48)) / math.sqrt(0.50 ** 2 + 0.72 ** 2 + 0.48 ** 2)  # derecha, arriba, hacia quien mira
-GOTAS = 1700
-LADOS_GOTA = 10
+GOTAS = 2600
+LADOS_GOTA = 14
 CANTO = 3.5  # px de la línea que rodea la ola
 
 _capa = _agua = _espuma = _rocio = _hueco = _tabla = None
@@ -116,12 +116,13 @@ class _Agua(_Pieza):
         l = np.linspace(0, 1, SUBIDA)[:, None]
         medio = (l[1:] + l[:-1]) / 2
         g = math.radians(1)
-        en_cresta, en_lomo, al_final = (g * (a + (b - a) * roto) for a, b in ((46, 101), (-18, 172), (-28, 262)))
+        vuelto = roto ** 0.62  # primero se dobla y luego crece
+        en_cresta, en_lomo, al_final = (g * (a + (b - a) * vuelto) for a, b in ((46, 103), (-18, 178), (-28, 264)))
         rumbo = np.where(medio < cara, en_cresta * (medio / cara) ** 1.25,
                          np.where(medio < cresta, en_cresta + (en_lomo - en_cresta) * _liso((medio - cara) / (cresta - cara)),
                                   en_lomo + (al_final - en_lomo) * np.clip((medio - cresta) / (1 - cresta), 0, 1) ** 0.8))
         largo = np.where(medio < cara, 1.75 / cara, np.where(medio < cresta, 0.17 / (cresta - cara),
-                         (0.3 + 0.95 * roto) / (1 - cresta))) * np.diff(l, axis=0)
+                         (0.16 + 1.09 * roto ** 1.3) / (1 - cresta))) * np.diff(l, axis=0)
         cero = np.zeros((1, len(c)))
         y = np.concatenate([cero, np.cumsum(np.sin(rumbo) * largo, 0)])
         z = np.concatenate([cero, np.cumsum(-np.cos(rumbo) * largo, 0)])
@@ -151,37 +152,44 @@ class _Agua(_Pieza):
         hueco = techo * _liso((l - 0.20) / 0.24)
         fina = np.exp(-((l - 0.53) / 0.13) ** 2) * (1 - 0.75 * _liso((roto - 0.45) / 0.3)) * np.minimum(alto * 1.6, 1)
         tono = 1.25 + 1.5 * luz - 2.3 * hueco + 2.7 * fina
-        encaje = np.clip(0.9 * _liso((-0.05 - c) / 0.5) * (1 - _liso((l - 0.15) / 0.3))
-                         + 0.62 * _liso((l - 0.30) / 0.25) * (1 - techo) * np.minimum(alto * 1.5, 1), 0, 1)
+        encaje = _liso((l - 0.30) / 0.25) * (1 - techo) * np.minimum(alto * 1.5, 1)
         self.poner(p, normal, en_cuadro, camara, s=1000 * c, q=1000 * arco, tono=tono, luz=luz,
-                   filo=1000 * (1 - l) * (0.5 + 1.3 * roto), encaje=encaje, cola=1000 * (c - borde.COLA))
+                   filo=1000 * (1 - l) * (0.5 + 1.3 * roto), encaje=encaje, cola=1000 * (c - borde.COLA - 0.62))
 
 
 class _Espuma(_Pieza):
     """Lo ya roto: un rodillo de borbotones que cae hacia delante."""
 
     def __init__(self, m, coleccion):
-        super().__init__("espuma", VUELTA, GAJOS, m, coleccion, ("s", "q", "luz", "pliegue", "cola"))
+        super().__init__("espuma", VUELTA, GAJOS, m, coleccion, ("s", "t", "q", "luz", "pliegue", "cola"))
         self.c = np.linspace(borde.COLA, 0.05, GAJOS)
 
     def mover(self, ola, rota, segundos, en_cuadro, camara):
+        """Devuelve el sol visto desde el dibujo de la espuma, que rueda con ella."""
         c = self.c
         alto = np.maximum(_columnas(borde.alto_espuma, c + 0.10 * _ruido(c * 3, 0.2, segundos), ola), 0)
         grueso = 0.30 + 0.62 * alto
-        a = np.radians(np.linspace(-14, 168, VUELTA))[:, None]
+        a = np.radians(np.linspace(3, 168, VUELTA))[:, None]
         y, z = alto * np.sin(a), 0.22 + grueso * np.cos(a)
-        vuelta = 1.15 * a + segundos * 1.1  # rueda hacia delante
-        aa, bb = c * 2.6, vuelta * 2.4
-        grandes = _bultos(aa, bb, segundos * 0.9)
-        medianos = _bultos(aa * 2.6 + 0.35 * grandes, bb * 2.6, 3.1 + segundos * 1.3)
-        finos = _bultos(aa * 6.3, bb * 6.3 + 0.4 * medianos, 7.7 + segundos * 1.6)
+        # El dibujo es un sólido que rueda hacia delante: ni se estira ni resbala sobre la malla.
+        giro = segundos * 0.9
+        cos, sen = math.cos(giro), math.sin(giro)
+        u, v, w = np.broadcast_to(c, z.shape), y * cos + z * sen, z * cos - y * sen
+        grandes = _bultos(u * 2.7, v * 2.7, w * 2.7 + 40)
+        medianos = _bultos(u * 6.5 + 0.3 * grandes, v * 6.5, w * 6.5 + 80)
+        finos = _bultos(u * 14, v * 14 + 0.3 * medianos, w * 14 + 120)
         bulto = 0.62 * grandes + 0.27 * medianos + 0.11 * finos
-        sale = (bulto - 0.45) * 0.42 * np.minimum(alto * 1.4, 1)
+        sale = (bulto - 0.45) * 0.50 * np.minimum(alto * 1.4, 1)
         y, z = y + sale * np.sin(a), z + sale * np.cos(a)
-        p = np.stack([c + 0.10 * (medianos - 0.5) * np.minimum(alto, 1), np.maximum(y, -0.05), z], -1)
+        p = np.stack([u + 0.10 * (medianos - 0.5) * np.minimum(alto, 1), np.maximum(y, 0.015), z], -1)
         normal = _normales(p)
-        self.poner(p, normal, en_cuadro, camara, s=1000 * c, q=700 * vuelta, luz=normal @ SOL,
-                   pliegue=0.55 * grandes + 0.45 * medianos, cola=1000 * np.minimum(c - borde.COLA, 0.9 * alto + 0.02))
+        # Se abre por la cola y al pie, donde se tiende sobre el agua.
+        cola = np.minimum(np.minimum(c - borde.COLA, 0.9 * alto + 0.02), np.degrees(a) * 0.011 + 0.03)
+        self.poner(p, normal, en_cuadro, camara, s=1000 * u, t=1000 * v, q=1000 * w, luz=normal @ SOL,
+                   pliegue=0.55 * grandes + 0.45 * medianos, cola=1000 * cola)
+        x, arriba, hacia = SOL
+        largo, fuera = x * borde.COS + hacia * borde.SEN, hacia * borde.COS - x * borde.SEN
+        return largo, arriba * cos + fuera * sen, fuera * cos - arriba * sen
 
 
 class _Rocio:
@@ -196,8 +204,8 @@ class _Rocio:
         fuerza = azar.uniform(0.15, 1, n) ** 1.3
         self.v = np.stack([azar.normal(-0.10, 0.22, n), fuerza * np.choose(self.de, (0.55, 1.25, 0.6)),
                            azar.normal(np.choose(self.de, (-0.05, 0.35, 0.1)), 0.25, n)], -1)
-        self.radio = 0.0011 + 0.0105 * azar.uniform(0, 1, n) ** 5
-        self.forma = 1 + 0.16 * azar.normal(0, 1, (n, LADOS_GOTA)).clip(-1.5, 1.5)
+        self.radio = 0.0011 + 0.0048 * azar.uniform(0, 1, n) ** 6
+        self.forma = 1 + 0.05 * azar.normal(0, 1, (n, LADOS_GOTA)).clip(-1.5, 1.5)
         caras = np.arange(n * LADOS_GOTA).reshape(n, LADOS_GOTA)
         self.gotas = _nueva("rocio", caras.size, caras, m["gota"], coleccion)
         self.canto = _nueva("rocio_canto", caras.size, caras, m["canto"], coleccion)
@@ -281,11 +289,12 @@ def mover(m, camara, v, segundos, video_delante):
         return borde.proyecta(c, y, z, columna, escala)
 
     _agua.mover(v.ola, rota, segundos, en_cuadro, sitio)
-    _espuma.mover(v.ola, rota, segundos, en_cuadro, sitio)
+    for eje, valor in zip("xyz", _espuma.mover(v.ola, rota, segundos, en_cuadro, sitio)):
+        tinta.poner(m["espuma"], "sol_" + eje, valor)
     _rocio.mover(v.ola, rota, escala, en_cuadro, sitio)
     raya = borde.frontera(v.ola)
     x = np.array((raya, ANCHO + 60) if video_delante else (-60, raya))
     _hueco.vertices.foreach_set("co", sitio(np.stack([x, x]), np.array([[-40.0], [ALTO + 40]]), 2 * CERCA + 0.6))
     _hueco.update()
-    for nombre in ("agua", "agua_canto", "espuma", "espuma_canto"):
+    for nombre in ("agua", "agua_canto"):
         tinta.poner(m[nombre], "segundos", segundos)
