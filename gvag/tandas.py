@@ -86,38 +86,48 @@ def _comprobar(rc, registro, desde):
                 125 if rc == 125 else 1)
 
 
+def en_tandas(cfg, pendientes, hechos, tanda, cerrojo, trabajo, guion, pedido, recurso="gpu", rotulo=""):
+    """Corre `guion` en Blender, en tandas con turno de `recurso`, hasta que `hechos()` tenga los `pendientes`.
+
+    En `trabajo` quedan el pedido y el registro. Con «gpu», `pedido` trae el motor, que da el controlador.
+    """
+    if not pendientes:
+        return
+    env = {k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY")}
+    env["BLENDER_USER_RESOURCES"] = str(cfg["usuario_blender"])
+    registro, ruta_pedido = trabajo / "tanda.log", trabajo / "pedido.json"
+    total, vuelta = len(pendientes), 0
+    while pendientes:
+        comprobar_montaje(cfg)
+        vuelta += 1
+        ruta_pedido.write_text(json.dumps({**pedido, "fotogramas": pendientes, "tanda": tanda}), encoding="utf-8")
+        opciones = ["--gpu-backend", pedido["motor"]["controlador"]] if recurso == "gpu" else []
+        orden = ["gvrun", "hold", recurso, "--app", "gvanime", "--", "timeout", "-k", "10", str(int(2 * tanda) + 600),
+                 str(cfg["blender"]), "--background", "--factory-startup", *opciones,
+                 "--python-exit-code", "3", "--python", str(guion), "--", str(ruta_pedido)]
+        desde = registro.stat().st_size if registro.exists() else 0
+        rc = lanzar(orden, registro, cerrojo, env)
+        acabados = hechos()
+        quedan = [n for n in pendientes if n not in acabados]
+        nuevos = len(pendientes) - len(quedan)
+        pendientes = quedan
+        print(f"tanda {vuelta}{rotulo}: {total - len(quedan)}/{total} fotogramas", flush=True)
+        _comprobar(rc, registro, desde)
+        if not nuevos:
+            raise Fallo(f"la tanda acabó sin ningún fotograma nuevo; últimas líneas de {registro}:\n"
+                        f"{ultimas_lineas(registro, desde)}")
+
+
 def renderizar(serie, numeros, tanda, cerrojo):
     """Saca de `numeros` los que falten, en tandas de `tanda` segundos."""
     pendientes = sorted(set(numeros) - serie.hechos())
     if not pendientes:
         return
-    cfg = serie.cfg
-    env = {k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY")}
-    env["BLENDER_USER_RESOURCES"] = str(cfg["usuario_blender"])
     datos = json.loads((serie.ruta / "serie.json").read_text(encoding="utf-8"))
-    registro, pedido = serie.ruta / "tanda.log", serie.ruta / "pedido.json"
-    total, vuelta = len(pendientes), 0
-    while pendientes:
-        comprobar_montaje(cfg)
-        vuelta += 1
-        pedido.write_text(json.dumps({
-            "serie": str(serie.ruta), "fotogramas": pendientes, "nivel": serie.nivel, "tanda": tanda,
-            "plano": dict(datos["entrada"], escena=datos["escena"], nombre=datos["plano"]),
-            "valores": datos["valores"], "motor": datos["motor"]}), encoding="utf-8")
-        orden = ["gvrun", "hold", "gpu", "--app", "gvanime", "--", "timeout", "-k", "10", str(int(2 * tanda) + 600),
-                 str(cfg["blender"]), "--background", "--factory-startup", "--gpu-backend", datos["motor"]["controlador"],
-                 "--python-exit-code", "3", "--python", str(serie.ruta / "dentro.py"), "--", str(pedido)]
-        desde = registro.stat().st_size if registro.exists() else 0
-        rc = lanzar(orden, registro, cerrojo, env)
-        hechos = serie.hechos()
-        quedan = [n for n in pendientes if n not in hechos]
-        nuevos = len(pendientes) - len(quedan)
-        pendientes = quedan
-        print(f"tanda {vuelta}: {total - len(quedan)}/{total} fotogramas", flush=True)
-        _comprobar(rc, registro, desde)
-        if not nuevos:
-            raise Fallo(f"la tanda acabó sin ningún fotograma nuevo; últimas líneas de {registro}:\n"
-                        f"{ultimas_lineas(registro, desde)}")
+    pedido = {"serie": str(serie.ruta), "nivel": serie.nivel,
+              "plano": dict(datos["entrada"], escena=datos["escena"], nombre=datos["plano"]),
+              "valores": datos["valores"], "motor": datos["motor"]}
+    en_tandas(serie.cfg, pendientes, serie.hechos, tanda, cerrojo, serie.ruta, serie.ruta / "dentro.py", pedido)
 
 
 def hacer_video(serie, cerrojo):

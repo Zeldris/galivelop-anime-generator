@@ -1,0 +1,267 @@
+"""Las capas de un Render aprobado: sacarlas, comprobarlas y escribir sus sumas y su Ficha (docs/tasks/GVAG-7.md)."""
+import hashlib
+import json
+import os
+import shutil
+import struct
+
+from . import plano as p
+from . import tandas
+from .config import Fallo, comprobar_montaje
+from .dentro import asegurar, png_completo
+
+CRUDAS = ("fondo", "ola", "ola-mascara", "ola-borde")  # las que saca Blender
+DE_LA_OLA = ("ola", "ola-mascara", "ola-borde")
+CAPAS = ("fondo", "haz", *DE_LA_OLA)
+# Color type del PNG: 0, gris; 2, RGB; 6, RGBA.
+COLOR = {"fondo": 2, "haz": 6, "ola": 6, "ola-mascara": 0, "ola-borde": 0}
+GUIONES = ("dentro_capas.py", "mezcla_capas.py")
+TOPE_PCT = 0.05  # % de píxeles que el montaje puede llevar a más de 2 niveles del Render
+TOPE_OLA = 0.999  # parte del cuadro que la ola tiene que tapar para que cambie la máscara
+
+
+def fotogramas_de(capa, frames, ola):
+    return range(ola[0], ola[1] + 1) if capa in DE_LA_OLA else range(frames)
+
+
+def _entregas():
+    return p.PAQUETE.parent / "entregas"
+
+
+def _tramo_de_la_ola(plano):
+    tramo = plano.entrada.get("tiempos", {}).get("ola")
+    if not (isinstance(tramo, list) and len(tramo) == 2 and all(type(x) is int for x in tramo)
+            and 0 <= tramo[0] < tramo[1] < plano.frames):
+        raise Fallo(f"{plano.id} no tiene capas: le falta «tiempos.ola», [primero, último]")
+    if plano.entrada["background"] != "opaque":
+        raise Fallo(f"{plano.id} no tiene capas: solo se sacan de un Plano opaco")
+    return tramo
+
+
+def _origen(escena):
+    ruta = _entregas() / escena / "origen.json"
+    if not ruta.is_file():
+        raise Fallo(f"falta {ruta}: el origen y la licencia de lo que sale en la Escena")
+    return p.leer_json(ruta)
+
+
+def _render_entero(serie):
+    faltan = serie.plano.frames - len(serie.hechos())
+    if faltan or not serie.video.is_file():
+        que = f"faltan {faltan} fotogramas" if faltan else "falta el vídeo"
+        raise Fallo(f"el Render de {serie.plano.id} en {serie.nivel} no está entero ({que} en {serie.ruta}): "
+                    f"bin/gvag render {serie.plano.id} --nivel {serie.nivel}")
+
+
+def _copiar(origen, destino):
+    parcial = destino.with_name(destino.stem + ".parcial" + destino.suffix)
+    shutil.copyfile(origen, parcial)
+    asegurar(parcial)
+    os.replace(parcial, destino)
+    asegurar(destino.parent)
+
+
+def _escribir(ruta, texto):
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    parcial = ruta.with_name(ruta.name + ".parcial")
+    parcial.write_text(texto, encoding="utf-8")
+    asegurar(parcial)
+    os.replace(parcial, ruta)
+    asegurar(ruta.parent)
+
+
+def _preparar(destino, trabajo):
+    """Las carpetas y la copia de los guiones; con otro código, no se mezcla con lo que haya."""
+    textos = [(p.PAQUETE / g).read_bytes() for g in GUIONES]
+    codigo = hashlib.sha256(b"".join(len(t).to_bytes(8, "big") + t for t in textos)).hexdigest()
+    marca = trabajo / "codigo"
+    if marca.is_file():
+        igual = marca.read_text(encoding="utf-8").strip() == codigo
+    else:
+        igual = not destino.is_dir() or all(f.name == trabajo.name for f in destino.iterdir())
+    if not igual:
+        raise Fallo(f"las capas de {destino} se empezaron con otro código: no se mezclan. Mueve esa carpeta y repite "
+                    "la orden")
+    for carpeta in [destino / c for c in CAPAS] + [trabajo / c for c in CRUDAS]:
+        carpeta.mkdir(parents=True, exist_ok=True)
+    for resto in [*destino.rglob("*.parcial.*"), *destino.rglob("*.parcial")]:
+        resto.unlink()
+    _escribir(marca, codigo + "\n")
+    for guion in GUIONES:
+        _copiar(p.PAQUETE / guion, trabajo / guion)
+
+
+def leer_medidas(ruta):
+    """{n: medida}; vale la última, y una línea cortada no cuenta."""
+    medidas = {}
+    try:
+        lineas = ruta.read_text(encoding="utf-8").splitlines()
+    except FileNotFoundError:
+        return medidas
+    for linea in lineas:
+        try:
+            dato = json.loads(linea)
+            medidas[dato["n"]] = dato
+        except (ValueError, KeyError, TypeError):
+            pass
+    return medidas
+
+
+def _mezclados(destino, trabajo, ola):
+    def entero(n):
+        return all(png_completo(destino / c / f"{n:04d}.png")
+                   for c in CAPAS if c not in DE_LA_OLA or ola[0] <= n <= ola[1])
+
+    return {n for n in leer_medidas(trabajo / "medidas.jsonl") if entero(n)}
+
+
+def _sacar(serie, destino, trabajo, ola, tanda, cerrojo):
+    plano = serie.plano
+    pedido = {"serie": str(serie.ruta), "trabajo": str(trabajo), "destino": str(destino), "nivel": serie.nivel,
+              "plano": dict(plano.entrada, escena=plano.escena, nombre=plano.nombre), "valores": serie.valores,
+              "motor": p.motor(), "ola": ola}
+    for capa in CRUDAS:
+        def hechos(carpeta=trabajo / capa):
+            return {n for n in range(plano.frames) if png_completo(carpeta / f"{n:04d}.png")}
+
+        pendientes = sorted(set(fotogramas_de(capa, plano.frames, ola)) - hechos())
+        tandas.en_tandas(serie.cfg, pendientes, hechos, tanda, cerrojo, trabajo, trabajo / "dentro_capas.py",
+                         dict(pedido, capa=capa), rotulo=f" de {capa}")
+    pendientes = sorted(set(range(plano.frames)) - _mezclados(destino, trabajo, ola))
+    tandas.en_tandas(serie.cfg, pendientes, lambda: _mezclados(destino, trabajo, ola), tanda, cerrojo, trabajo,
+                     trabajo / "mezcla_capas.py", pedido, recurso="cpu", rotulo=" de mezcla")
+
+
+def _cabecera(ruta):
+    """(ancho, alto, bits, color type) del IHDR."""
+    with open(ruta, "rb") as f:
+        return struct.unpack(">IIBB", f.read(26)[16:])
+
+
+def _comprobar_archivos(destino, frames, tamano, ola):
+    fallos = []
+    for capa in CAPAS:
+        esperados = {f"{n:04d}.png" for n in fotogramas_de(capa, frames, ola)}
+        hay = {f.name for f in (destino / capa).iterdir()} if (destino / capa).is_dir() else set()
+        for que, lista in (("faltan", esperados - hay), ("sobran", hay - esperados)):
+            if lista:
+                fallos.append(f"{capa}: {que} {len(lista)}: {', '.join(sorted(lista)[:5])}")
+        quiere = (*tamano, 8, COLOR[capa])
+        for nombre in sorted(esperados & hay):
+            ruta = destino / capa / nombre
+            if not png_completo(ruta):
+                fallos.append(f"{capa}/{nombre}: no es un PNG entero")
+            elif _cabecera(ruta) != quiere:
+                fallos.append(f"{capa}/{nombre}: es (ancho, alto, bits, color) {_cabecera(ruta)} y tiene que ser "
+                              f"{quiere}")
+    return fallos
+
+
+def _comprobar_mascara(medidas, frames, ola):
+    primero, ultimo = medidas[ola[0]]["mascara"], medidas[ola[1]]["mascara"]
+
+    def extremo(m):
+        return "negra" if m[1] == 0 else "blanca" if m[0] == 255 else "a medias"
+
+    extremos = extremo(primero), extremo(ultimo)
+    # El vídeo está donde la ola toca un cabo del Plano: al final, aparece; al principio, se va.
+    validos = [("negra", "blanca"), ("blanca", "negra")]
+    if ola[1] == frames - 1 and ola[0] > 0:
+        validos = validos[:1]
+    elif ola[0] == 0 and ola[1] < frames - 1:
+        validos = validos[1:]
+    fallos = []
+    if extremos not in validos:
+        debe = " o ".join(f"de {a} a {b}" for a, b in validos)
+        fallos.append(f"ola-mascara: empieza {extremos[0]} y acaba {extremos[1]}; tiene que ir {debe}")
+    sube = ultimo[2] >= primero[2]
+    for n in range(ola[0] + 1, ola[1] + 1):
+        antes, ahora = medidas[n - 1], medidas[n]
+        if (ahora["mascara"][2] - antes["mascara"][2]) * (1 if sube else -1) < 0:
+            fallos.append(f"ola-mascara: en el {n} lo blanco da marcha atrás")
+        if ahora["huellas"]["ola-mascara"] != antes["huellas"]["ola-mascara"] and ahora["cubre"] < TOPE_OLA:
+            fallos.append(f"ola-mascara: cambia en el {n} y la ola solo tapa el {ahora['cubre'] * 100:.2f} % del cuadro")
+    return fallos
+
+
+def comprobar(destino, frames, tamano, ola, medidas):
+    """Todo lo que no cumplen las capas de `destino`; lista vacía si pasan."""
+    fallos = _comprobar_archivos(destino, frames, tamano, ola)
+    sin = [n for n in range(frames) if n not in medidas]
+    if sin:
+        return fallos + [f"sin medidas {len(sin)} fotogramas, desde el {sin[0]}"]
+    for n in range(1, frames):
+        antes, ahora = medidas[n - 1], medidas[n]
+        if ahora["huellas"]["fondo"] == antes["huellas"]["fondo"]:
+            fallos.append(f"fondo: el {n} es igual que el anterior")
+        if not ahora["haz_vacio"] and ahora["huellas"]["haz"] == antes["huellas"]["haz"]:
+            fallos.append(f"haz: el {n} es igual que el anterior y no está vacío")
+    for n in range(frames):
+        if medidas[n]["pct"] > TOPE_PCT:
+            fallos.append(f"montaje: en el {n}, el {medidas[n]['pct']:.3f} % de los píxeles se va más de 2 niveles del "
+                          f"Render (tope {TOPE_PCT} %; máximo {medidas[n]['max']})")
+    return fallos + _comprobar_mascara(medidas, frames, ola)
+
+
+def _sha(ruta):
+    with open(ruta, "rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def _ficha(serie, ola, medidas, sumas, origen):
+    plano = serie.plano
+    peor = max(medidas, key=lambda n: medidas[n]["pct"])
+    s = serie.segundos()
+    capas = {c: {"desde": fotogramas_de(c, plano.frames, ola)[0], "hasta": fotogramas_de(c, plano.frames, ola)[-1],
+                 "color": {0: "gris", 2: "RGB", 6: "RGBA"}[COLOR[c]]} for c in CAPAS}
+    return {
+        "escena": plano.escena, "plano": plano.nombre, "motor": p.motor(), "huella": serie.huella,
+        "nivel": serie.nivel, "valores": serie.valores, "semilla": plano.entrada["semilla"], "size": serie.tamano(),
+        "fps": plano.entrada["fps"], "frames": plano.frames, "tiempos": plano.entrada["tiempos"],
+        "segundos_por_fotograma": None if s is None else round(s, 3),
+        "capas": capas, "video": "video.mp4",
+        "montaje": {"orden": ["fondo", "haz", "vídeo, donde ola-mascara es blanca", "ola"], "alfa": "recto",
+                    "mezcla": "sRGB", "ola-borde": "blanco en el canto, para teñirlo"},
+        "medidas": {"tope_pct_a_mas_de_2": TOPE_PCT, "peor_pct_a_mas_de_2": medidas[peor]["pct"],
+                    "peor_fotograma": peor, "maximo": max(m["max"] for m in medidas.values())},
+        "sumas_sha256": hashlib.sha256(sumas.encode()).hexdigest(), "origen": origen,
+    }
+
+
+def _entregar(serie, destino, ola, medidas, origen):
+    plano = serie.plano
+    _copiar(serie.video, destino / "video.mp4")
+    finales = ["video.mp4"] + [f"{c}/{n:04d}.png" for c in CAPAS for n in fotogramas_de(c, plano.frames, ola)]
+    sumas = "".join(f"{_sha(destino / rel)}  {rel}\n" for rel in sorted(finales))
+    _escribir(destino / "sumas.sha256", sumas)
+    ficha = _entregas() / plano.escena / f"{plano.nombre}.json"
+    _escribir(ficha.with_suffix(".sha256"), sumas)
+    _escribir(ficha, json.dumps(_ficha(serie, ola, medidas, sumas, origen), indent=2, ensure_ascii=False) + "\n")
+    print(f"Capas de {plano.id} en {serie.nivel}: {destino}\nFicha: {ficha}")
+
+
+def hacer(serie, tanda):
+    """Las capas de una Serie con sus dos síes, que ya ha comprobado quien llama."""
+    plano, cfg = serie.plano, serie.cfg
+    ola = _tramo_de_la_ola(plano)
+    origen = _origen(plano.escena)
+    _render_entero(serie)  # antes del cerrojo, que crearía la carpeta
+    destino = cfg["salida"] / "entregas" / plano.escena / plano.nombre / serie.ruta.name
+    trabajo = destino / ".trabajo"
+    with serie.en_uso() as cerrojo:
+        _render_entero(serie)
+        serie.comprobar_copia()
+        comprobar_montaje(cfg)
+        _preparar(destino, trabajo)
+        # Por fotograma, a ojo: tres Renders (fondo dos veces y haz), y ocho más en los de la ola.
+        pendientes = set(range(plano.frames)) - _mezclados(destino, trabajo, ola)
+        media = sum(serie.fotograma(n).stat().st_size for n in range(plano.frames)) / plano.frames
+        de_ola = len(pendientes & set(fotogramas_de("ola", plano.frames, ola)))
+        serie.hay_sitio(int(media * (3 * len(pendientes) + 8 * de_ola)) + 500_000_000)
+        _sacar(serie, destino, trabajo, ola, tanda, cerrojo)
+        medidas = leer_medidas(trabajo / "medidas.jsonl")
+        fallos = comprobar(destino, plano.frames, serie.tamano(), ola, medidas)
+        if fallos:
+            raise Fallo("las capas no pasan la comprobación; no se escriben la Ficha ni las sumas:\n"
+                        + "\n".join("- " + f for f in fallos))
+        _entregar(serie, destino, ola, medidas, origen)

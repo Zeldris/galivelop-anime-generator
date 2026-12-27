@@ -37,6 +37,7 @@ bin/gvag previo prueba/cubo                  # todos en previo y un vídeo liger
 bin/gvag aprobar prueba/cubo previo          # el sí de la persona
 bin/gvag aprobar prueba/cubo fotograma 6     # el sí de la persona a un fotograma (--nivel estable)
 bin/gvag render prueba/cubo                  # todos y un vídeo (--nivel estable); pide los dos síes
+bin/gvag capas faro/entrada --nivel estable  # capas, Ficha y sumas de un Render aprobado (docs/tasks/GVAG-7.md)
 bin/gvag estado                              # hechos, pendientes, tiempos y síes
 bin/gvag limpiar                             # lo que sobra; borra solo con el código que enseña
 ```

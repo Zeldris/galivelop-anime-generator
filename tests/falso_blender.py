@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Blender de mentira: corre el `dentro.py` de verdad con `bpy`, `gpu`, `numpy` y `mathutils` falsos.
 
-GVAG_FALSO elige el fallo; GVAG_REGISTRO apunta lo que se le pide.
+`dentro_capas.py` también corre de verdad, con las colecciones de una Escena de capas. `mezcla_capas.py` pide el numpy
+de Blender: aquí se hace de él, con capas finales y medidas de mentira.
+GVAG_FALSO y GVAG_MEZCLA eligen el fallo; GVAG_REGISTRO apunta lo que se le pide.
 """
 import json
 import os
@@ -25,11 +27,15 @@ def png():
     velo = pedido["plano"]["background"] == "transparent"
     fila = b"\0" + (b"\xff\0\0\0" if velo else b"\xff\0\0") * ancho
 
+    return png_de(ancho, alto, 6 if velo else 2, fila * alto)
+
+
+def png_de(ancho, alto, color, filas):
     def trozo(tipo, datos):
         return struct.pack(">I", len(datos)) + tipo + datos + struct.pack(">I", zlib.crc32(tipo + datos))
 
-    return (b"\x89PNG\r\n\x1a\n" + trozo(b"IHDR", struct.pack(">IIBBBBB", ancho, alto, 8, 6 if velo else 2, 0, 0, 0))
-            + trozo(b"IDAT", zlib.compress(fila * alto)) + trozo(b"IEND", b""))
+    return (b"\x89PNG\r\n\x1a\n" + trozo(b"IHDR", struct.pack(">IIBBBBB", ancho, alto, 8, color, 0, 0, 0))
+            + trozo(b"IDAT", zlib.compress(filas)) + trozo(b"IEND", b""))
 
 
 def apuntar(**dato):
@@ -49,6 +55,66 @@ apuntar(tipo="tanda", pid=os.getpid(), guion=guion, pedido=pedido, argv=sys.argv
         pantalla=[k for k in ("DISPLAY", "WAYLAND_DISPLAY") if k in os.environ],
         usuario=os.environ.get("BLENDER_USER_RESOURCES"),
         bloqueadas=len(signal.pthread_sigmask(signal.SIG_BLOCK, [])))
+
+
+def mezcla():
+    """Haz y ola vacíos, la máscara de negra a blanca en el segundo fotograma de la ola y un fondo distinto por `n`."""
+    ancho, alto = (v * pedido["valores"]["porcentaje"] // 100 for v in pedido["plano"]["size"])
+    primero, ultimo = pedido["ola"]
+    modo = os.environ.get("GVAG_MEZCLA", "")
+
+    def guardar(capa, color, valor):
+        fila = b"\0" + bytes([valor]) * ({0: 1, 6: 4}[color] * ancho)
+        with open(os.path.join(pedido["destino"], capa, f"{n:04d}.png"), "wb") as f:
+            f.write(png_de(ancho, alto, color, fila * alto))
+
+    for hechos, n in enumerate(pedido["fotogramas"]):
+        if modo.startswith("muere:") and hechos >= int(modo.split(":")[1]):
+            os._exit(11)
+        with open(os.path.join(pedido["trabajo"], "fondo", f"{n:04d}.png"), "rb") as f:
+            crudo = f.read()
+        with open(os.path.join(pedido["destino"], "fondo", f"{n:04d}.png"), "wb") as f:
+            f.write(crudo)
+        guardar("haz", 6, 0)
+        mal = modo == "mal" and n == 1
+        medida = {"n": n, "haz_vacio": True, "huellas": {"fondo": f"f{n}", "haz": "vacio"},
+                  "pct": 1.5 if mal else 0.0, "max": 40 if mal else 1}
+        if primero <= n <= ultimo:
+            blanca = 255 if n > primero else 0
+            guardar("ola", 6, 0)
+            guardar("ola-mascara", 0, blanca)
+            guardar("ola-borde", 0, 0)
+            medida.update(cubre=1.0, mascara=[blanca, blanca, blanca / 255])
+            medida["huellas"]["ola-mascara"] = str(blanca)
+        with open(os.path.join(pedido["trabajo"], "medidas.jsonl"), "a", encoding="utf-8") as f:
+            f.write(json.dumps(medida) + "\n")
+        apuntar(tipo="mezcla", n=n)
+
+
+class Objeto:
+    def __init__(self, nombre, material=None, tipo="MESH"):
+        emision = Nada(type="EMISSION", inputs=[Nada(links=["textura"], default_value=None)])
+        arbol = Nada(nodes=[emision], links=[])
+        arbol.links = Nada(remove=lambda enlace: emision.inputs[0].links.remove(enlace))
+        self.name, self.type, self.hide_render = nombre, tipo, False
+        self.data = Nada(materials=[] if material is None else [Nada(name=material, node_tree=arbol)])
+
+
+# Como el faro: el hueco no se llama «hueco», que la torre tiene objetos con ese nombre.
+colecciones = {nombre: Nada(all_objects=objetos, hide_render=False) for nombre, objetos in (
+    ("fondo", [Objeto("hueco", "piedra")]),
+    ("haz", [Objeto("haz", "haz"), Objeto("halo", "halo"), Objeto("foco", tipo="LIGHT")]),
+    ("ola", [Objeto("agua", "agua"), Objeto("agua_canto", "agua_canto"), Objeto("hueco.001", "video")]))}
+
+
+def capa_vista():
+    """Lo que sale en el render de `dentro_capas`."""
+    objetos = [o for c in colecciones.values() if not c.hide_render for o in c.all_objects if not o.hide_render]
+    return {"visibles": sorted(o.name for o in objetos), "transparente": escena.render.film_transparent,
+            "colores": {o.name: o.data.materials[0].node_tree.nodes[0].inputs[0].default_value
+                        for o in objetos if o.data.materials}}
+
+
 if MODO == "nada":
     sys.exit(0)
 if MODO == "error":
@@ -83,7 +149,8 @@ def render(write_still):
         ruta += ".png"
     with open(ruta, "wb") as f:
         f.write(png())
-    apuntar(tipo="render", ruta=ruta, version=sys.modules["escena"].VERSION)
+    capas = capa_vista() if guion.endswith("dentro_capas.py") else {}
+    apuntar(tipo="render", ruta=ruta, version=sys.modules["escena"].VERSION, **capas)
     hechos += 1
     if MODO == "editar":
         with open(os.environ["GVAG_EDITAR"], "w", encoding="utf-8") as f:
@@ -96,6 +163,7 @@ bpy.context = Nada(scene=escena)
 bpy.ops = Nada()
 bpy.ops.wm.read_factory_settings = lambda use_empty: None
 bpy.ops.render.render = render
+bpy.data = Nada(collections=colecciones)
 gpu = types.ModuleType("gpu")
 gpu.init = lambda: None
 gpu.platform = Nada(backend_type_get=lambda: "VULKAN", device_type_get=lambda: "AMD",
@@ -105,5 +173,8 @@ numpy.random = Nada(seed=lambda s: None)
 mathutils = types.ModuleType("mathutils")
 mathutils.noise = Nada(seed_set=lambda s: None)
 sys.modules.update(bpy=bpy, gpu=gpu, numpy=numpy, mathutils=mathutils)
+if guion.endswith("mezcla_capas.py"):
+    mezcla()
+    sys.exit(0)
 sys.argv = [guion, "--", sys.argv[-1]]
 runpy.run_path(guion, run_name="__main__")
