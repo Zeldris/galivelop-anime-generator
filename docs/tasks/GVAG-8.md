@@ -4,7 +4,7 @@
 
 **Objetivo:** guiones propios, con tests, a partir de lo que sirva de `scenario-labs/skills` y `EL4CTEO/blender-skills`.
 
-**Estado:** en marcha (2026-12-27).
+**Estado:** hecha (2026-12-27).
 
 ## Lo leído
 
@@ -38,8 +38,23 @@ Sale en rojo si se pasa alguno o si falta algún fotograma del tramo.
 
 ## Aceptación
 
-- [ ] `hoja` con huecos en la Serie, con números sueltos y con fondo transparente. Pide el fotograma que falte por su número.
-- [ ] `zona` en verde y en rojo, y con un tramo incompleto. Con tests que miran el motivo.
-- [ ] Un `zonas.json` mal escrito se rechaza diciendo qué falla.
-- [ ] Los síes de los dos Planos siguen válidos después, y `limpiar` reconoce como suyo lo que deja `hoja`.
-- [ ] Probadas con los Renders aprobados de `entrada` y `cierre`, y la hoja, vista.
+- [x] `hoja` con huecos en la Serie, con números sueltos y con fondo transparente. Pide el fotograma que falte por su número.
+- [x] `zona` en verde y en rojo, y con un tramo incompleto. Con tests que miran el motivo.
+- [x] Un `zonas.json` mal escrito se rechaza diciendo qué falla.
+- [x] Los síes de los dos Planos siguen válidos después, y `limpiar` reconoce como suyo lo que deja `hoja`.
+- [x] Probadas con los Renders aprobados de `entrada` y `cierre`, y la hoja, vista.
+
+## Resultado (2026-12-27)
+
+En los Renders aprobados, en `estable`, con todos los fotogramas del tramo medidos y el límite en 40 (GVAG-5):
+
+| Plano | Zona | Tramo | Máximo | Media |
+|---|---|---|---|---|
+| `faro/entrada` | `nombre` | 85-113 | 22 | 21,0 |
+| `faro/cierre` | `enlace` | 117-179 | 22 | 21,0 |
+
+Los tramos son los de P-m0jhh7. Las dos hojas, vistas: 16 casillas, números legibles y la zona libre en su tramo. Cada orden gasta de 3 a 18 s
+de CPU; el resto de la espera es la cola de `gvrun`.
+
+Revisión `6151635...03496b5`: seis hallazgos, arreglados en `60ec265`. El grave: un PNG dañado por dentro daba verde, porque ffmpeg lo rellenaba
+con otro fotograma.

@@ -19,7 +19,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVAG-37: en `cierre` 92 la espuma de los pilotes casi no se ve; que la persona lo juzgue en el Previo. El cálculo de la espuma en `mar.py` no tiene test (usa numpy, que el Python del sistema no trae); tampoco la sombra del muelle y el reflejo de los pilotes (`_a_la_sombra`).
 - GVAG-38, leve de la revisión: en `cierre`, la media vuelta esconde la garita detrás del tercer cuerpo y las dos caras a la vista tienen las mismas ventanas abiertas; que la persona lo juzgue en el Previo.
 - GVAG-38, leve de la revisión: los tests de `Haz` miden los ángulos sin el recorte y nada prueba el 78 % y el 91 % de zona barrida; y los marcos de ventana en sombra pueden llevar una raya suelta (`_granito` en `tinta.py`: `juntas=0` no quita `trazo`).
-- GVAG-38: medir en los Previos la luz de la zona del texto en todo el tramo de GVAG-5 (`entrada` 50 a 71; `cierre` 100 y 110 a 179); con la torre nueva solo se midieron `entrada` 60 y `cierre` 130.
 - GVAG-42, leve de la revisión: `bruma._sumar` y `mar.alumbrar` no tienen test (usan numpy, que el Python del sistema no trae); no se toca el CI por esto.
 - GVAG-41, leve de la revisión, sin arreglar porque cambia la imagen aprobada: en `ola.py` (`_Pieza.poner`) el `lado` del canto celeste se aplica dos veces en `entrada` y la línea sale más fina.
 - GVAG-41, ídem: `borde.alto_pared` aplica `cae(ola)` solo con `c <= 0`; hay un escalón de hasta 76 px, tapado por la espuma.
