@@ -4,6 +4,7 @@ De día es el mismo material con más luz: las líneas se juntan en papel y la t
 
 Las líneas salen de la posición en el mundo, nunca de la pantalla: no nadan cuando se mueve la cámara.
 """
+import functools
 import math
 
 import bpy
@@ -294,8 +295,75 @@ def _roca():
     return g.grabado(s, 1.25, -0.27, 1.0, "#eef3f6")
 
 
+def _movido(g, sitio, segundos, estira, ritmo, detalle=2.0):
+    """Ruido centrado en cero que cambia con los segundos."""
+    return g.mat("SUBTRACT", g.ruido(sitio, 1.0, detalle, 0.5, estira, g.mat("MULTIPLY", segundos, ritmo)), 0.5)
+
+
+def _canto_neto(g, x, gana=16.0):
+    """De 0 a 1 según el signo de `x`, con un canto de `1 / gana` de ancho."""
+    return g.mat("MULTIPLY_ADD", x, gana, 0.5, tope=True)
+
+
+def _espuma_de_dia(g, sitio, segundos, color, espuma, al_pie):
+    """La espuma de día, sobre `color`: encaje con huecos y un canto oscuro que la despega del agua.
+
+    `espuma`, de 0 a 1, lo cerca que se está de lo que rompe el agua; `al_pie`, de 0 a 1, su línea de sombra.
+    """
+    hondo, claro = g.tono("agua_0"), g.tono("agua_2")
+    borde = _movido(g, sitio, segundos, (1.1, 1.6, 1), 0.10, 3.0)
+    fuera = g.mat("MULTIPLY_ADD", borde, g.mat("MULTIPLY", espuma, 2.0), g.mat("SUBTRACT", espuma, 0.24))
+    color = g.mezcla(_canto_neto(g, g.mat("ADD", fuera, 0.10)), color, hondo)
+    otro = _movido(g, sitio, segundos, (1.3, 1.3, 1), 0.10)
+    corre = g.junta(g.mat("MULTIPLY", borde, 1.1), g.mat("MULTIPLY", otro, 1.1), 0.0)
+    red = g.grietas(g.vec("MULTIPLY", g.vec("ADD", sitio, corre), (1.0, 0.75, 1.0)), 2.7)
+    # Los huecos crecen hacia la orilla, donde la ola ya se retira; el frente va macizo.
+    hueco = _canto_neto(g, g.mat("SUBTRACT", red, g.mat("MULTIPLY_ADD", fuera, -0.22, 0.27)), 30.0)
+    color = g.mezcla(_canto_neto(g, fuera), color, g.mezcla(hueco, rgb(PAPEL), claro))
+    return g.mezcla(al_pie, color, hondo)
+
+
+def _mar_de_dia(g, sitio, segundos):
+    """El agua de día: cinco azules planos, de lo hondo al horizonte. La ola sube o baja uno o dos tonos según le dé el sol."""
+    corte, movido = functools.partial(_canto_neto, g), functools.partial(_movido, g, sitio, segundos)
+
+    lejos, cerca = g.atributo("lejos"), g.atributo("cerca")
+    fino = movido((0.45, 3.4, 1), 0.15)
+    ancho = movido((0.09, 0.32, 1), 0.10)
+    ola = g.mat("ADD", g.mat("MULTIPLY", g.atributo("sol"), 0.62), g.mat("MULTIPLY", g.atributo("cresta"), 0.55))
+    ola = g.mat("MULTIPLY", g.mat("MULTIPLY_ADD", fino, 3.2, ola), cerca)
+    # Los pasos de la distancia no son rayas rectas: los rompe el mismo dibujo, que a lo lejos se calma.
+    tono = g.mat("ADD", g.mat("MULTIPLY_ADD", lejos, 3.6, 0.95), g.mat("MULTIPLY", ancho, 1.6))
+    tono = g.mat("ADD", tono, ola)
+    tonos = [g.tono(f"agua_{i}") for i in range(5)]
+    color = tonos[0]
+    for i in range(1, 5):
+        color = g.mezcla(corte(g.mat("SUBTRACT", tono, i - 0.1), 13.0), color, tonos[i])
+
+    # El reflejo de las rocas: franjas tendidas, más rotas cuanto más lejos de ellas.
+    franja = g.mat("ADD", movido((0.5, 7.5, 1), 0.22), g.mat("MULTIPLY", g.atributo("sol"), 0.10))
+    cuanto = g.atributo("rocas")
+    hay = g.mat("SUBTRACT", g.mat("MULTIPLY", cuanto, 0.55), g.mat("ADD", franja, 0.45))
+    hay = g.mat("MINIMUM", hay, g.mat("SUBTRACT", cuanto, 0.1))  # donde no llega el reflejo, nada
+    color = g.mezcla(corte(hay), color, g.tono("reflejo_rocas"))
+
+    # Destellos de papel, pocos y del lado del sol.
+    x, _, _ = g.xyz(sitio)
+    lado = g.mat("MULTIPLY_ADD", x, -0.03, -0.1, tope=True)
+    brillo = g.mat("ADD", g.mat("MULTIPLY", ola, 0.5), g.mat("ADD", ancho, lado))
+    color = g.mezcla(g.mat("MULTIPLY", corte(g.mat("SUBTRACT", brillo, 1.02)), cerca), color, rgb(PAPEL))
+
+    # Al pie de la roca, la espuma y, sobre ella, su sombra, que va la última.
+    al_pie = corte(g.mat("SUBTRACT", 0.05, g.atributo("orilla")), 40.0)
+    return _espuma_de_dia(g, sitio, segundos, color, g.atributo("espuma"), al_pie)
+
+
 def _mar():
-    """Trazos largos y finos; `segundos` los hace cambiar despacio. Espuma en anillos junto a las rocas; al pie de los pilotes, rota."""
+    """El agua. De día, la de `_mar_de_dia`, con la misma espuma en las rocas y en los pilotes.
+
+    De noche, trazos largos y finos que `segundos` cambia despacio, espuma en anillos junto a las rocas y, al pie de los
+    pilotes, rota.
+    """
     g = Nodos("mar")
     sitio, segundos = g.geometria(), g.valor("segundos")
     trazo = g.ruido(sitio, 1.0, 2, 0.55, (0.30, 2.6, 1), g.mat("MULTIPLY", segundos, 0.15))
@@ -323,13 +391,17 @@ def _mar():
     anillo = g.mat("MULTIPLY", g.mat("SUBTRACT", hasta, anillo), 9.0, tope=True)
     agua = g.mezcla(g.mat("MAXIMUM", llena, anillo), g.mezcla(linea, oscura, clara), rgb(PAPEL))
 
+    # De noche queda solo el dibujo de arriba, tal cual.
+    anochecido = g.mat("MULTIPLY_ADD", noche, 2.2, -0.2, tope=True)
+    agua = g.mezcla(anochecido, _mar_de_dia(g, sitio, segundos), agua)
+
     # Bajo el muelle, su sombra; y delante de cada pilote, su reflejo, roto en trazos.
     roto = g.ruido(sitio, 1.0, 2, 0.5, (0.7, 5.0, 1), g.mat("MULTIPLY", segundos, 0.25))
     sombra = g.mat("MULTIPLY", g.mat("SUBTRACT", g.atributo("sombra"), roto), 9.0, tope=True)
     agua = g.mezcla(g.mat("MULTIPLY", sombra, 0.8), agua, g.tono("agua_sombra"))
 
-    # Al pie de los pilotes, plana: hilos finos cortados a trozos y algo de encaje pegado al palo. De noche, sin el
-    # haz, se queda en penumbra.
+    # Al pie de los pilotes, de noche: hilos finos cortados a trozos y algo de encaje pegado al palo; sin el haz, en
+    # penumbra. De día, la misma espuma que la de las rocas.
     pie = g.atributo("pie")
     hilo = g.onda(g.mat("ADD", g.mat("MULTIPLY", pie, 3.5), g.mat("MULTIPLY", rota, 2.4)))
     hilo = g.mat("MULTIPLY", g.mat("SUBTRACT", g.mat("MULTIPLY", pie, 0.85), hilo), 9.0, tope=True)
@@ -338,7 +410,10 @@ def _mar():
     encaje = g.mat("MULTIPLY", g.mat("SUBTRACT", g.mat("MULTIPLY", pie, 0.74), rota), 14.0, tope=True)
     apagada = g.mat("MULTIPLY", noche, g.mat("SUBTRACT", 1.0, luz))
     blanca = g.mat("MULTIPLY", g.mat("MAXIMUM", hilo, encaje), g.mat("MULTIPLY_ADD", apagada, -0.7, 1.0))
-    return g.liso(g.mezcla(blanca, agua, rgb(PAPEL)))
+    de_noche = g.mezcla(blanca, agua, rgb(PAPEL))
+    al_palo = _canto_neto(g, g.mat("SUBTRACT", pie, 0.93), 30.0)
+    de_dia = _espuma_de_dia(g, sitio, segundos, agua, pie, al_palo)
+    return g.liso(g.mezcla(g.mat("SUBTRACT", 1.0, anochecido), de_noche, de_dia))  # de noche, factor 0: ni un píxel
 
 
 def _lente():

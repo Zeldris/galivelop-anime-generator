@@ -1,4 +1,5 @@
 """Los tiempos de la Escena del faro, sin Blender."""
+import ast
 import copy
 import functools
 import itertools
@@ -23,6 +24,27 @@ CIERRE_8S = {"frames": 240, "fps": 30, "tiempos": {
     "toma": "cierre", "linterna": [100, 120], "barrido": [110, 160], "haz": {"desde": 205, "hasta": 124, "medio": 6},
     "apaga": [205, 228], "ola": [0, 23], "anochece": [100, 135], "gaviotas": [20, 110]}}
 PLANOS = {"entrada": ENTRADA, "cierre": CIERRE, "cierre de 8 s": CIERRE_8S}
+
+
+def tonos_que_pide(fuente):
+    """Los nombres que `tinta.py` pide a `tono` o a `_de_tono`, también los de un `f"agua_{i}" for i in range(n)`."""
+    nombres = set()
+    arbol = ast.parse(fuente)
+    series = {}
+    for lista in (n for n in ast.walk(arbol) if isinstance(n, ast.ListComp) and isinstance(n.elt, ast.Call)):
+        for argumento in lista.elt.args:
+            if isinstance(argumento, ast.JoinedStr):
+                veces = lista.generators[0].iter.args[0].value
+                series[argumento] = {f"{argumento.values[0].value}{i}" for i in range(veces)}
+    # El que `_de_tono` pasa a `tono` es su parámetro: se mira en sus llamadas.
+    suyo = {n for f in ast.walk(arbol) if isinstance(f, ast.FunctionDef) and f.name == "_de_tono" for n in ast.walk(f)}
+    for llamada in (n for n in ast.walk(arbol) if isinstance(n, ast.Call)):
+        quien = getattr(llamada.func, "attr", getattr(llamada.func, "id", None))
+        if quien not in ("tono", "_de_tono") or (llamada in suyo and quien == "tono"):
+            continue
+        argumento = llamada.args[0 if quien == "tono" else 1]
+        nombres |= series[argumento] if argumento in series else {ast.literal_eval(argumento)}
+    return nombres
 
 TEXTO = (640, 270, 1800, 870)
 ENLACE = (80, 372, 1200, 520)
@@ -971,6 +993,67 @@ class Muelle(unittest.TestCase):
                                   for p, lado in zip(amarres, (1, -1)))
             self.assertLess(izquierdo, min(consola))
             self.assertGreater(derecho, max(consola))
+
+
+class AguaDeDia(unittest.TestCase):
+    """Lo que se sabe del agua de día sin Blender: sus tonos, lo que refleja y dónde le da el sol."""
+
+    AZULES = [f"agua_{i}" for i in range(5)]
+
+    @classmethod
+    def setUpClass(cls):
+        cls.torre = importa_torre()
+        with mock.patch.dict(sys.modules, {**{n: mock.MagicMock() for n in ("bpy", "bmesh", "mathutils", "numpy", "tinta")},
+                                           "torre": cls.torre}):
+            import mar
+        cls.mar = mar
+
+    def test_de_dia_se_aclara_hacia_el_horizonte_con_pasos_que_se_distinguen(self):
+        for noche in (0, 0.15, 0.3):
+            claros = [claridad(dia.tono(nombre, noche)) for nombre in self.AZULES]
+            for cerca, lejos in zip(claros, claros[1:]):
+                self.assertGreater(lejos - cerca, 10, f"noche {noche}: {claros}")
+        self.assertLess(claridad(dia.tono("agua_4", 0)), claridad(dia.tono("bajo", 0)) - 15)  # y no se pierde en el cielo
+
+    def test_de_noche_los_tonos_del_dia_acaban_en_el_del_agua(self):
+        for nombre in (*self.AZULES[1:], "reflejo_rocas"):
+            self.assertEqual(dia.tono(nombre, 1), dia.tono("agua", 1), nombre)
+
+    def test_la_lejania_va_de_cero_al_pie_del_cuadro_a_uno_en_el_horizonte(self):
+        self.assertAlmostEqual(self.mar.lejania(optica.FOCAL * optica.OJO / (optica.ALTO - optica.horizonte("cierre"))), 0)
+        distancias = [self.mar.lejania(d) for d in (20.6, 30, 60, 200, 1e6)]
+        self.assertEqual(distancias, sorted(distancias))
+        self.assertAlmostEqual(distancias[-1], 1, places=3)
+
+    def test_el_sol_alumbra_la_cara_de_la_ola_que_lo_mira(self):
+        x, y, _ = dia.SOL
+        self.assertGreater(self.mar.al_sol(0.05 * x, 0.05 * y), 0.8)  # sube hacia donde va la luz: la ve de frente
+        self.assertLess(self.mar.al_sol(-0.05 * x, -0.05 * y), -0.8)
+        self.assertEqual(self.mar.al_sol(0, 0), 0)
+        self.assertAlmostEqual(self.mar.al_sol(0.05 * y, -0.05 * x), 0)  # de lado, ni una cosa ni la otra
+
+    def test_el_reflejo_nace_al_pie_y_queda_debajo_de_lo_que_refleja(self):
+        for camara in optica.PASEO["cierre"]:
+            for x in (-2.0, 0.0, 2.0):
+                self.assertEqual(self.mar.reflejado(x, 0.0, 0.0, camara), (x, 0.0))
+                equis, alto = self.mar.reflejado(x, -8.0, 0.0, camara)
+                self.assertGreater(alto, 0)
+                self.assertAlmostEqual(proyecta("cierre", camara, (equis, 0.0, alto))[0],
+                                       proyecta("cierre", camara, (x, -8.0, 0.0))[0])
+                self.assertLess(self.mar.reflejado(x, 5.0, 0.0, camara)[1], 0)  # detrás no hay reflejo
+
+    def test_el_reflejo_de_las_rocas_es_mas_corto_que_en_un_espejo(self):
+        # Una roca en y = -2,6 y de 0,8 de alto: su reflejo acaba 4,3 unidades más acá (en un espejo, 9,0).
+        self.assertAlmostEqual(self.mar.reflejado(0.0, -2.6 - 4.3, -2.6, 0.0)[1], 0.8, delta=0.01)
+
+    def test_los_tonos_de_la_tinta_son_los_de_dia(self):
+        usados = tonos_que_pide((FARO / "tinta.py").read_text(encoding="utf-8"))
+        definidos = set(dia.tonos(0)) - {"noche"}  # `noche` es un valor, no un color
+        self.assertEqual(sorted(usados - definidos), [], "sin definir")
+        self.assertEqual(sorted(definidos - usados), [], "nadie los usa")
+
+    def test_de_la_torre_no_queda_reflejo_ocre(self):
+        self.assertEqual([n for n in dia.TONOS if n.startswith("reflejo")], ["reflejo_rocas"], "vuelve a parecer arena")
 
 
 class Datos(unittest.TestCase):
