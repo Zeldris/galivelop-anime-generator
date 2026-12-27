@@ -281,3 +281,24 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí, en estable: no se distingue de alto y tarda menos
 - Answer: si
 - Answered: 2026-12-26
+
+## Q-32
+- Refs: GVAG-37
+- Status: open
+- Asked: 2026-12-27
+- Question: ¿Das el sí al muelle nuevo en las fijas de cierre 40 y 117?
+- Recommendation: sí: es madera, se ve el piso y el agua lo recoge
+
+## Q-33
+- Refs: GVAG-39
+- Status: open
+- Asked: 2026-12-27
+- Question: ¿Das el sí a la consola, con el tamaño nuevo (1,75 veces la anterior)?
+- Recommendation: sí: a menor tamaño se pierden los botones
+
+## Q-34
+- Refs: GVAG-39
+- Status: open
+- Asked: 2026-12-27
+- Question: La Steam Deck real no lleva el rayado de las empuñaduras ni la línea clara entre piezas: ¿se quitan?
+- Recommendation: quitar el rayado y dejar la línea, que de noche la dibuja
