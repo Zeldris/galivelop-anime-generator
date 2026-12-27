@@ -24,7 +24,6 @@ HACIA_LA_CAMARA = 0.2  # cuánto más brilla la bruma cuando la luz viene de car
 CELDA, GRUESO = (5.0, 5.0, 1.7), 32  # tamaño de los jirones de bruma y lado del dado que se repite
 GIRADO = np.array(((0.64, 0.48, 0.60), (-0.60, 0.80, 0.0), (-0.48, -0.36, 0.80)), np.float32)
 CORRE = (0.55, 0.12, 0.05)  # a lo que se mueven, por segundo
-SALIDA = 1.9  # las luces nacen fuera del balcón
 REGUERO = 2800.0  # la luz que se escapa hacia abajo y da en las rocas
 CHARCO, REFLEJO = 2.2, 1.6  # en el agua: donde cae el haz, y su reflejo
 TENDIDO = (1.0, 2.2, 4.5)  # el oleaje estira el reflejo hacia quien mira
@@ -75,7 +74,7 @@ def _ruido(p):
 
 def _bruma(p, segundos):
     q = (p - np.array(CORRE, np.float32) * segundos) / np.array(CELDA, np.float32)
-    # Cada escala va girada: con los ejes a escuadra, los jirones salen como ladrillos.
+    # Las tres escalas van giradas, la de en medio al revés: con los ejes a escuadra, los jirones salen como ladrillos.
     jiron = 0.45 * _ruido(q @ GIRADO) + 0.33 * _ruido(q @ GIRADO.T * 2.3 + 11.3) + 0.22 * _ruido(q @ GIRADO * 5.1 + 23.7)
     return 1 + 0.75 * np.tanh((jiron - 0.5) * 3.2)
 
@@ -138,7 +137,7 @@ def _sumar(ojo, v, eje, medio, hasta, segundos):
         s = p @ eje
         cerca = (p * p).sum(-1) - s * s < (3.2 * (NACE + np.maximum(s, 0) * math.tan(medio))) ** 2
         cuales = cuales[cerca.any(1)]
-        bordes = np.geomspace(0.05, 110, 57)
+        bordes = np.geomspace(0.05, 110, 101)
         en, tramo = (bordes[1:] + bordes[:-1]) / 2, np.diff(bordes)
         anade(cuales, (en - a[cuales][:, None]) / b[cuales][:, None], tramo / np.abs(b[cuales])[:, None], mezcla[cuales])
     return detras, delante
@@ -168,7 +167,7 @@ def _miradas(toma, x):
 
 def _apuntar_luz(objeto, hacia):
     hacia = Vector(hacia).normalized()
-    objeto.matrix_world = (Matrix.Translation(Vector(optica.LAMPARA) + hacia * SALIDA)
+    objeto.matrix_world = (Matrix.Translation(Vector(optica.LAMPARA) + hacia * optica.SALIDA)
                            @ (-hacia).to_track_quat("Z", "Y").to_matrix().to_4x4())
 
 

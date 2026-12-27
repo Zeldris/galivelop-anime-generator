@@ -16,7 +16,6 @@ import torre
 from torre import LAMPARA
 
 LARGO = 30.0  # desde la lente
-SALIDA = 1.9  # el foco nace fuera del balcón
 FOCO_MINIMO = math.radians(1)  # Blender no los hace más estrechos
 RAYOS, PASOS = 180, 60
 
@@ -62,7 +61,7 @@ def foco(toma, x, v, primero, ultimo):
     eje, medio = optica.cono(ojo, lambda px, py: optica.rayo(toma, x, px, py), tiempos.LINTERNA[toma],
                              v.angulo + v.medio * (primero + ultimo) / 2, v.medio * (ultimo - primero) / 2)
     agua = min(optica.LAMPARA[2] / max(-eje[2], 1e-6), LARGO)
-    abre = 2 * math.atan(math.tan(medio) * agua / (agua - SALIDA))
+    abre = 2 * math.atan(math.tan(medio) * agua / (agua - optica.SALIDA))
     return eje, max(abre, FOCO_MINIMO), 5200 * v.haz * min(abre / FOCO_MINIMO, 1.0)
 
 
@@ -87,7 +86,7 @@ def _extender(toma, x, v, primero, ultimo):
 def _alumbrar(toma, x, v, primero, ultimo):
     eje, abre, energia = foco(toma, x, v, primero, ultimo)
     eje = Vector(eje)
-    _foco.matrix_world = (Matrix.Translation(LAMPARA + eje * SALIDA)
+    _foco.matrix_world = (Matrix.Translation(LAMPARA + eje * optica.SALIDA)
                           @ (-eje).to_track_quat("Z", "Y").to_matrix().to_4x4())
     _foco.data.spot_size = abre
     _foco.data.energy = energia

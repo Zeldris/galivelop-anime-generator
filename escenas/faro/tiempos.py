@@ -19,6 +19,7 @@ ARRANQUE = 15  # fotogramas que tarda, más o menos, en llegar a esa deriva
 OLA_LLENA = (0.45, 0.55)  # parte del tramo de la ola en que llena el cuadro ella sola
 OLA_MINIMA = 10  # más corta, puede no haber fotograma de cuadro lleno
 GAVIOTAS_MINIMO = 60  # más corto, las gaviotas pasan como un rayo
+BAJA_MAXIMA = 27  # `baja` más `medio`, en grados: con más, el haz que gira cruza la galería
 
 # De 0 a 1 todos, menos `angulo`, `medio` y `baja`, en grados; `baja` es None si el haz no gira. `ola`: parte hecha de su tramo, o None fuera de él;
 # `ola_delante` y `ola_detras`: camino hecho por cada borde.
@@ -68,11 +69,16 @@ def comprobar(plano):
         raise ValueError(f"tiempos: apaga es {tiempos['apaga']} y empieza antes de acabar el barrido")
     haz = tiempos["haz"]
     if not (isinstance(haz, dict) and haz.keys() - {"baja"} == {"desde", "hasta", "medio"} and all(map(_numero, haz.values()))):
-        raise ValueError(f"tiempos: haz es {haz!r} y tiene que llevar desde, hasta y medio, en grados")
+        raise ValueError(f"tiempos: haz es {haz!r} y tiene que llevar desde, hasta y medio, y si gira también baja, en grados")
     if not 0 < haz["medio"] < 45 or haz["desde"] == haz["hasta"]:
         raise ValueError(f"tiempos: haz es {haz!r}: medio va entre 0 y 45, y desde no es hasta")
-    if not 0 < haz.get("baja", 1) < 45:
-        raise ValueError(f"tiempos: haz es {haz!r}: baja va entre 0 y 45")
+    if "baja" in haz:
+        if tiempos["toma"] != "entrada":
+            raise ValueError(f"tiempos: baja solo la hay en entrada, no en {tiempos['toma']}")
+        if not (haz["baja"] > 0 and haz["baja"] + haz["medio"] <= BAJA_MAXIMA):
+            raise ValueError(f"tiempos: haz es {haz!r}: baja va por encima de 0 y, con medio, no pasa de {BAJA_MAXIMA}")
+        if "apaga" not in tiempos:
+            raise ValueError("tiempos: con baja el haz gira sin pararse y necesita apaga")
     return tiempos
 
 

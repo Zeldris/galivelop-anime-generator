@@ -21,6 +21,7 @@ def altura(y):
 
 
 LAMPARA = (0.0, 0.0, altura(FILA_LAMPARA))
+SALIDA = 1.9  # las luces de la linterna nacen fuera del balcón
 # El eje del haz se mueve en este plano, que pasa por la linterna: lo que baja viene hacia quien mira y acaba en el agua
 # de delante de la torre.
 PLANO = tuple(i / math.hypot(1, 4.7 / LAMPARA[2]) for i in (0.0, 1.0, -4.7 / LAMPARA[2]))

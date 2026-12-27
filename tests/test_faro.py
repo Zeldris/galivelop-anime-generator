@@ -23,12 +23,16 @@ ENTRADA, CIERRE = DATOS["entrada"], DATOS["cierre"]
 CIERRE_8S = {"frames": 240, "fps": 30, "tiempos": {
     "toma": "cierre", "linterna": [100, 120], "barrido": [110, 160], "haz": {"desde": 205, "hasta": 124, "medio": 6},
     "apaga": [205, 228], "ola": [0, 23], "anochece": [100, 135], "gaviotas": [20, 110]}}
-# La de P-m0jhh7, 3,2 s: con el haz que gira y con la lámina de `cierre`, que en `entrada` ya no se usa.
+# El haz que gira, a 5 s y a los 3,2 s de P-m0jhh7: fijos, para que cambiar de largo sea solo cambiar `planos.json`.
+GIRA = {"desde": -60, "hasta": 108, "medio": 3.5, "baja": 10}
+CINCO = {"frames": 150, "fps": 30, "tiempos": {
+    "toma": "entrada", "linterna": [0, 14], "barrido": [12, 84], "haz": GIRA, "apaga": [84, 98], "ola": [114, 149]}}
 CORTA = {"frames": 96, "fps": 30, "tiempos": {
-    "toma": "entrada", "linterna": [0, 8], "barrido": [7, 50], "haz": ENTRADA["tiempos"]["haz"], "apaga": [50, 60], "ola": [72, 95]}}
+    "toma": "entrada", "linterna": [0, 8], "barrido": [7, 50], "haz": GIRA, "apaga": [50, 60], "ola": [72, 95]}}
+# La lámina de `cierre`, que en `entrada` ya no se usa.
 LAMINA = {"frames": 96, "fps": 30, "tiempos": {
     "toma": "entrada", "linterna": [0, 8], "barrido": [9, 49], "haz": {"desde": -62, "hasta": 72, "medio": 8.5}, "ola": [72, 95]}}
-PLANOS = {"entrada": ENTRADA, "entrada de 3,2 s": CORTA, "entrada con lámina": LAMINA, "cierre": CIERRE, "cierre de 8 s": CIERRE_8S}
+PLANOS = {"entrada": ENTRADA, "entrada de 5 s": CINCO, "entrada de 3,2 s": CORTA, "entrada con lámina": LAMINA, "cierre": CIERRE, "cierre de 8 s": CIERRE_8S}
 
 
 def tonos_que_pide(fuente):
@@ -738,7 +742,7 @@ class Foco(unittest.TestCase):
             eje, abre, energia = haz.foco(toma, x, v, primero, ultimo)
             agua = min(optica.LAMPARA[2] / max(-eje[2], 1e-6), haz.LARGO)
             self.assertGreater(abre, haz.FOCO_MINIMO)
-            medio = math.atan(math.tan(abre / 2) * (agua - haz.SALIDA) / agua)  # el que tiene al llegar al agua
+            medio = math.atan(math.tan(abre / 2) * (agua - optica.SALIDA) / agua)  # el que tiene al llegar al agua
             caen = sorted((g - v.angulo + 180) % 360 - 180 for g in bordes_del_cono(toma, x, eje, medio))
             for real, s in zip(caen, (primero, ultimo)):
                 self.assertAlmostEqual(real, v.medio * s, delta=0.01, msg=(toma, n))
@@ -747,6 +751,18 @@ class Foco(unittest.TestCase):
             _, abre, energia = haz.foco(toma, x, v, 0.0, 0.01)
             self.assertEqual(abre, haz.FOCO_MINIMO)
             self.assertTrue(0 < energia < 1000 * v.haz, (toma, n, energia))
+
+    def test_el_que_gira_lo_pone_la_bruma_y_apaga_la_lamina_y_el_foco(self):
+        haz = self.haz
+        v = tiempos.valores(CINCO, 40)
+        foco = mock.MagicMock()
+        foco.data.energy = 5200.0
+        with mock.patch.multiple(haz, _haz=mock.MagicMock(hide_render=False), _halo=mock.MagicMock(), _foco=foco), \
+                mock.patch.object(haz.bruma, "apuntar") as bruma:
+            haz.apuntar(mock.MagicMock(), "entrada", 0.5, v, 1.25)
+            bruma.assert_called_once_with("entrada", 0.5, v, 1.25)
+            self.assertIs(haz._haz.hide_render, True)
+            self.assertEqual(haz._foco.data.energy, 0)
 
     def test_alumbra_los_mismos_rayos_que_se_ven_y_sin_haz_no_alumbra(self):
         torre, haz = self.torre, self.haz
@@ -794,7 +810,9 @@ def puntos_del_giro(torre, plano, n, anchos):
 
 class Giro(unittest.TestCase):
     """El haz de `entrada`, que gira como el de un faro."""
-    PLANOS = (("de 5 s", ENTRADA), ("de 3,2 s", CORTA))
+    # La de `planos.json`, también, mientras su haz gire.
+    PLANOS = (("de 5 s", CINCO), ("de 3,2 s", CORTA),
+              *((("de planos.json", ENTRADA),) if "baja" in ENTRADA["tiempos"]["haz"] else ()))
 
     @classmethod
     def setUpClass(cls):
@@ -834,20 +852,29 @@ class Giro(unittest.TestCase):
         opacas = [(nombre, tri) for nombre, material, v, c in mallas
                   if material not in ("cristal", "lente") and nombre not in ("barra", "baranda")
                   for tri in triangulos(v, c) if max(p[2] for p in tri) > t.TERRAZA_2]
-        plano = ENTRADA
-        for n in range(0, plano["tiempos"]["apaga"][1], 3):
-            v = tiempos.valores(plano, n)
-            for lado, sube in ((0, 0), (-1, 0), (1, 0), (0, -1), (0, 1)):
-                eje = optica.eje_del_giro(v.angulo + lado * v.medio, v.baja + sube * v.medio)
-                lejos = [a + 5 * b for a, b in zip(optica.LAMPARA, eje)]
-                pisa = {nombre for nombre, tri in opacas if corta(optica.LAMPARA, lejos, tri)}
-                self.assertEqual(pisa, set(), f"fotograma {n}")
+        for nombre_plano, plano in self.PLANOS:
+            for n in range(0, plano["tiempos"]["apaga"][1], 3):
+                v = tiempos.valores(plano, n)
+                for lado, sube in ((0, 0), (-1, 0), (1, 0), (0, -1), (0, 1)):
+                    eje = optica.eje_del_giro(v.angulo + lado * v.medio, v.baja + sube * v.medio)
+                    lejos = [a + 5 * b for a, b in zip(optica.LAMPARA, eje)]
+                    pisa = {nombre for nombre, tri in opacas if corta(optica.LAMPARA, lejos, tri)}
+                    self.assertEqual(pisa, set(), f"{nombre_plano}, fotograma {n}")
+
+    def test_con_la_baja_maxima_el_haz_no_cruza_la_galeria(self):
+        t, mallas = modelada()
+        galeria = [tri for _, material, v, c in mallas if material not in ("cristal", "lente")
+                   for tri in triangulos(v, c) if t.TERRAZA_2 < max(p[2] for p in tri) <= t.SUELO_GALERIA + 1e-6]
+        self.assertTrue(galeria)
+        for giro in range(0, 360, 3):
+            eje = optica.eje_del_giro(giro, tiempos.BAJA_MAXIMA)  # el borde de abajo, con `baja` más `medio` en el tope
+            lejos = [a + 5 * b for a, b in zip(optica.LAMPARA, eje)]
+            self.assertFalse(any(corta(optica.LAMPARA, lejos, tri) for tri in galeria), giro)
 
     def test_el_texto_tiene_un_segundo_quieto_antes_de_la_ola(self):
-        t = ENTRADA["tiempos"]
+        t = CINCO["tiempos"]  # a 3,2 s no cabe un segundo quieto
         self.assertGreaterEqual(t["ola"][0] - t["barrido"][1], 30)
         self.assertLess(t["apaga"][1], t["ola"][0])
-        self.assertEqual(ENTRADA["frames"], 150)
 
     def test_el_cierre_conserva_sus_tiempos_y_su_haz(self):
         self.assertEqual(CIERRE["frames"], 180)
@@ -1176,11 +1203,19 @@ class Datos(unittest.TestCase):
         self.falla("desde, hasta y medio", haz={"desde": -62, "hasta": 69})
         self.falla("desde, hasta y medio", haz={"desde": -62, "hasta": "69", "medio": 6})
         self.falla("medio va entre 0 y 45", haz={"desde": -62, "hasta": 69, "medio": 0})
-        self.falla("baja va entre 0 y 45", haz={"desde": -62, "hasta": 69, "medio": 6, "baja": 50})
+        self.falla("y si gira también baja", haz={"desde": -62, "hasta": 69})
         plano = copy.deepcopy(LAMINA)
         del plano["tiempos"]["barrido"]
         with self.assertRaisesRegex(ValueError, "faltan .'barrido'"):
             tiempos.comprobar(plano)
+
+    def test_el_haz_que_gira_mal_puesto_falla_por_su_motivo(self):
+        gira = lambda medio, baja: {"desde": -62, "hasta": 69, "medio": medio, "baja": baja}
+        self.assertTrue(tiempos.comprobar({**CINCO, "tiempos": {**CINCO["tiempos"], "haz": gira(3.5, 18)}}))
+        for medio, baja in ((3.5, 25), (20, 10), (3.5, 0)):
+            self.falla("con medio, no pasa de 27", plano=CINCO, haz=gira(medio, baja))
+        self.falla("baja solo la hay en entrada, no en cierre", plano=CIERRE, haz=gira(6, 10))
+        self.falla("necesita apaga", haz=gira(3.5, 10))
 
     def test_la_ola_toca_el_extremo_del_video(self):
         self.falla("tiene que acabar en el 119", plano={**LAMINA, "frames": 120})
