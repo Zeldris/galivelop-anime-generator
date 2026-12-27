@@ -25,12 +25,34 @@ sys.exit(rc if rc >= 0 else 128 - rc)
 """
 
 FFMPEG = """
-import os, sys
-if os.environ.get("GVAG_FFMPEG") == "falla":
+import json, os, re, sys, time
+with open(os.environ["GVAG_REGISTRO"], "a") as f:
+    f.write(json.dumps({"tipo": "ffmpeg", "argv": sys.argv[1:]}) + "\\n")
+modo = os.environ.get("GVAG_FFMPEG")
+if modo == "falla":
     print("fallo de ffmpeg de prueba")
     sys.exit(1)
-with open(sys.argv[-1], "wb") as f:
-    f.write(b"video")
+args = sys.argv[1:]
+grises = [i for i, a in enumerate(args) if a.endswith(".gris")]
+if not grises:
+    with open(args[-1], "wb") as f:
+        f.write(b"video")
+    sys.exit()
+# GVAG_LUZ: «fondo» o «fondo,fotograma:luz,...»
+fondo, *otros = os.environ.get("GVAG_LUZ", "10").split(",")
+luces = dict(tuple(map(int, o.split(":"))) for o in otros)
+inicios = [int(args[i + 1]) for i, a in enumerate(args) if a == "-start_number"]
+cajas = re.findall(r"crop=([0-9]+):([0-9]+):", args[args.index("-filter_complex") + 1])
+for k, i in enumerate(grises):
+    cuantos = int([args[j + 1] for j in range(i) if args[j] == "-frames:v"][-1])
+    pixeles = int(cajas[k][0]) * int(cajas[k][1])
+    with open(args[i], "wb") as f:
+        for n in range(inicios[k], inicios[k] + cuantos):
+            f.write(bytes([luces.get(n, int(fondo))]) * pixeles)
+        if modo == "corto":
+            f.truncate(f.tell() - 1)
+if modo == "duerme":
+    time.sleep(60)
 """
 
 ESCENA = "VERSION = '1'\n\n\ndef montar(plano, nivel):\n    pass\n"

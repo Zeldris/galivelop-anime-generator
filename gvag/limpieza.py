@@ -16,7 +16,8 @@ from .serie import mismo_archivo
 MARCAS = ("serie.json", "borrando.json")
 # Lo que `gvag` escribe en una Serie; con cualquier otra cosa dentro, no se borra.
 PROPIOS = re.compile(r"[0-9]{4,}(\.parcial)?\.png|(video|serie|si)\.parcial\.(mp4|json)|video\.(mp4|log)|dentro\.py|escena"
-                     r"|(serie|borrando|si|pedido)\.json|tandas\.jsonl|tanda\.log|cerrojo")
+                     r"|(serie|borrando|si|pedido)\.json|tandas\.jsonl|tanda\.log|cerrojo"
+                     r"|hoja(\.parcial)?\.png|zona[0-9]+\.parcial\.gris|(hoja|zona)\.log")
 
 
 def _peso(ruta):

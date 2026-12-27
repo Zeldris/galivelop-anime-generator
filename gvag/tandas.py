@@ -130,6 +130,22 @@ def renderizar(serie, numeros, tanda, cerrojo):
     en_tandas(serie.cfg, pendientes, serie.hechos, tanda, cerrojo, serie.ruta, serie.ruta / "dentro.py", pedido)
 
 
+def con_ffmpeg(serie, cerrojo, argumentos, registro, parciales):
+    """Un ffmpeg con turno de CPU, que escribe en `parciales`; si falla o se corta, no queda ninguno."""
+    orden = ["gvrun", "hold", "cpu", "--app", "gvanime", "--", "ffmpeg", "-nostdin", "-y", "-loglevel", "error",
+             *argumentos]
+    comprobar_montaje(serie.cfg)
+    desde = registro.stat().st_size if registro.exists() else 0
+    try:
+        _comprobar(lanzar(orden, registro, cerrojo), registro, desde)
+        if not all(p.is_file() and p.stat().st_size for p in parciales):
+            raise Fallo(f"ffmpeg no dejó su salida; mira {registro}")
+    except (Fallo, Cortado):
+        for p in parciales:
+            p.unlink(missing_ok=True)
+        raise
+
+
 def hacer_video(serie, cerrojo):
     fps = serie.plano.entrada["fps"]
     parcial, registro = serie.ruta / "video.parcial.mp4", serie.ruta / "video.log"

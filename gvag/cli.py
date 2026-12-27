@@ -3,9 +3,11 @@ import argparse
 import sys
 
 from . import capas
+from . import hoja
 from . import limpieza
 from . import plano as p
 from . import tandas
+from . import zona
 from .config import Fallo, cargar, comprobar_montaje
 from .serie import Serie
 
@@ -93,6 +95,15 @@ def o_capas(cfg, plano, a):
     if faltan:
         raise Fallo(f"no se sacan las capas; falta:\n{faltan}")
     capas.hacer(serie, a.tanda)
+
+
+def o_hoja(cfg, plano, a):
+    _en_rango(plano, a.n)
+    print(hoja.hacer(Serie(cfg, plano, a.nivel), a.n, a.zona))
+
+
+def o_zona(cfg, plano, a):
+    zona.medir(Serie(cfg, plano, a.nivel))
 
 
 def _apuntar(serie, comprobar, que, **si):
@@ -208,6 +219,12 @@ def argumentos(argv):
     s = orden("render", "todos los fotogramas y un vídeo", o_render, tanda=True)
     s.add_argument("--nivel", choices=list(p.niveles()), default=NIVEL)
     s = orden("capas", "las capas de un Render aprobado, con su Ficha y sus sumas", o_capas, tanda=True)
+    s.add_argument("--nivel", choices=list(p.niveles()), default=NIVEL)
+    s = orden("hoja", "una imagen con los fotogramas ya hechos", o_hoja)
+    s.add_argument("n", type=int, nargs="*")
+    s.add_argument("--nivel", choices=list(p.niveles()), default=NIVEL)
+    s.add_argument("--zona", action="store_true", help="dibuja las zonas del texto")
+    s = orden("zona", "la luz de las zonas del texto", o_zona)
     s.add_argument("--nivel", choices=list(p.niveles()), default=NIVEL)
     s = orden("aprobar", "apunta el sí de la persona", o_aprobar)
     s.add_argument("que", choices=["previo", "fotograma"])
