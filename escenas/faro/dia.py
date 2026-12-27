@@ -37,9 +37,9 @@ TONOS = {
     "ola_4": ((0, "#58b5de"), (1, "#1f6d92")),
     "ola_5": ((0, "#9ad8ee"), (1, "#3f9cc4")),
     "ola_linea": ((0, "#063a56"), (1, "#03090d")),
-    "espuma_0": ((0, "#6fb3d2"), (1, "#2c617c")),
-    "espuma_1": ((0, "#a5cfe2"), (1, "#5b91ab")),
-    "espuma_2": ((0, "#d6e9f2"), (1, "#a3c6d6")),
+    "espuma_0": ((0, "#6fb3d2"), (1, "#376f8c")),
+    "espuma_1": ((0, "#a5cfe2"), (1, "#6fa5bd")),
+    "espuma_2": ((0, "#d6e9f2"), (1, "#aecfdd")),
     "espuma_3": ((0, PAPEL), (1, "#e3f1f7")),
     "pantalla": ((0, "#3fb3e6"), (0.3, "#3aa9dc"), (1, "#2f86ad")),  # la de la consola, encendida
     "pluma": ((0, "#e4ebef"), (0.5, "#a9bac4"), (1, "#5f7582")),  # las gaviotas

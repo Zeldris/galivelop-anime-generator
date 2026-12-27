@@ -17,7 +17,7 @@ GAJOS, VUELTA = 420, 150  # de la espuma: a lo largo y alrededor
 CERCA = 1.6  # de la cámara a la cresta; todo va delante de la Escena
 SOL = np.array((-0.50, 0.72, 0.48)) / math.sqrt(0.50 ** 2 + 0.72 ** 2 + 0.48 ** 2)  # derecha, arriba, hacia quien mira
 GOTAS = 2600
-MADRES = 1150  # borbotones grandes
+MADRES = 1300  # borbotones grandes
 RUEDA = 0.9  # radianes por segundo
 LADOS_GOTA = 14
 CANTO = 3.5  # px de la línea que rodea la ola
@@ -168,7 +168,7 @@ class _Espuma(_Pieza):
         p = np.stack([u, np.maximum(y, 0.015), z], -1)
         normal = _normales(p)
         luz = normal @ SOL
-        cola = np.minimum(np.minimum(c - borde.COLA, 0.9 * alto + 0.02), np.degrees(a) * 0.011 + 0.03)
+        cola = np.minimum(np.minimum(c - borde.COLA, 0.9 * alto + 0.02), np.degrees(a) * 0.020 + 0.12)
         self.poner(p, normal, en_cuadro, camara, s=1000 * u, t=1000 * v, q=1000 * w, tono=1.7 + 1.6 * luz,
                    cola=1000 * (cola - 0.24))
         return p, luz, cola
@@ -177,7 +177,7 @@ class _Espuma(_Pieza):
 class _Borbotones:
     """Bolas sobre el rodillo, y más bolas sobre ellas: la espuma que revienta. Ruedan con él y, en la cola, se sueltan."""
 
-    LADOS, ANILLOS, HIJAS = (20, 12, 9), (4, 2, 2), (8, 2)
+    LADOS, ANILLOS, HIJAS = (20, 14, 11), (4, 2, 2), (8, 2)
 
     def __init__(self, m, coleccion, semilla):
         azar = np.random.default_rng([semilla, 42])
@@ -185,7 +185,7 @@ class _Borbotones:
         self.c = borde.COLA + (0.06 - borde.COLA) * (np.arange(n) + azar.uniform(0, 1, n)) / n
         self.a = azar.uniform(0, 1, n)
         self.tandas = []
-        madre, radio = np.arange(n), 0.045 + 0.085 * azar.uniform(0, 1, n) ** 1.6
+        madre, radio = np.arange(n), 0.038 + 0.080 * azar.uniform(0, 1, n) ** 1.8
         for lados, anillos, hijas in zip(self.LADOS, self.ANILLOS, (None, *self.HIJAS)):
             sube = None
             if hijas:
@@ -193,7 +193,7 @@ class _Borbotones:
                 madre = madre[sube]
                 radio = radio[sube] * azar.uniform(0.30, 0.62, len(sube))
             # Alguna salta de la espuma, más menuda.
-            salta = azar.uniform(0, 1, len(madre)) ** 14 * (sube is not None)
+            salta = azar.uniform(0, 1, len(madre)) ** 9 * (sube is not None)
             radio = radio * (1 - 0.84 * salta)
             total = len(madre)
             d = azar.normal(0, 1, (total, 3))
@@ -210,7 +210,10 @@ class _Borbotones:
                 caras += [np.stack([f + i, f + lados + i, f + lados + k], -1), np.stack([f + i, f + lados + k, f + k], -1)]
             caras = np.concatenate(caras)
             caras = (caras[None] + np.arange(total)[:, None, None] * len(bola)).reshape(-1, 3)
-            forma = 1 + 0.10 * azar.normal(0, 1, (total, 3)).clip(-1.5, 1.5)
+            # Ninguna es redonda del todo: cada lado sale lo que quiere, sin saltos.
+            borde_roto = azar.normal(0, 1, (total, lados)).clip(-1.6, 1.6)
+            borde_roto = 1 + 0.075 * (borde_roto + 0.5 * np.roll(borde_roto, 1, 1) + 0.5 * np.roll(borde_roto, -1, 1))
+            forma = 1 + 0.13 * azar.normal(0, 1, (total, 3)).clip(-1.5, 1.5)
             datos = _nueva("borbotones", total * len(bola), caras, m["espuma"], coleccion)
             for nombre in ("s", "t", "q", "tono", "cola"):
                 datos.attributes.new(nombre, "FLOAT", "POINT")
@@ -218,7 +221,7 @@ class _Borbotones:
             corro = np.arange(total * lados).reshape(total, lados)
             canto = _nueva("borbotones_canto", corro.size, corro, m["canto"], coleccion)
             self.tandas.append((datos, canto, bola, vuelta, madre, sube, radio, d, forma, azar.uniform(0, 1, total),
-                                0.92 + 1.5 * salta))
+                                0.92 + 1.5 * salta, borde_roto))
 
     def mover(self, rodillo, segundos, escala, en_cuadro, camara):
         p, luz, cola = rodillo
@@ -232,11 +235,11 @@ class _Borbotones:
         cos, sen = math.cos(giro), math.sin(giro)
         de_cuadro = np.array([[borde.COS, 0, -borde.SEN], [0, 1, 0], [borde.SEN, 0, borde.COS]])
         antes = None
-        for datos, canto, bola, vuelta, madre, sube, radio, d, forma, suerte, aparta in self.tandas:
+        for datos, canto, bola, vuelta, madre, sube, radio, d, forma, suerte, aparta, borde_roto in self.tandas:
             # `d`, de la bola de la que sale; gira hacia delante con ella.
             d = np.stack([d[:, 0], d[:, 1] * cos - d[:, 2] * -sen, d[:, 2] * cos + d[:, 1] * -sen], -1)
-            queda = _liso((cola[madre] - 0.05 - 0.55 * suerte ** 1.5) / 0.14) * (0.48 + 0.52 * _liso(cola[madre] / 0.8))
-            fina = 1 - _liso(cola[madre] / 1.1)  # por donde se adelgaza, la luz la atraviesa y azulea
+            queda = _liso((cola[madre] - 0.05 - 0.75 * suerte ** 1.5) / 0.14) * (0.48 + 0.52 * _liso(cola[madre] / 0.8))
+            fina = 1 - _liso(cola[madre] / 1.25)  # por donde se adelgaza, la luz la atraviesa y azulea
             r = radio * nace[madre] * queda * (0.9 + 0.1 * np.sin(segundos * 5 + 40 * suerte))
             cuadro = np.stack([d[:, 0] * borde.COS - d[:, 2] * borde.SEN, d[:, 1], d[:, 0] * borde.SEN + d[:, 2] * borde.COS], -1)
             if sube is None:
@@ -247,11 +250,12 @@ class _Borbotones:
             antes = centro, r, heredada, sube
             px, py, cerca = en_cuadro(centro[:, 0], centro[:, 1], centro[:, 2])
             mide = escala * r * cerca
-            x = px[:, None] + mide[:, None] * forma[:, :1] * bola[:, 0]
-            y = py[:, None] - mide[:, None] * forma[:, 1:2] * bola[:, 1]
+            sale = np.concatenate([np.ones((len(px), 1)), np.tile(borde_roto, len(bola) // len(vuelta))], 1) * mide[:, None]
+            x = px[:, None] + sale * forma[:, :1] * bola[:, 0]
+            y = py[:, None] - sale * forma[:, 1:2] * bola[:, 1]
             hacia = (CERCA / cerca)[:, None] - CERCA / borde.LEJOS * r[:, None] * bola[:, 2]
             datos.vertices.foreach_set("co", camara(x, y, hacia))
-            tono = 2.85 + (2.5 * heredada - 0.75 * fina)[:, None] + (bola @ SOL) * 0.75 + 0.45 * (bola[:, 2] - 0.6)
+            tono = 3.10 + (2.5 * heredada - 1.9 * fina)[:, None] + (bola @ SOL) * 0.75 + 0.45 * (bola[:, 2] - 0.6)
             # El dibujo es el mismo sólido que rueda, para que pase de una bola a otra.
             punto = centro[:, None] + r[:, None, None] * (bola @ de_cuadro)
             vv, ww = punto[..., 1] * cos - punto[..., 2] * sen, punto[..., 2] * cos + punto[..., 1] * sen
@@ -259,7 +263,7 @@ class _Borbotones:
                 datos.attributes[nombre].data.foreach_set("value", valor.astype(np.float32).ravel())
             datos.attributes["tono"].data.foreach_set("value", tono.astype(np.float32).ravel())
             datos.update()
-            fuera = (mide + CANTO * np.clip(mide / 4, 0, 1))[:, None]
+            fuera = mide[:, None] * borde_roto + CANTO * np.clip(mide / 4, 0, 1)[:, None]
             canto.vertices.foreach_set("co", camara(
                 px[:, None] + fuera * forma[:, :1] * np.cos(vuelta), py[:, None] - fuera * forma[:, 1:2] * np.sin(vuelta),
                 np.broadcast_to((2 * CERCA + 0.45 - 0.1 * cerca)[:, None], (len(px), len(vuelta)))))
@@ -272,7 +276,7 @@ class _Rocio:
     def __init__(self, m, coleccion, semilla):
         azar = np.random.default_rng([semilla, 41])
         n = GOTAS
-        self.de = azar.choice(3, n, p=(0.34, 0.40, 0.26))
+        self.de = azar.choice(3, n, p=(0.30, 0.34, 0.36))
         self.c = np.choose(self.de, (azar.uniform(-0.9, 0.95, n), azar.uniform(-1.3, 0.05, n), azar.uniform(-2.7, -1.0, n)))
         self.empieza, self.dura = azar.uniform(0, 1, n), azar.uniform(0.7, 1.4, n)
         fuerza = azar.uniform(0.15, 1, n) ** 1.3
