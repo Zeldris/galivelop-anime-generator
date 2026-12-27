@@ -338,14 +338,18 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-38
 - Refs: GVAG-6
-- Status: open
+- Status: answered
 - Asked: 2026-12-27
 - Question: Previo de la entrada del faro (3,2 s): ¿das el sí para generar la versión final?
 - Recommendation: sí, si en movimiento no ves nada raro
+- Answer: no: es muy rápido; el haz de luz no está bien hecho y el agua que hace el corte no gusta (GVAG-41 y GVAG-42)
+- Answered: 2026-12-27
 
 ## Q-39
 - Refs: GVAG-6
-- Status: open
+- Status: answered
 - Asked: 2026-12-27
 - Question: Previo del cierre del faro (6 s): ¿das el sí para generar la versión final?
 - Recommendation: sí, si en movimiento no ves nada raro
+- Answer: perfecto menos el agua que hace el corte: necesita más calidad y no un dibujo cutre (GVAG-41)
+- Answered: 2026-12-27
