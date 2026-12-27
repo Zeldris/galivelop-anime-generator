@@ -392,7 +392,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-44
 - Refs: GVAG-10, GVAG-36
-- Status: open
+- Status: answered
 - Asked: 2026-12-27
 - Question: ¿Qué tarea sigue? a) GVAG-10, medidas completas (parpadeo, saltos de luz, ruido, bordes de transparencia y bucle cerrado); b) reanudar GVAG-36, la intro, con de 12 a 40 h de Render por delante según las muestras; c) otra del roadmap.
 - Recommendation: a: no depende de vídeo y amplía el comprobador de GVAG-9
+- Answer: b
+- Answered: 2026-12-28

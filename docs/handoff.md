@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `gvag-9-encargo`, que sale de `gvag-5-faro` → PR → `v/0.2.0` (nace de `main` cuando la 0.1.0 esté dentro). `gvag-5-faro` → PR → `v/0.1.0` |
-| **Fase / tarea** | **GVAG-9 cerrada:** `gvag encargo` y `gvag entrega`; las dos Entregas del faro (150 y 180 fotogramas) cumplen el Encargo de P-m0jhh7 con sus archivos. GVAG-36, parada por la persona |
+| **Fase / tarea** | **GVAG-9 cerrada:** `gvag encargo` y `gvag entrega`; las dos Entregas del faro (150 y 180 fotogramas) cumplen el Encargo de P-m0jhh7 con sus archivos. GVAG-36, reanudada: Render entero en marcha |
 | **Último punto estable** | **GVAG-8 cerrada:** `gvag hoja` y `gvag zona`, revisadas (`6151635...03496b5`, seis hallazgos arreglados en `60ec265`) y probadas con los dos Renders aprobados: zonas del texto con máximo 22 de 40, síes válidos. Antes, GVAG-7: capas entregadas en P-m0jhh7 (`043d149`) |
-| **Siguiente paso** | Preguntar a la persona qué tarea sigue y, si quiere llevar GVAG-9 a `v/0.2.0`, las tres fases antes del PR. **La 0.1.0 espera a vídeo:** no borrar `agent/GVAG-7-capas` hasta que cierre P-m0jhh7; el Visionado (GVAG-6), también. **GVAG-36:** si la persona la reanuda, autoriza el Render entero sin ver las fijas; falta `tanda.sh`, fijas a 1080p y la ola, y de 12 a 20 h de Render (README de `spike/gvag-36-cine`) |
+| **Siguiente paso** | **Mirar el Render de GVAG-36** (lanzado la noche del 2026-12-27 al 28, Q-44): en la carpeta de salida, `gvag-36/final-v1/`: `noche.log` (acaba en `HECHO`), `serie/final_0000..0538.png` e `intro-v1.mp4`. Si se cortó, relanzar `noche.sh` (salta lo hecho). Los fotogramas 364-538 llevan cambios de la ola que nadie ha visto: mirarlos antes de entregar el vídeo a la persona. Después, GVAG-9 a `v/0.2.0` cuando la 0.1.0 entre en `main`; no borrar `agent/GVAG-7-capas` hasta que cierre P-m0jhh7 |
 | **Check** | `bash .claude/gw/scripts/check.sh`: verde |
 
 ## Para la próxima publicación
