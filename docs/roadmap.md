@@ -36,7 +36,7 @@
 | GVAG-41 | El agua que hace el corte en los dos Planos, rehecha con volumen, luz y espuma de verdad | en marcha |
 | GVAG-42 | La entrada, más despacio y con un haz de luz bien hecho | hecha |
 | GVAG-6 | Previo de los dos Planos y Visionado con los textos y el sonido de vídeo | en marcha |
-| GVAG-7 | Render por capas (`fondo`, `haz`, `ola`), Ficha y comprobación de número, tamaño y repetidos; Entrega de P-m0jhh7 | pendiente |
+| GVAG-7 | Render por capas (`fondo`, `haz`, `ola`), Ficha y comprobación de número, tamaño y repetidos; Entrega de P-m0jhh7 | en marcha |
 | GVAG-8 | Taller: guiones propios con tests a partir de lo que sirva de `scenario-labs/skills` y `EL4CTEO/blender-skills` (revisión por hojas de imágenes, encuadre, tandas), leído entero, con el commit fijado y su licencia. Skill `gvag-` solo si queda algo que pida criterio | pendiente |
 
 ## 0.2.0 «Se puede pedir»
