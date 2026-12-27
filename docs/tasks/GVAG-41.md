@@ -5,7 +5,7 @@
 **Objetivo:** rehacer la ola de la transición de `entrada` y `cierre`. La persona, al ver los Previos (2026-12-27): «el agua que hace el corte no me gusta», «necesita más calidad,
 no un dibujo así cutre». Del `cierre`, todo lo demás está «perfecto».
 
-**Estado:** hecha; falta la revisión del código, juntarla con GVAG-42 y el sí de la persona.
+**Estado:** hecha y junta con GVAG-42; falta la revisión del código y el sí de la persona.
 
 ## Qué falla hoy
 
@@ -23,18 +23,17 @@ capas y encaje, y rocío fino de tamaños distintos. A la altura de la torre y e
 
 - `borde.py` (biblioteca estándar) dice por dónde va la ola, cuánto ha roto y dónde está la frontera entre la Escena y el vídeo. La frontera solo cruza mientras la ola tapa el
   cuadro entero, así que quedan uno a cada lado.
-- `ola.py` mueve tres mallas: el agua con su labio que se enrosca, un rodillo de espuma y, encima, borbotones con bolas sobre bolas que ruedan con él. Por la cola, los menudos se
+- `ola.py` mueve tres mallas: el agua con su labio que se enrosca y se rompe en flecos y gotas, un rodillo de espuma con masas grandes (luz de un lado, sombra en los huecos) y, encima, borbotones con bolas sobre bolas que ruedan con él. Por la cola, los menudos se
   sueltan. El pie de la espuma se extiende hacia quien mira para que por debajo no asome lo de detrás.
 - `tinta.py` los pinta por pasos de `dia.TONOS`: luz a través del agua junto a la cresta, línea grabada en el tubo, encaje, y jirones en el filo de cada borbotón. El canto celeste
   es otra malla, un poco mayor y por detrás de todo.
 - Sin descargas ni referencias de terceros: la forma sale de cuentas propias.
 
-## Medidas (2026-12-27)
+## Medidas (2026-12-27, con el haz de GVAG-42 dentro)
 
-- 1080p en `estable`, segundos por fotograma con ola: antes, de 2,1 a 3,6; ahora, de 4,6 a 7,7. Los demás no cambian.
-- `cierre` 24 a 179 en Previo, contra el que vio la persona: los 156, idénticos. Un fotograma suelto y el mismo dentro de la tanda, idénticos.
-- Tramo de 36 fotogramas (`entrada` de 150): mirado seguido, sin saltos. Fue con la ola de un ajuste antes, sin el pie extendido; las pruebas de `borde.py` cubren otros largos.
-- Queda a la vista: en uno o dos fotogramas de la salida asoma una rendija de pocos píxeles al pie del cuadro.
+- 1080p en `estable`, segundos por fotograma con ola: antes, de 2,1 a 3,6; ahora, de 4,2 a 8,2. Los demás no cambian.
+- `cierre` 24 a 179 en Previo, contra el que vio la persona: los 156, idénticos (PSNR infinito).
+- Al pie, la rendija de la salida está cerrada; `test_por_debajo_de_la_espuma_no_asoma_nada` lo comprueba con tramos de muchos largos, sobre las cuentas de `borde.py`.
 
 ## Aceptación
 
