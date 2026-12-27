@@ -5,6 +5,7 @@ import bpy
 import numpy as np
 from mathutils import Vector
 
+import bruma
 import dia
 import haz
 import mar
@@ -57,7 +58,7 @@ def montar(plano, nivel):
     torre.construir(_materiales, capas["fondo"], plano["semilla"], plano["tiempos"]["toma"])
     mar.construir(_materiales, capas["fondo"], plano["tiempos"]["toma"], _agua_a_la_vista, plano["semilla"],
                   muelle.hincados(plano["tiempos"]["toma"]))
-    haz.construir(_materiales, capas["haz"], plano["tiempos"]["toma"])
+    haz.construir(_materiales, capas["haz"], plano["tiempos"]["toma"], plano["semilla"], plano["tiempos"]["haz"])
     ola.construir(_materiales, capas["ola"], plano["semilla"])
     _sol = _nuevo_sol(capas["fondo"])
     escena.camera = _camara = _nueva_camara(capas["fondo"], plano["tiempos"]["toma"])
@@ -86,8 +87,11 @@ def fotograma(n):
     hacia, _sol.data.energy = dia.sol(v.noche)
     _sol.rotation_euler = Vector(hacia).to_track_quat("-Z", "Y").to_euler()
     torre.encender(_materiales, v.linterna)
-    haz.apuntar(_materiales, toma, x, v)
+    haz.apuntar(_materiales, toma, x, v, n / _plano["fps"])
     mar.mover(_materiales, n / _plano["fps"])
+    if v.baja is not None:
+        tinta.poner(_materiales["mar"], "penumbra", 1.0)
+        mar.alumbrar(bruma.en_el_agua(x, v, mar.reja(), n / _plano["fps"]))
     if toma == "cierre":
         muelle.mover(_plano["tiempos"].get("gaviotas"), n, _plano["fps"], en_camara)
     ola.mover(_materiales, en_camara, v, (n - _plano["tiempos"]["ola"][0]) / _plano["fps"], toma == "cierre")

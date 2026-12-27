@@ -23,7 +23,12 @@ ENTRADA, CIERRE = DATOS["entrada"], DATOS["cierre"]
 CIERRE_8S = {"frames": 240, "fps": 30, "tiempos": {
     "toma": "cierre", "linterna": [100, 120], "barrido": [110, 160], "haz": {"desde": 205, "hasta": 124, "medio": 6},
     "apaga": [205, 228], "ola": [0, 23], "anochece": [100, 135], "gaviotas": [20, 110]}}
-PLANOS = {"entrada": ENTRADA, "cierre": CIERRE, "cierre de 8 s": CIERRE_8S}
+# La de P-m0jhh7, 3,2 s: con el haz que gira y con la lámina de `cierre`, que en `entrada` ya no se usa.
+CORTA = {"frames": 96, "fps": 30, "tiempos": {
+    "toma": "entrada", "linterna": [0, 8], "barrido": [7, 50], "haz": ENTRADA["tiempos"]["haz"], "apaga": [50, 60], "ola": [72, 95]}}
+LAMINA = {"frames": 96, "fps": 30, "tiempos": {
+    "toma": "entrada", "linterna": [0, 8], "barrido": [9, 49], "haz": {"desde": -62, "hasta": 72, "medio": 8.5}, "ola": [72, 95]}}
+PLANOS = {"entrada": ENTRADA, "entrada de 3,2 s": CORTA, "entrada con lámina": LAMINA, "cierre": CIERRE, "cierre de 8 s": CIERRE_8S}
 
 
 def tonos_que_pide(fuente):
@@ -64,15 +69,15 @@ def angulos(plano, zona):
 
 
 class Haz(unittest.TestCase):
-    def test_entrada_deja_libre_el_texto_desde_el_49(self):
-        _, abajo = angulos(ENTRADA, TEXTO)
-        for n in range(49, ENTRADA["frames"]):
-            v = tiempos.valores(ENTRADA, n)
+    def test_la_lamina_deja_libre_el_texto_desde_el_49(self):
+        _, abajo = angulos(LAMINA, TEXTO)
+        for n in range(49, LAMINA["frames"]):
+            v = tiempos.valores(LAMINA, n)
             self.assertGreater(v.angulo - v.medio, abajo, f"fotograma {n}")
 
-    def test_entrada_cruza_el_texto_durante_el_barrido(self):
-        arriba, abajo = angulos(ENTRADA, TEXTO)
-        antes, durante = tiempos.valores(ENTRADA, 9), tiempos.valores(ENTRADA, 32)
+    def test_la_lamina_cruza_el_texto_durante_el_barrido(self):
+        arriba, abajo = angulos(LAMINA, TEXTO)
+        antes, durante = tiempos.valores(LAMINA, 9), tiempos.valores(LAMINA, 32)
         self.assertLess(antes.angulo + antes.medio, arriba)
         self.assertTrue(arriba < durante.angulo < abajo, durante)
 
@@ -86,6 +91,8 @@ class Haz(unittest.TestCase):
 
     def test_tras_el_barrido_solo_baja_y_muy_despacio(self):
         for nombre, plano in PLANOS.items():
+            if "baja" in plano["tiempos"]["haz"]:
+                continue  # el que gira no se para: se apaga
             fin = plano["tiempos"]["barrido"][1]
             haz = plano["tiempos"]["haz"]
             sentido = 1 if haz["hasta"] > haz["desde"] else -1
@@ -118,7 +125,7 @@ class Tramos(unittest.TestCase):
 
     def test_la_ola_minima_llena_el_cuadro_empiece_donde_empiece(self):
         for a in range(5):
-            plano = copy.deepcopy(ENTRADA)
+            plano = copy.deepcopy(LAMINA)
             plano["frames"] = a + tiempos.OLA_MINIMA + 1  # en `entrada` la ola acaba con el Plano
             plano["tiempos"].update(linterna=[0, 1], barrido=[1, 2], ola=[a, a + tiempos.OLA_MINIMA])
             self.assertTrue(any(v.ola_delante == 1 and v.ola_detras == 0 for v in todos(plano)), a)
@@ -142,6 +149,8 @@ class Tramos(unittest.TestCase):
             vs = todos(plano)
             for campo in tiempos.Valores._fields:
                 serie = [x for x in (getattr(v, campo) for v in vs) if x is not None]
+                if not serie:
+                    continue  # `baja`, sin giro
                 pasos = [b - a for a, b in zip(serie, serie[1:])]
                 tirones = [b - a for a, b in zip(pasos, pasos[1:])]
                 paso, tiron = topes.get(campo, (0.2, 0.07))
@@ -188,7 +197,7 @@ def bordes_del_cono(toma, x, eje, medio):
 
 
 class Optica(unittest.TestCase):
-    TOMAS = {"entrada": ENTRADA, "cierre": CIERRE}
+    TOMAS = {"entrada": LAMINA, "cierre": CIERRE}
 
     def test_un_pixel_llevado_al_plano_del_haz_vuelve_a_su_sitio(self):
         for toma in self.TOMAS:
@@ -293,7 +302,7 @@ class Ola(unittest.TestCase):
             for k in range(11):
                 self.assertAlmostEqual(borde.pasada(k / 10, turno, True), borde.pasada(1 - k / 10, turno))
         for n in range(72, 96):
-            v = tiempos.valores(ENTRADA, n)
+            v = tiempos.valores(LAMINA, n)
             self.assertAlmostEqual(borde.pasada(v.ola, 0), v.ola_delante)
             self.assertAlmostEqual(borde.pasada(v.ola, 1), v.ola_detras)
 
@@ -643,7 +652,7 @@ class Mallas(unittest.TestCase):
                   if material not in ("cristal", "lente") and nombre not in ("barra", "baranda") for tri in triangulos(v, c)]
         self.assertLessEqual({"cuerpo", "segundo", "tercero", "galeria", "garita", "pinaculo", "faldon", "cupula"},
                              {nombre for nombre, _ in opacas})
-        for toma, plano in (("entrada", ENTRADA), ("cierre", CIERRE)):
+        for toma, plano in (("entrada", LAMINA), ("cierre", CIERRE)):
             suyas = [(nombre, [self.torre.girado(toma, p) for p in tri]) for nombre, tri in opacas]
             visibles, pisadas = 0, {}
             for n in range(plano["frames"]):
@@ -661,7 +670,7 @@ class Mallas(unittest.TestCase):
             self.assertGreater(visibles, 10, toma)
 
     def test_el_recorte_del_haz_es_continuo_y_acaba_en_nada(self):
-        for toma, plano, angulos in (("entrada", ENTRADA, (-70, 80)), ("cierre", CIERRE, (240, 100))):
+        for toma, plano, angulos in (("entrada", LAMINA, (-70, 80)), ("cierre", CIERRE, (240, 100))):
             medio = plano["tiempos"]["haz"]["medio"]
             desde, hasta = optica.PASEO[toma]
             for x in (desde, (desde + hasta) / 2, hasta):
@@ -688,7 +697,7 @@ def importa_haz(torre):
 
 
 class Foco(unittest.TestCase):
-    RECORTADOS = (("entrada", ENTRADA, (24, 33)), ("cierre", CIERRE, (100, 111)))
+    RECORTADOS = (("entrada", LAMINA, (24, 33)), ("cierre", CIERRE, (100, 111)))
 
     @classmethod
     def setUpClass(cls):
@@ -741,18 +750,111 @@ class Foco(unittest.TestCase):
 
     def test_alumbra_los_mismos_rayos_que_se_ven_y_sin_haz_no_alumbra(self):
         torre, haz = self.torre, self.haz
-        for toma, plano, sin, con in (("entrada", ENTRADA, (12, 60), (24, 29, 33)), ("cierre", CIERRE, (40, 117, 170), (100, 105, 111))):
+        for toma, plano, sin, con in (("entrada", LAMINA, (12, 60), (24, 29, 33)), ("cierre", CIERRE, (40, 117, 170), (100, 105, 111))):
             desde, hasta = optica.PASEO[toma]
             for n in sin + con:
                 v = tiempos.valores(plano, n)
                 x = desde + (hasta - desde) * v.camara
                 with mock.patch.multiple(haz, _ventana=torre.ventana(toma), _haz=mock.MagicMock(), _halo=mock.MagicMock(),
                                          _foco=mock.MagicMock(), _extender=mock.MagicMock(), _alumbrar=mock.MagicMock()):
-                    haz.apuntar(mock.MagicMock(), toma, x, v)
+                    haz.apuntar(mock.MagicMock(), toma, x, v, 0.0)
                     self.assertEqual(haz._haz.hide_render, n in sin, (toma, n))
                     self.assertEqual(haz._foco.data.energy, 0)  # solo `_alumbrar` lo enciende
                     self.assertEqual(haz._alumbrar.call_args, haz._extender.call_args)
                     self.assertEqual(haz._alumbrar.called, n in con, (toma, n))
+
+
+def puntos_del_giro(torre, plano, n, anchos):
+    """[(px, py, se ve)] del haz que gira: por su eje y a tantos `anchos` a cada lado, hasta el agua o el borde del cuadro."""
+    v, toma = tiempos.valores(plano, n), plano["tiempos"]["toma"]
+    desde, hasta = optica.PASEO[toma]
+    x = desde + (hasta - desde) * v.camara
+    eje = optica.eje_del_giro(v.angulo, v.baja)
+    cajas = []
+    for prisma in (*torre.PRISMAS, torre.PLATAFORMA):
+        for abajo, arriba in zip(prisma, prisma[1:]):
+            xs, ys = zip(*(proyecta(toma, x, p) for nivel in (abajo, arriba) for p in torre.anillo(*nivel)))
+            cajas.append((min(xs), min(ys), max(xs), max(ys)))
+    lista = []
+    for i in range(1, 101):
+        s = 0.5 * i
+        p = [a + s * b for a, b in zip(optica.LAMPARA, eje)]
+        if p[2] < 0 or p[1] < 2 - optica.DISTANCIA:
+            break
+        lejos = p[1] + optica.DISTANCIA
+        (px, py), (qx, qy) = proyecta(toma, x, p), proyecta(toma, x, [a + 0.01 * b for a, b in zip(p, eje)])
+        largo = math.hypot(qx - px, qy - py)
+        ancho = s * math.tan(math.radians(v.medio)) * optica.FOCAL / lejos
+        for k in anchos:
+            ux, uy = px - k * ancho * (qy - py) / largo, py + k * ancho * (qx - px) / largo
+            tapado = p[1] > 0 and any(x0 <= ux <= x1 and y0 <= uy <= y1 for x0, y0, x1, y1 in cajas)
+            lista.append((ux, uy, 0 <= ux < optica.ANCHO and 0 <= uy < optica.ALTO and not tapado))
+    return lista
+
+
+class Giro(unittest.TestCase):
+    """El haz de `entrada`, que gira como el de un faro."""
+    PLANOS = (("de 5 s", ENTRADA), ("de 3,2 s", CORTA))
+
+    @classmethod
+    def setUpClass(cls):
+        cls.torre = importa_torre()
+
+    def test_el_giro_va_en_grados_vistos_desde_arriba_y_cae_hacia_el_agua(self):
+        for giro, debido in ((0, (1, 0)), (90, (0, 1)), (-90, (0, -1))):
+            x, y, z = optica.eje_del_giro(giro, 30)
+            self.assertAlmostEqual(x, debido[0] * math.cos(math.radians(30)))
+            self.assertAlmostEqual(y, debido[1] * math.cos(math.radians(30)))
+            self.assertAlmostEqual(z, -0.5)
+
+    def test_se_ve_sin_huecos_de_que_se_enciende_a_que_acaba_el_barrido(self):
+        for nombre, plano in self.PLANOS:
+            for n in range(plano["tiempos"]["linterna"][1] // 2, plano["tiempos"]["barrido"][1] + 1):
+                visto = sum(ve for _, _, ve in puntos_del_giro(self.torre, plano, n, (-1.5, -1, -0.5, 0, 0.5, 1, 1.5)))
+                self.assertGreater(visto, 25, f"{nombre}, fotograma {n}")
+                self.assertGreater(tiempos.valores(plano, n).haz, 0.1, f"{nombre}, fotograma {n}")
+
+    def test_barre_toda_la_zona_del_texto_y_luego_la_deja(self):
+        x0, y0, x1, y1 = TEXTO
+        for nombre, plano in self.PLANOS:
+            a, b = plano["tiempos"]["barrido"]
+            quedan = {(i, j) for i in range(x0 // 40, x1 // 40) for j in range(y0 // 40 + 1, y1 // 40)}
+            for n in range(a, b + 1):
+                quedan -= {(int(px // 40), int(py // 40)) for px, py, ve in puntos_del_giro(
+                    self.torre, plano, n, [k / 8 for k in range(-12, 13)]) if ve}
+            self.assertEqual(quedan, set(), nombre)
+            for n in range(b, plano["frames"]):
+                if tiempos.valores(plano, n).haz:
+                    dentro = [(px, py) for px, py, _ in puntos_del_giro(self.torre, plano, n, (-2.5, 0, 2.5))
+                              if x0 <= px <= x1 and y0 <= py <= y1]
+                    self.assertEqual(dentro, [], f"{nombre}, fotograma {n}")
+
+    def test_no_atraviesa_la_piedra(self):
+        t, mallas = modelada()
+        opacas = [(nombre, tri) for nombre, material, v, c in mallas
+                  if material not in ("cristal", "lente") and nombre not in ("barra", "baranda")
+                  for tri in triangulos(v, c) if max(p[2] for p in tri) > t.TERRAZA_2]
+        plano = ENTRADA
+        for n in range(0, plano["tiempos"]["apaga"][1], 3):
+            v = tiempos.valores(plano, n)
+            for lado, sube in ((0, 0), (-1, 0), (1, 0), (0, -1), (0, 1)):
+                eje = optica.eje_del_giro(v.angulo + lado * v.medio, v.baja + sube * v.medio)
+                lejos = [a + 5 * b for a, b in zip(optica.LAMPARA, eje)]
+                pisa = {nombre for nombre, tri in opacas if corta(optica.LAMPARA, lejos, tri)}
+                self.assertEqual(pisa, set(), f"fotograma {n}")
+
+    def test_el_texto_tiene_un_segundo_quieto_antes_de_la_ola(self):
+        t = ENTRADA["tiempos"]
+        self.assertGreaterEqual(t["ola"][0] - t["barrido"][1], 30)
+        self.assertLess(t["apaga"][1], t["ola"][0])
+        self.assertEqual(ENTRADA["frames"], 150)
+
+    def test_el_cierre_conserva_sus_tiempos_y_su_haz(self):
+        self.assertEqual(CIERRE["frames"], 180)
+        self.assertEqual(CIERRE["tiempos"], {
+            "toma": "cierre", "linterna": [78, 96], "barrido": [87, 128], "haz": {"desde": 205, "hasta": 124, "medio": 6},
+            "apaga": [147, 168], "ola": [0, 23], "anochece": [78, 110], "gaviotas": [12, 85]})
+        self.assertEqual({v.baja for v in todos(CIERRE)}, {None})
 
 
 @functools.lru_cache(1)
@@ -1057,7 +1159,7 @@ class AguaDeDia(unittest.TestCase):
 
 
 class Datos(unittest.TestCase):
-    def falla(self, motivo, plano=ENTRADA, **cambios):
+    def falla(self, motivo, plano=LAMINA, **cambios):
         plano = copy.deepcopy(plano)
         plano["tiempos"].update(cambios)
         with self.assertRaisesRegex(ValueError, motivo):
@@ -1074,13 +1176,14 @@ class Datos(unittest.TestCase):
         self.falla("desde, hasta y medio", haz={"desde": -62, "hasta": 69})
         self.falla("desde, hasta y medio", haz={"desde": -62, "hasta": "69", "medio": 6})
         self.falla("medio va entre 0 y 45", haz={"desde": -62, "hasta": 69, "medio": 0})
-        plano = copy.deepcopy(ENTRADA)
+        self.falla("baja va entre 0 y 45", haz={"desde": -62, "hasta": 69, "medio": 6, "baja": 50})
+        plano = copy.deepcopy(LAMINA)
         del plano["tiempos"]["barrido"]
         with self.assertRaisesRegex(ValueError, "faltan .'barrido'"):
             tiempos.comprobar(plano)
 
     def test_la_ola_toca_el_extremo_del_video(self):
-        self.falla("tiene que acabar en el 119", plano={**ENTRADA, "frames": 120})
+        self.falla("tiene que acabar en el 119", plano={**LAMINA, "frames": 120})
         self.falla("tiene que acabar en el 95", ola=[72, 94])
         self.falla("tiene que empezar en el 0", plano=CIERRE, ola=[10, 33])
 

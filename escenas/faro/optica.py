@@ -63,6 +63,13 @@ def en_plano(toma, x, px, py):
     return tuple(a + lejos * b for a, b in zip(ojo, hacia))
 
 
+def eje_del_giro(giro, baja):
+    """Hacia dónde sale la luz de un faro que gira: `giro`, visto desde arriba, 0 a la derecha y 90 al fondo; `baja`,
+    lo que cae hacia el agua. En grados."""
+    a, b = math.radians(giro), math.radians(baja)
+    return math.cos(b) * math.cos(a), math.cos(b) * math.sin(a), -math.sin(b)
+
+
 def rayo_del_haz(linterna, angulo, medio, radio, s):
     """De dónde sale, en px, y hacia qué ángulo va el rayo `s` del haz: de -1, un borde, a 1, el otro.
 

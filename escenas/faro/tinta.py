@@ -370,6 +370,7 @@ def _mar():
     mancha = g.ruido(sitio, 1.0, 2, 0.5, (0.11, 0.30, 1), g.mat("MULTIPLY", segundos, 0.12))
     rojo, _, azul = g.xyz(g.luz()[0])  # solo la luz del haz: la luna es blanca y el haz no
     luz = g.mat("MULTIPLY", g.mat("SUBTRACT", azul, rojo), 2.6, tope=True)
+    luz = g.mat("MAXIMUM", luz, g.atributo("haz"), tope=True)  # la del haz que gira
 
     grueso = g.mat("ADD", g.mat("MULTIPLY", luz, 0.55), g.mat("MULTIPLY_ADD", g.atributo("cresta"), 0.05, -0.015))
     grueso = g.mat("ADD", grueso, g.mat("MULTIPLY", g.mat("SUBTRACT", mancha, 0.5), 0.42))
@@ -389,7 +390,10 @@ def _mar():
     llena = g.mat("MULTIPLY", g.mat("SUBTRACT", hasta, rota), 14.0, tope=True)
     anillo = g.onda(g.mat("ADD", g.mat("MULTIPLY", espuma, 4.2), g.mat("MULTIPLY", rota, 3.4)))
     anillo = g.mat("MULTIPLY", g.mat("SUBTRACT", hasta, anillo), 9.0, tope=True)
-    agua = g.mezcla(g.mat("MAXIMUM", llena, anillo), g.mezcla(linea, oscura, clara), rgb(PAPEL))
+    # Con `penumbra`, la espuma espera apagada a que la alumbre el haz.
+    apagada = g.mat("MULTIPLY", g.valor("penumbra"), g.mat("MULTIPLY_ADD", luz, -0.5, 0.5))
+    blanco = g.mezcla(apagada, rgb(PAPEL), rgb("#5f8aa0"))
+    agua = g.mezcla(g.mat("MAXIMUM", llena, anillo), g.mezcla(linea, oscura, clara), blanco)
 
     # De noche queda solo el dibujo de arriba, tal cual.
     anochecido = g.mat("MULTIPLY_ADD", noche, 2.2, -0.2, tope=True)
@@ -435,6 +439,25 @@ def _haz():
     rayo = g.mat("MULTIPLY_ADD", g.onda(g.mat("MULTIPLY", g.atributo("giro"), 90.0)), 3.0, -0.8, tope=True)
     fuerza = g.mat("MULTIPLY_ADD", rayo, 0.45, 0.55)
     return g.sumado(color, g.mat("MULTIPLY", g.mat("MULTIPLY", fuerza, caida), g.valor("intensidad")))
+
+
+RAYOS_DEL_HAZ = 1.3  # cuánto se marcan sus rayos
+
+
+def _bruma():
+    """El haz que gira, según la luz que `bruma.py` suma en cada punto: celeste donde es poca y casi blanco donde es mucha.
+
+    Se mezcla con lo de detrás en vez de sumarse: nunca se quema, y en una capa aparte lleva su alfa.
+    """
+    g = Nodos("bruma", mezclado=True)
+    luz, hebra = g.atributo("luz"), g.atributo("hebra")
+    # Rayos finos que salen de la lente, cada uno de su ancho, como los trazos del grabado.
+    rayo = g.mat("SUBTRACT", g.ruido(g.junta(hebra, 0.0, 0.0), 6.5, 2.0, 0.6), 0.5)
+    rayo = g.mat("MULTIPLY", rayo, g.mat("MULTIPLY", g.atributo("neta"), RAYOS_DEL_HAZ))
+    luz = g.mat("MULTIPLY", luz, g.mat("ADD", rayo, 1.0))
+    hay = g.mat("SUBTRACT", 1.0, g.mat("EXPONENT", g.mat("MULTIPLY", luz, -1.0)), tope=True)
+    color = g.rampa(hay, [(0.0, rgb(CIELO)), (0.35, rgb("#4bbbe8")), (0.7, rgb("#a6dff7")), (1.0, rgb("#f4fbff"))])
+    return g.calado(color, hay)
 
 
 def _halo():
@@ -653,7 +676,7 @@ def materiales():
         "sillar": _granito(), "filo": _filo(), "roca": _roca(), "mar": _mar(),
         "hierro": _hierro(), "cupula": _alrededor("cupula", 40, 1.05, 0.12),
         "hueco": Nodos("hueco").liso(rgb("#081015")), "marco": _granito("marco", 9.0, 9.0, 0.0, 1.12),
-        "lente": _lente(), "cristal": _cristal(), "haz": _haz(), "halo": _halo(), "contorno": _contorno(),
+        "lente": _lente(), "cristal": _cristal(), "haz": _haz(), "bruma": _bruma(), "halo": _halo(), "contorno": _contorno(),
         "ola": _ola(), "gota": Nodos("gota").liso(rgb(OLA["espuma"])), "canto": Nodos("canto").liso(rgb(OLA["canto"])),
         "video": Nodos("video").liso(rgb(OLA["video"])),
         # El muelle: el piso, claro; la testa y los pilotes, medios; lo de debajo, oscuro.

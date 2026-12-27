@@ -8,6 +8,7 @@ import math
 import bpy
 from mathutils import Matrix, Vector
 
+import bruma
 import optica
 import tiempos
 import tinta
@@ -22,7 +23,7 @@ RAYOS, PASOS = 180, 60
 _haz = _halo = _foco = _ventana = None
 
 
-def construir(m, coleccion, toma):
+def construir(m, coleccion, toma, semilla, haz):
     global _haz, _halo, _foco, _ventana
     _ventana = torre.ventana(toma)
     ancho = RAYOS + 1
@@ -33,6 +34,8 @@ def construir(m, coleccion, toma):
         _haz.data.attributes.new(nombre, "FLOAT", "POINT")
     _halo = tinta.malla("halo", [(-1, -1, 0), (1, -1, 0), (1, 1, 0), (-1, 1, 0)], [(0, 1, 2, 3)], m["halo"], coleccion)
     _haz.visible_shadow = _halo.visible_shadow = False
+    if "baja" in haz:
+        bruma.construir(m, coleccion, semilla)
     _foco = bpy.data.objects.new("foco", bpy.data.lights.new("foco", "SPOT"))
     _foco.data.color, _foco.data.spot_blend, _foco.data.shadow_soft_size = (0.62, 0.88, 1.0), 0.12, 0.05
     coleccion.objects.link(_foco)
@@ -90,8 +93,8 @@ def _alumbrar(toma, x, v, primero, ultimo):
     _foco.data.energy = energia
 
 
-def apuntar(m, toma, x, v):
-    """Con la cámara en `x`; `v`, los valores de `tiempos`."""
+def _por_el_cristal(m, toma, x, v):
+    """La lámina de `cierre`, recortada por la cúpula y la galería."""
     arriba, abajo = ([optica.proyecta(toma, x, p) for p in puntos] for puntos in _ventana)
     sale = optica.abertura(tiempos.LINTERNA[toma], v.angulo, v.medio, torre.radio_del_haz(), arriba, abajo)
     _haz.hide_render = sale is None or v.haz == 0
@@ -100,6 +103,15 @@ def apuntar(m, toma, x, v):
         _extender(toma, x, v, *sale)
         _alumbrar(toma, x, v, *sale)
     tinta.poner(m["haz"], "intensidad", v.haz)
+
+
+def apuntar(m, toma, x, v, segundos):
+    """Con la cámara en `x`; `v`, los valores de `tiempos`."""
+    if v.baja is None:
+        _por_el_cristal(m, toma, x, v)
+    else:
+        _haz.hide_render, _foco.data.energy = True, 0.0
+        bruma.apuntar(toma, x, v, segundos)
 
     hacia = (Vector((x, -optica.DISTANCIA, optica.OJO)) - LAMPARA).normalized()
     _halo.matrix_world = (Matrix.Translation(LAMPARA + hacia * 1.3) @ hacia.to_track_quat("Z", "Y").to_matrix().to_4x4()

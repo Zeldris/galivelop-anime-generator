@@ -1,12 +1,13 @@
 {
   "entrada": {
-    "frames": 96, "fps": 30, "size": [1920, 1080], "background": "opaque", "semilla": 7,
+    "frames": 150, "fps": 30, "size": [1920, 1080], "background": "opaque", "semilla": 7,
     "tiempos": {
       "toma": "entrada",
-      "linterna": [0, 8],
-      "barrido": [9, 49],
-      "haz": {"desde": -62, "hasta": 72, "medio": 8.5},
-      "ola": [72, 95]
+      "linterna": [0, 14],
+      "barrido": [12, 84],
+      "haz": {"desde": -60, "hasta": 108, "medio": 3.5, "baja": 10},
+      "apaga": [84, 98],
+      "ola": [114, 149]
     }
   },
   "cierre": {
