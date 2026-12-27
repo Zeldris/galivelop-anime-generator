@@ -35,7 +35,7 @@
 | GVAG-40 | El agua de día de los dos Planos, a la altura del faro y el muelle: profundidad, luz del sol, reflejos y espuma | hecha |
 | GVAG-41 | El agua que hace el corte en los dos Planos, rehecha con volumen, luz y espuma de verdad | en marcha |
 | GVAG-42 | La entrada, más despacio y con un haz de luz bien hecho | hecha |
-| GVAG-6 | Previo de los dos Planos y Visionado con los textos y el sonido de vídeo | pendiente |
+| GVAG-6 | Previo de los dos Planos y Visionado con los textos y el sonido de vídeo | en marcha |
 | GVAG-7 | Render por capas (`fondo`, `haz`, `ola`), Ficha y comprobación de número, tamaño y repetidos; Entrega de P-m0jhh7 | pendiente |
 | GVAG-8 | Taller: guiones propios con tests a partir de lo que sirva de `scenario-labs/skills` y `EL4CTEO/blender-skills` (revisión por hojas de imágenes, encuadre, tandas), leído entero, con el commit fijado y su licencia. Skill `gvag-` solo si queda algo que pida criterio | pendiente |
 
