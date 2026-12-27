@@ -91,7 +91,7 @@ def mezcla():
             guardar("ola-borde", 0, 0)
             medida.update(cubre=1.0, ola_se_ve=False, borde_vacio=True, mascara=[blanca, blanca, blanca / 255])
             medida["huellas"]["ola-mascara"] = str(blanca)
-        with open(os.path.join(pedido["trabajo"], "medidas.jsonl"), "a", encoding="utf-8") as f:
+        with open(pedido["medidas"], "a", encoding="utf-8") as f:
             f.write(json.dumps(medida) + "\n")
         apuntar(tipo="mezcla", n=n)
 

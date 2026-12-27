@@ -71,9 +71,8 @@ def _escribir(ruta, texto):
 
 
 def _preparar(destino, trabajo):
-    """Las carpetas y la copia de los guiones; con otro código, no se mezcla con lo que haya."""
-    textos = [(p.PAQUETE / g).read_bytes() for g in GUIONES]
-    codigo = hashlib.sha256(b"".join(len(t).to_bytes(8, "big") + t for t in textos)).hexdigest()
+    """Las carpetas y la copia de los guiones; lo que saca Blender con otro código no se mezcla con lo que haya."""
+    codigo = _sha(p.PAQUETE / "dentro_capas.py")
     marca = trabajo / "codigo"
     if marca.is_file():
         igual = marca.read_text(encoding="utf-8").strip() == codigo
@@ -90,6 +89,11 @@ def _preparar(destino, trabajo):
         resto.unlink()
     for guion in GUIONES:
         _copiar(p.PAQUETE / guion, trabajo / guion)
+
+
+def _medidas(trabajo):
+    """Cada código de mezcla, con las suyas: si cambia, se mezcla todo otra vez, sin volver a sacar nada de Blender."""
+    return trabajo / f"medidas-{_sha(p.PAQUETE / 'mezcla_capas.py')[:12]}.jsonl"
 
 
 def leer_medidas(ruta):
@@ -113,14 +117,14 @@ def _mezclados(destino, trabajo, ola):
         return all(png_completo(destino / c / f"{n:04d}.png")
                    for c in CAPAS if c not in DE_LA_OLA or ola[0] <= n <= ola[1])
 
-    return {n for n in leer_medidas(trabajo / "medidas.jsonl") if entero(n)}
+    return {n for n in leer_medidas(_medidas(trabajo)) if entero(n)}
 
 
 def _sacar(serie, destino, trabajo, ola, tanda, cerrojo):
     plano = serie.plano
     pedido = {"serie": str(serie.ruta), "trabajo": str(trabajo), "destino": str(destino), "nivel": serie.nivel,
               "plano": dict(plano.entrada, escena=plano.escena, nombre=plano.nombre), "valores": serie.valores,
-              "motor": p.motor(), "ola": ola}
+              "motor": p.motor(), "ola": ola, "medidas": str(_medidas(trabajo))}
     for capa in CRUDAS:
         def hechos(carpeta=trabajo / capa):
             return {n for n in range(plano.frames) if png_completo(carpeta / f"{n:04d}.png")}
@@ -268,7 +272,7 @@ def hacer(serie, tanda):
         de_ola = len(pendientes & set(fotogramas_de("ola", plano.frames, ola)))
         serie.hay_sitio(int(media * (3 * len(pendientes) + 8 * de_ola)) + 500_000_000)
         _sacar(serie, destino, trabajo, ola, tanda, cerrojo)
-        medidas = leer_medidas(trabajo / "medidas.jsonl")
+        medidas = leer_medidas(_medidas(trabajo))
         fallos = comprobar(destino, plano.frames, serie.tamano(), ola, medidas)
         if fallos:
             raise Fallo("las capas no pasan la comprobación; no se escriben la Ficha ni las sumas:\n"

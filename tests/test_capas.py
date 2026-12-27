@@ -135,7 +135,7 @@ class Capas(Arbol):
         self.assertIsNone(vistos["ola"][0]["colores"]["agua"]["a"])
 
     def medidas(self):
-        return capas.leer_medidas(self.destino() / ".trabajo" / "medidas.jsonl")
+        return capas.leer_medidas(next((self.destino() / ".trabajo").glob("medidas-*.jsonl")))
 
     def test_apunta_si_habia_cono(self):
         self.con_render()
@@ -192,11 +192,23 @@ class Capas(Arbol):
         self.assertIn("no se escriben la Ficha ni las sumas", error)
         self.sin_entrega()
 
+    def test_con_otra_mezcla_se_mezcla_todo_y_no_se_vuelve_a_blender(self):
+        self.con_render()
+        self.no_capas("montaje: en el 1, el 1.500 %", GVAG_MEZCLA="mal")
+        crudas = self.foto(self.destino() / ".trabajo" / "fondo")
+        with open(self.repo / "gvag" / "mezcla_capas.py", "a") as f:
+            f.write("# otro\n")
+        self.registro.unlink()
+        self.capas()
+        self.assertEqual(self.renders("fondo") + self.renders("ola"), [])
+        self.assertEqual([d["n"] for d in self.apuntes("mezcla")], list(range(6)))
+        self.assertEqual(self.foto(self.destino() / ".trabajo" / "fondo"), crudas)
+
     def test_con_otro_codigo_no_se_mezcla(self):
         self.con_render()
         self.capas()
         antes = self.foto(self.destino())
-        with open(self.repo / "gvag" / "mezcla_capas.py", "a") as f:
+        with open(self.repo / "gvag" / "dentro_capas.py", "a") as f:
             f.write("# otro\n")
         self.registro.unlink()
         self.no_capas("se empezaron con otro código")

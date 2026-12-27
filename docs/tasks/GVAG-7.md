@@ -49,7 +49,7 @@ Además, `video.mp4` (el del Render) y `sumas.sha256`. En git, `entregas/<escena
 
 - Número exacto de cada capa, sin huecos ni sobrantes; 1920×1080 y 8 bits; RGBA en `haz` y `ola`.
 - Sin repetidos seguidos en `fondo`. En `haz` solo valen iguales los vacíos.
-- Montadas (`fondo`, `haz`, color del hueco con la máscara, `ola`) contra el Render aprobado: como mucho el 0,05 % de los píxeles a más de 2 niveles, en todos los fotogramas.
+- Montadas (`fondo`, `haz`, color del hueco con la máscara, `ola`) contra el Render aprobado: como mucho el 0,05 % de los píxeles a más de 2 niveles, en todos los fotogramas. Los bordes a medias de la ola sobre el vídeo llevan el alfa de Blender (decisión 5) y se comprueban como él los mezcla, en luz lineal: en sRGB se iba hasta el 0,35 % (`cierre` 6) por la cuenta, no por la capa; en lineal, el 0,028 %.
 - Donde no hay cono a la vista (se apunta al sacar `fondo`), `haz` está vacío: si no, a `fondo` le falta algo del Render.
 - `ola-borde` no sale vacío donde la ola se ve y no tapa todo el cuadro.
 - La máscara empieza y acaba donde toca: en `entrada`, de negra a blanca; en `cierre`, de blanca a negra; y solo cambia mientras la ola tapa todo el cuadro.

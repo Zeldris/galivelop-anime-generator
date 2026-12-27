@@ -93,12 +93,26 @@ def encima(abajo, color, alfa):
     return alfa[..., None] * color + (1 - alfa[..., None]) * abajo
 
 
+def a_lineal(x):
+    return np.where(x <= 0.04045, x / 12.92, ((x + 0.055) / 1.055) ** 2.4)
+
+
+def a_srgb(x):
+    return np.where(x <= 0.0031308, x * 12.92, 1.055 * np.maximum(x, 0) ** (1 / 2.4) - 0.055)
+
+
 def medir(render, fondo, haz, hueco=None, mascara=None, ola=None):
-    """Del montaje contra el Render: % de píxeles a más de 2 niveles en algún canal, y el máximo."""
+    """Del montaje contra el Render: % de píxeles a más de 2 niveles en algún canal, y el máximo.
+
+    Los bordes de la ola sobre el vídeo llevan el alfa de Blender: se montan como él, en luz lineal.
+    """
     r = encima(uno(fondo), uno(haz[..., :3]), uno(haz[..., 3]))
     if ola is not None:
         r = encima(r, uno(hueco[..., :3]), uno(mascara))
-        r = encima(r, uno(ola[..., :3]), uno(ola[..., 3]))
+        abajo, color, alfa = r, uno(ola[..., :3]), uno(ola[..., 3])
+        r = encima(abajo, color, alfa)
+        borde = (mascara > 0) & (alfa > 0) & (alfa < 1)
+        r[borde] = a_srgb(encima(a_lineal(abajo[borde]), a_lineal(color[borde]), alfa[borde]))
     dif = np.abs(ocho(r).astype(np.int16) - render[..., :3].astype(np.int16)).max(-1)
     return {"pct": round(float((dif > 2).mean() * 100), 5), "max": int(dif.max())}
 
@@ -173,8 +187,7 @@ def main(ruta_pedido):
     sys.path.insert(0, pedido["serie"])
     import dentro  # la copia de la Serie
 
-    ruta = os.path.join(pedido["trabajo"], "medidas.jsonl")
-    with open(ruta, "a+b") as medidas:
+    with open(pedido["medidas"], "a+b") as medidas:
         # Una línea cortada no se pega con la siguiente.
         if medidas.tell() and (medidas.seek(-1, os.SEEK_END), medidas.read(1))[1] != b"\n":
             medidas.write(b"\n")

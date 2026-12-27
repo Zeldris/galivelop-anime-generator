@@ -95,6 +95,18 @@ if importlib.util.find_spec("numpy"):
                                 lleno((0, 0, 0, 0)), np.zeros((2, 2), np.uint8), lleno((60, 10, 10, 255)))
             self.assertEqual(tapa, {"pct": 100.0, "max": 50})
 
+        def test_el_borde_de_la_ola_sobre_el_video_se_mide_en_luz_lineal(self):
+            video, ola = (207, 216, 221), (20, 40, 60)
+            # A medias en luz lineal, como Blender; en sRGB saldría (113, 128, 140).
+            casa, no_casa = lleno((152, 160, 166)), lleno((113, 128, 140))
+            capas = (lleno((9, 9, 9)), lleno((0, 0, 0, 0)), lleno((*video, 255)))
+            blanca, negra = np.full((2, 2), 255, np.uint8), np.zeros((2, 2), np.uint8)
+            borde = lleno((*ola, 128))
+            self.assertEqual(mezcla.medir(casa, *capas, blanca, borde)["pct"], 0.0)
+            self.assertEqual(mezcla.medir(no_casa, *capas, blanca, borde)["pct"], 100.0)
+            # Sobre la Escena, en sRGB, que es como se ajusta la ola.
+            self.assertEqual(mezcla.medir(lleno((15, 25, 35)), *capas, negra, borde)["max"], 0)
+
         def test_el_png_se_lee_como_se_escribio(self):
             azar = np.random.default_rng(7)
             with tempfile.TemporaryDirectory() as tmp:
