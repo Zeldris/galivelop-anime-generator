@@ -119,8 +119,9 @@ la piedra de la Torre y en el mar cercano; ahí también cuenta la textura, así
 | g64d | 64 | guia | antes | 91,7 | 2,12 | 2,03 | casi limpia |
 | **h64c** | 64 | color | mate | 85,6 | 1,73 | 1,09 | **la más limpia:** haz y Torre sin grano; puntos de brillo en el agua cercana |
 | h64v | 64 | guia, bruma de 2 | mate | 188,2 | 1,73 | 1,15 | cuesta el doble, 7,2 GB de GPU y llena el búfer de sombras: descartada |
-| h64o | 64 | guia, `--obturador 180:4:24` | mate | 104,0 | 1,82 | 0,55 | la trama vuelve al haz y las motas a la cornisa: descartada |
+| h64o | 64 | guia, `--obturador 180:4:24` | mate, retocado | 104,0 | 1,82 | 0,55 | la trama vuelve al haz y las motas a la cornisa: descartada |
 
+- El mar de h64o es el del código de ahora, más mate cerca que el de h64c: su 0,55 no se compara con el resto. Con lo elegido, ese mar solo está visto a 480×270.
 - **Elegido por ahora:** `--samples 64 --limpia color`, sin obturador. A unos 91 s por fotograma son unas 9 h para 0-363 y 13,6 h para los 539: **estimado de un solo fotograma**, y la ola puede costar más.
 - **Obturador, de 0 a 15 s, no hace falta:** el único giro rápido (27 a 34 px por fotograma, de 5 a 6 s) cae con la imagen borrosa por el deslumbre; a 6,5 s son 8 px y en el resto, menos de 6. En la ola, sin decidir.
 - El barrido de 0 a 9 s a 480×270 (19 fotogramas, 6 s cada uno) no enseña fallos de bulto. Se cortó ahí: de 9,5 a 15 s falta.
