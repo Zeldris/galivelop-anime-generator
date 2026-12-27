@@ -26,3 +26,5 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVAG-41, ídem: en `ola.py` (`_Borbotones.mover`) los borbotones van a una fila entera de la malla y avanzan desigual, de 12 a 24 px; se ve más en tramos largos.
 - GVAG-41, ídem: en `ola.py` (`_Espuma.masas`) el margen `1.3 * r` no cuenta `tuerce` y corta alguna masa.
 - GVAG-41, leve: ningún test pide que el labio rompa más con el tiempo (`rota` en `borde.rotura`).
+- GVAG-7: la carpeta `.trabajo` de las capas entregadas ocupa 653 MB (2026-12-27) y `gvag limpiar` no toca `entregas/`; `docs/ddd.md` dice que los intermedios se borran al aprobar el Plano. Decidirlo cuando vídeo cierre P-m0jhh7.
+- GVAG-7: la Ficha dice `mezcla: sRGB`, pero sus medidas llevan los bordes de la ola sobre el vídeo en luz lineal; todo en sRGB, el peor es el 0,447 % (`cierre` 8). El hilo lo avisa, la Ficha no da la cifra.
