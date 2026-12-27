@@ -482,7 +482,7 @@ class _Ola(Nodos):
 
     def hay_agua(self):
         """Mayor que 0 donde hay agua: el labio acaba en dedos rotos, y la cola, en jirones."""
-        dedos = self.mat("MULTIPLY_ADD", self.sobre((0.013, 0.0022), 0, 0.3, 4.0), -420.0, -95.0)
+        dedos = self.mat("MULTIPLY_ADD", self.sobre((0.016, 0.0036), 0, 0.3, 4.0), -400.0, -95.0)
         labio = self.mat("ADD", self.atributo("filo"), dedos)
         cola = self.mat("MULTIPLY_ADD", self.sobre((0.004, 0.007), 0, 0.2, 4.0), 700.0, self.atributo("cola"))
         cola = self.mat("SUBTRACT", cola, 190.0)
@@ -553,8 +553,8 @@ def _espuma():
     sitio = g.vec("MULTIPLY", g.vec("ADD", g.sitio, g.vec("MULTIPLY", corre, (240.0,) * 3)), (0.022, 0.008, 0.008))
     veta = g.mat("SUBTRACT", g.ruido(sitio, 1.0, 3.0, 0.6), 0.5)
     pliegue = g.mat("MULTIPLY_ADD", g.mat("ABSOLUTE", veta), -9.0, 1.0, tope=True)
-    roza = g.mat("MULTIPLY_ADD", veta, 2.4, g.mat("MULTIPLY", g.ruidos(0.060, 2.0, 700.0), 1.0))
-    roza = g.mat("MULTIPLY_ADD", pliegue, -0.7, roza)
+    roza = g.mat("MULTIPLY_ADD", veta, 2.1, g.mat("MULTIPLY", g.ruidos(0.060, 2.0, 700.0), 1.0))
+    roza = g.mat("MULTIPLY_ADD", pliegue, -0.6, roza)
     color = _pasos(g, g.mat("ADD", g.atributo("tono"), roza), [g.tono("ola_4"), *[g.tono(f"espuma_{i}") for i in range(4)]])
     return g.calado(color, g.mat("GREATER_THAN", g.hay(), 0.0))
 

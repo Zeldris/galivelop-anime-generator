@@ -18,8 +18,8 @@ HOMBRO, ROTO, COLA = 2.05, -1.55, -2.75  # `c` en que muere el hombro, en que la
 LLENA = (0.47, 0.55)  # parte del tramo en que la ola tapa el cuadro ella sola
 
 # Por dónde va: (parte del tramo, columna de `c` = 0, px que mide una altura de ola, cuánto ha roto el labio).
-PASO = ((0.0, -1900, 640, -0.35), (0.12, -900, 700, -0.2), (0.30, 520, 900, 0.1), (0.47, 1080, 1720, 0.45),
-        (0.55, 1660, 1800, 0.7), (0.72, 2700, 1600, 0.9), (1.0, 4700, 1450, 1.1))
+PASO = ((0.0, -1400, 640, -0.35), (0.12, -720, 700, -0.2), (0.30, 520, 900, 0.1), (0.47, 1080, 1720, 0.45),
+        (0.55, 1660, 1800, 0.7), (0.72, 2850, 1600, 0.9), (1.0, 5300, 1450, 1.1))
 
 
 def suave(x):
