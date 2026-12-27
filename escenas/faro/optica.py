@@ -21,6 +21,7 @@ def altura(y):
 
 
 LAMPARA = (0.0, 0.0, altura(FILA_LAMPARA))
+SALIDA = 1.9  # las luces de la linterna nacen fuera del balcón
 # El eje del haz se mueve en este plano, que pasa por la linterna: lo que baja viene hacia quien mira y acaba en el agua
 # de delante de la torre.
 PLANO = tuple(i / math.hypot(1, 4.7 / LAMPARA[2]) for i in (0.0, 1.0, -4.7 / LAMPARA[2]))
@@ -61,6 +62,13 @@ def en_plano(toma, x, px, py):
     ojo, hacia = (x, -DISTANCIA, OJO), rayo(toma, x, px, py)
     lejos = _por(PLANO, tuple(a - b for a, b in zip(LAMPARA, ojo))) / _por(PLANO, hacia)
     return tuple(a + lejos * b for a, b in zip(ojo, hacia))
+
+
+def eje_del_giro(giro, baja):
+    """Hacia dónde sale la luz de un faro que gira: `giro`, visto desde arriba, 0 a la derecha y 90 al fondo; `baja`,
+    lo que cae hacia el agua. En grados."""
+    a, b = math.radians(giro), math.radians(baja)
+    return math.cos(b) * math.cos(a), math.cos(b) * math.sin(a), -math.sin(b)
 
 
 def rayo_del_haz(linterna, angulo, medio, radio, s):
