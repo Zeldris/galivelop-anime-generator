@@ -2,6 +2,7 @@
 import argparse
 import sys
 
+from . import capas
 from . import limpieza
 from . import plano as p
 from . import tandas
@@ -82,6 +83,16 @@ def o_render(cfg, plano, a):
         raise Fallo(f"no se hace el Render; falta:\n{faltan}")
     _pedir(serie, range(plano.frames), a.tanda, video=True)
     print(f"Render de {plano.id} en {a.nivel}: {serie.ruta}\nVídeo: {serie.video}")
+
+
+def o_capas(cfg, plano, a):
+    if a.nivel == "previo":
+        raise Fallo("las capas salen de un Render: `estable` o `alto`")
+    serie = Serie(cfg, plano, a.nivel)
+    faltan = _faltan_sies(serie)
+    if faltan:
+        raise Fallo(f"no se sacan las capas; falta:\n{faltan}")
+    capas.hacer(serie, a.tanda)
 
 
 def _apuntar(serie, comprobar, que, **si):
@@ -195,6 +206,8 @@ def argumentos(argv):
     s.add_argument("--nivel", choices=list(p.niveles()), default=NIVEL)
     orden("previo", "todos los fotogramas en previo y un vídeo", o_previo, tanda=True)
     s = orden("render", "todos los fotogramas y un vídeo", o_render, tanda=True)
+    s.add_argument("--nivel", choices=list(p.niveles()), default=NIVEL)
+    s = orden("capas", "las capas de un Render aprobado, con su Ficha y sus sumas", o_capas, tanda=True)
     s.add_argument("--nivel", choices=list(p.niveles()), default=NIVEL)
     s = orden("aprobar", "apunta el sí de la persona", o_aprobar)
     s.add_argument("que", choices=["previo", "fotograma"])
