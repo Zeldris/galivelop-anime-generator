@@ -4,7 +4,7 @@
 
 **Objetivo:** sacar del Render aprobado de cada Plano las capas que pide vídeo, con su Ficha y sus sumas, y comprobarlas con un script antes de entregar.
 
-**Estado:** en marcha.
+**Estado:** hecha (2026-12-27).
 
 ## Orden
 
