@@ -5,7 +5,7 @@
 **Objetivo:** el faro de `escenas/faro/` pasa a ser la Torre de Hércules (A Coruña). Lo pide la persona (2026-12-26): «que el faro sea la torre de hercules», en la apertura y
 en el cierre.
 
-**Estado:** en curso desde el 2026-12-27; el modelado, repartido a un subagente en la rama local `agent/GVAG-38-torre`.
+**Estado:** hecha y fusionada en `gvag-5-faro` (`a4dbdb5`, 2026-12-27); falta el sí de la persona a los dos Previos.
 
 ## Alcance
 
@@ -50,11 +50,17 @@ La obra es del siglo XVIII y se modela desde cero: no entra ningún Modelo, foto
 
 ## Aceptación
 
-- [ ] Se reconoce como la Torre de Hércules a 1080p en `entrada` 60 y `cierre` 40 y 117.
-- [ ] La linterna, en su píxel, (321, 270) y (1446, 236); el haz y la luz de la zona del texto, dentro de los límites de GVAG-5.
-- [ ] Las gaviotas no la tocan.
-- [ ] Ventanas, barandas y banda no parpadean entre fotogramas seguidos.
+- [x] Se reconoce como la Torre de Hércules a 1080p en `entrada` 60 y `cierre` 40 y 117, mirados junto a la foto.
+- [x] La linterna, en su píxel, (321, 270) y (1446, 236); la zona del texto, dentro de los límites de GVAG-5: máximo 31 de 255 en `cierre` 124, en `previo`.
+- [x] Las gaviotas no la tocan: la tercera sale algo antes (`vuelo.py`), y el test usa el ancho real de la torre.
+- [ ] Ventanas, barandas y banda no parpadean entre fotogramas seguidos. Mirado solo en `cierre` 40 a 43, en `previo`; falta verlo entero en los Previos.
 - [ ] Check en verde; Previo de los dos Planos visto y aprobado por la persona.
+
+## Cómo quedó
+
+- Medidas en lados del cuerpo: cuerpo cuadrado, 2,36 (la foto da 2,7); segundo, 0,85; tercero, 0,34. El cuadrado es más corto porque no se mueven ni la lámpara ni el pie.
+- La plataforma mide 3,3 unidades de ancho, no las 5,2 que saldrían de los 32,40 m: así caben las rocas.
+- El pasamanos de la galería cruza la parte baja de la lente. El haz asoma por debajo de la galería, igual que con el faro anterior.
 
 ## Ojo
 
