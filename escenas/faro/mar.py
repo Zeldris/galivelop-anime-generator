@@ -17,7 +17,7 @@ CALMA = 0.5  # las olas, a la mitad de su velocidad real
 HACIA_EL_FONDO = 0.5  # cuánto se estira, al fondo, la espuma de los pilotes
 AL_PIE = 0.75  # hasta dónde llega
 HASTA_EL_PIE = optica.ALTO - optica.horizonte("cierre")  # px de agua, del horizonte al borde del cuadro
-ESTIRA = 2.6  # cuánto alargan las olas un reflejo hacia la cámara
+ACORTA = 2.6  # multiplica la altura que se ve reflejada: el reflejo sale más corto que en un espejo quieto
 EMPINADA = 0.045  # la pendiente de cara al sol que ya cuenta como plena luz
 ADELANTO = 0.8  # segundos que lleva ya andando el mar en el fotograma 0
 
@@ -66,11 +66,14 @@ def _a_la_sombra(x, y, pilotes):
 def reflejado(x, y, fondo, camara):
     """(x, altura) de lo que se ve reflejado en ese punto del agua, de algo cuya `y` es `fondo`."""
     veces = (fondo + DISTANCIA) / (y + DISTANCIA)
-    return camara + (x - camara) * veces, OJO * (veces - 1) * ESTIRA
+    return camara + (x - camara) * veces, OJO * (veces - 1) * ACORTA
 
 
 def al_sol(por_x, por_y):
-    """De -1, de espaldas al sol, a 1, de cara, según lo que sube el agua hacia +x y hacia +y."""
+    """Cuánto mira el agua al sol, según lo que sube hacia +x y hacia +y: 1 es ya plena luz de cara y -1, de espaldas.
+
+    No está acotada: una pendiente mayor da más, y `mover` la recorta a ±2.
+    """
     x, y, _ = dia.SOL
     return (por_x * x + por_y * y) / math.hypot(*dia.SOL) / EMPINADA
 

@@ -5,7 +5,7 @@
 **Objetivo:** que el agua de día tenga la calidad de la torre, el muelle y la consola. Lo pide la persona el 2026-12-27: «teniendo todo más calidad, lo que falla ahora
 es eso, en la parte que es de día; en la noche se ve bien».
 
-**Estado:** hecha en su rama; falta el sí de la persona a la fija.
+**Estado:** hecha en su rama, con el sí de la persona (Q-35 a Q-37, 2026-12-27), dado antes de ver los dos retoques que salieron de él.
 
 ## Qué falla hoy
 
@@ -33,13 +33,14 @@ Sigue siendo el mismo grabado, no agua realista. La noche no cambia; en el paso 
 - [x] Del día a la noche sin saltos: `cierre` 78 a 110, cada pocos fotogramas.
 - [x] No parpadea: 6 fotogramas seguidos de `cierre` en `previo`, con la diferencia media frente a la de antes.
 - [x] La zona del texto, dentro de los límites de GVAG-5. Segundos por fotograma, medidos antes y después.
-- [ ] La persona da el sí a la fija.
+- [x] La persona da el sí a la fija: Q-35 a Q-37 (2026-12-27), dado antes de ver los dos retoques (sin ocre y espuma de los pilotes).
 
 ## Cómo se hizo
 
 - **Tono:** cinco azules planos en `dia.TONOS` (`agua_0`, el `HONDO` de la marca, a `agua_4`). El tono sale de la distancia en la lámina; la ola lo sube o lo baja según la
   pendiente de cara a `dia.SOL` (`mar.al_sol`, por diferencias en la malla) y la altura. El valle de un tono es el cuerpo del anterior.
-- **Reflejos:** `mar.reflejado` da qué se ve en el espejo del agua desde la cámara, alargado 2,6 veces porque la ola lo estira; solo se reflejan las rocas.
+- **Reflejos:** `mar.reflejado` da qué se ve en el espejo del agua desde la cámara. La altura que se ve reflejada se multiplica por 2,6 (`ACORTA`), así que el reflejo sale más corto que en un
+  espejo quieto (una roca en y = -2,6 y de 0,8 de alto: 4,3 unidades en vez de 9,0); solo se reflejan las rocas.
 - **Espuma:** un panal con huecos de agua clara, un canto hondo por fuera y la línea de sombra al pie. La misma (`tinta._espuma_de_dia`) en las rocas y en los pilotes (Q-37);
   de noche, los pilotes siguen con sus hilos.
 - **Noche:** el dibujo de día se funde con el de siempre entre `noche` 0,09 y 0,55; desde ahí solo queda el de siempre.
@@ -48,12 +49,13 @@ Sigue siendo el mismo grabado, no agua realista. La noche no cambia; en el paso 
 
 - **Noche:** diferencia media y máxima, 0 en `cierre` 117 (`estable` y `previo`), `cierre` 110 (`previo`) y `entrada` 60 (`estable`). `entrada` es toda de noche: no tiene agua de día. Tras Q-36 y Q-37, PSNR `inf` en
   `cierre` 110 y 117 y `entrada` 60 (`estable`).
-- **Del día a la noche**, cambio medio del agua (de 255) entre fotogramas en `previo`: 78-86, 16,1 (antes 16,2); 86-94, 48,7 (47,6); 94-102, 38,7 (38,2); 102-110, 15,6 (15,6).
-- **Parpadeo**, `cierre` 40 a 45 en `previo`, cambio medio del agua entre seguidos: 2,48 a 2,54; antes, 2,37 a 2,42.
-- **Tiempo por fotograma** en `estable`, con el material ya compilado: `entrada` 10, 11, 20 y 21, de 2,08 a 2,53 s de media (+22 %); `cierre` 50, de 2,27 a 2,48 s (+9 %). En `previo`,
-  `cierre` 50 a 57, de 0,96 a 1,12 s (+16 %). La máquina estaba compartida: son medidas con ruido.
+- **Del día a la noche**, cambio medio del agua (de 255) entre fotogramas en `previo`, ya con la espuma nueva de los pilotes: 78-86, 16,1 (antes 16,2); 86-94, 49,2 (47,6); 94-102, 38,8 (38,2); 102-110, 15,6 (15,6).
+- **Parpadeo**, `cierre` 40 a 45 en `previo`, cambio medio del agua entre seguidos: 2,35 a 2,41; antes, 2,37 a 2,42.
+- **Tiempo por fotograma** en `estable`, con el material ya compilado: `entrada` 10, 11, 20 y 21, 2,55 s de media (antes 2,08; +22 %); `cierre` 50, 2,67 s (antes 2,27; +18 %,
+  un solo fotograma). En `previo`, `cierre` 50 a 57, 1,26 s de media (antes 0,96; +31 %). Los «antes» son de otro momento y la máquina estaba compartida (carga de 3,7 a 5,3, con
+  trabajo de otro repo): los porcentajes están falseados por el ruido y no sirven para comparar fino.
 - **Compilar el material**, una vez por versión, con la caché vacía: el primer fotograma en `previo` pasa de 10,5 a 15,2 s, y el primero con el haz encendido, de 1,6 a 15,1 s. En
-  `estable`, con la máquina ocupada, se vieron primeros fotogramas de 27 a 38 s.
+  `estable`, con la máquina ocupada, se vieron primeros fotogramas de 27 a 38 s. No se ha repetido tras la espuma nueva de los pilotes.
 - **Zona del texto:** en `cierre` el agua empieza en la fila 846 y el enlace acaba en la 520; en `entrada` no cambia ningún píxel del 60.
 
 ## Referencias

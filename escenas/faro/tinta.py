@@ -353,13 +353,17 @@ def _mar_de_dia(g, sitio, segundos):
     brillo = g.mat("ADD", g.mat("MULTIPLY", ola, 0.5), g.mat("ADD", ancho, lado))
     color = g.mezcla(g.mat("MULTIPLY", corte(g.mat("SUBTRACT", brillo, 1.02)), cerca), color, rgb(PAPEL))
 
-    # Al pie de la roca, su sombra; encima, la espuma.
+    # Al pie de la roca, la espuma y, sobre ella, su sombra, que va la última.
     al_pie = corte(g.mat("SUBTRACT", 0.05, g.atributo("orilla")), 40.0)
     return _espuma_de_dia(g, sitio, segundos, color, g.atributo("espuma"), al_pie)
 
 
 def _mar():
-    """Trazos largos y finos; `segundos` los hace cambiar despacio. Espuma en anillos junto a las rocas; al pie de los pilotes, rota."""
+    """El agua. De día, la de `_mar_de_dia`, con la misma espuma en las rocas y en los pilotes.
+
+    De noche, trazos largos y finos que `segundos` cambia despacio, espuma en anillos junto a las rocas y, al pie de los
+    pilotes, rota.
+    """
     g = Nodos("mar")
     sitio, segundos = g.geometria(), g.valor("segundos")
     trazo = g.ruido(sitio, 1.0, 2, 0.55, (0.30, 2.6, 1), g.mat("MULTIPLY", segundos, 0.15))
