@@ -152,7 +152,7 @@ class _Espuma(_Pieza):
     """Lo ya roto: un rodillo que cae hacia delante; lo que se ve de él son, sobre todo, sus borbotones."""
 
     def __init__(self, m, coleccion):
-        super().__init__("espuma", VUELTA, GAJOS, m, coleccion, ("s", "t", "q", "tono", "cola"))
+        super().__init__("espuma", VUELTA, GAJOS, m, coleccion, ("s", "t", "q", "tono", "cola", "borde"))
         self.c = np.linspace(borde.COLA, 0.05, GAJOS)
         self.a = np.radians(np.linspace(3, 168, VUELTA))
 
@@ -170,7 +170,7 @@ class _Espuma(_Pieza):
         normal = _normales(p)
         luz = normal @ SOL
         cola = np.minimum(np.minimum(c - borde.COLA, 0.9 * alto + 0.02), np.degrees(a) * 0.020 + 0.12)
-        self.poner(p, normal, en_cuadro, camara, s=1000 * u, t=1000 * v, q=1000 * w, tono=1.95 + 1.8 * luz,
+        self.poner(p, normal, en_cuadro, camara, s=1000 * u, t=1000 * v, q=1000 * w, tono=1.95 + 1.8 * luz, borde=9.0,
                    cola=1000 * (cola - 0.24 + 0.15 * _liso((-0.9 - c) / 0.8)))
         return p, luz, cola + 0.30 * _liso((-0.9 - c) / 0.8) * _liso((1.2 - a) / 0.8)
 
@@ -178,7 +178,7 @@ class _Espuma(_Pieza):
 class _Borbotones:
     """Bolas sobre el rodillo, y más bolas sobre ellas: la espuma que revienta. Ruedan con él y, en la cola, se sueltan."""
 
-    LADOS, ANILLOS, HIJAS = (20, 14, 11), (4, 2, 2), (8, 2)
+    LADOS, ANILLOS, HIJAS = (22, 16, 12), (4, 3, 2), (8, 2)
 
     def __init__(self, m, coleccion, semilla):
         azar = np.random.default_rng([semilla, 42])
@@ -213,14 +213,18 @@ class _Borbotones:
             caras = (caras[None] + np.arange(total)[:, None, None] * len(bola)).reshape(-1, 3)
             # Ninguna es redonda del todo: cada lado sale lo que quiere, sin saltos.
             borde_roto = azar.normal(0, 1, (total, lados)).clip(-1.6, 1.6)
-            borde_roto = 1 + 0.075 * (borde_roto + 0.5 * np.roll(borde_roto, 1, 1) + 0.5 * np.roll(borde_roto, -1, 1))
+            borde_roto = 1 + 0.045 * (borde_roto + 0.5 * np.roll(borde_roto, 1, 1) + 0.5 * np.roll(borde_roto, -1, 1))
             forma = 1 + 0.13 * azar.normal(0, 1, (total, 3)).clip(-1.5, 1.5)
             datos = _nueva("borbotones", total * len(bola), caras, m["espuma"], coleccion)
-            for nombre in ("s", "t", "q", "tono", "cola"):
-                datos.attributes.new(nombre, "FLOAT", "POINT")
-            datos.attributes["cola"].data.foreach_set("value", np.full(total * len(bola), 1e4, np.float32))
-            corro = np.arange(total * lados).reshape(total, lados)
-            canto = _nueva("borbotones_canto", corro.size, corro, m["canto"], coleccion)
+            # El canto, solo la coronilla y el corro.
+            corro = (np.stack([0 * i, 1 + i, 1 + k], -1)[None] + np.arange(total)[:, None, None] * (lados + 1)).reshape(-1, 3)
+            canto = _nueva("borbotones_canto", total * (lados + 1), corro, m["espuma_canto"], coleccion)
+            fijos = 1 - np.concatenate([[0], np.repeat(np.sin(baja[:, 0]), lados)]), 1 - np.concatenate([[0], np.ones(lados)])
+            for malla, borde_malla, suyos in ((datos, fijos[0], ("tono",)), (canto, fijos[1], ())):
+                for nombre in ("s", "t", "q", "cola", "borde", *suyos):
+                    malla.attributes.new(nombre, "FLOAT", "POINT")
+                malla.attributes["cola"].data.foreach_set("value", np.full(len(malla.vertices), 1e4, np.float32))
+                malla.attributes["borde"].data.foreach_set("value", np.tile(borde_malla, total).astype(np.float32))
             self.tandas.append((datos, canto, bola, vuelta, madre, sube, radio, d, forma, azar.uniform(0, 1, total),
                                 0.92 + 1.5 * salta, borde_roto))
 
@@ -266,12 +270,14 @@ class _Borbotones:
             vv, ww = punto[..., 1] * cos - punto[..., 2] * sen, punto[..., 2] * cos + punto[..., 1] * sen
             for nombre, valor in zip("stq", (1000 * punto[..., 0], 1000 * vv, 1000 * ww)):
                 datos.attributes[nombre].data.foreach_set("value", valor.astype(np.float32).ravel())
+                fuera = np.concatenate([valor[:, :1], valor[:, -len(vuelta):]], 1)
+                canto.attributes[nombre].data.foreach_set("value", fuera.astype(np.float32).ravel())
             datos.attributes["tono"].data.foreach_set("value", tono.astype(np.float32).ravel())
             datos.update()
             fuera = mide[:, None] * borde_roto + CANTO * np.clip(mide / 4, 0, 1)[:, None]
-            canto.vertices.foreach_set("co", camara(
-                px[:, None] + fuera * forma[:, :1] * np.cos(vuelta), py[:, None] - fuera * forma[:, 1:2] * np.sin(vuelta),
-                np.broadcast_to((2 * CERCA + 0.45 - 0.1 * cerca)[:, None], (len(px), len(vuelta)))))
+            x = np.concatenate([px[:, None], px[:, None] + fuera * forma[:, :1] * np.cos(vuelta)], 1)
+            y = np.concatenate([py[:, None], py[:, None] - fuera * forma[:, 1:2] * np.sin(vuelta)], 1)
+            canto.vertices.foreach_set("co", camara(x, y, np.broadcast_to((2 * CERCA + 0.45 - 0.1 * cerca)[:, None], x.shape)))
             canto.update()
 
 
@@ -310,7 +316,7 @@ class _Rocio:
         radio = escala * self.radio * cerca * np.sqrt(np.clip(np.sin(math.pi * edad), 0, 1)) * (alto > 0.12)
         a = np.arange(LADOS_GOTA) / LADOS_GOTA * math.tau
         for datos, mas, detras in ((self.gotas, 0.0, 0.0), (self.canto, 1.0, 0.004)):
-            r = (radio + mas * np.clip(radio / 3, 0, 1.6))[:, None] * self.forma
+            r = (radio + mas * np.clip(radio / 4, 0, 1.2))[:, None] * self.forma
             u, w = r * np.cos(a) * np.where(np.cos(a) < 0, 1.7, 1.0), r * np.sin(a) * 0.85
             gx = px[:, None] + u * va[:, :1] - w * va[:, 1:]
             gy = py[:, None] + u * va[:, 1:] + w * va[:, :1]

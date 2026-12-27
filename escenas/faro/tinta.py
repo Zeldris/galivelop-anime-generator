@@ -541,8 +541,10 @@ class _Borbotones(Nodos):
         return self.mat("SUBTRACT", self.ruido(sitio, escala, detalle, 0.55), 0.5)
 
     def hay(self):
-        """Mayor que 0 donde hay espuma: el borde se rompe en jirones."""
-        return self.mat("MULTIPLY_ADD", self.ruidos(0.0050, 5.0), 420.0, self.atributo("cola"))
+        """Mayor que 0 donde hay espuma: la cola se rompe en jirones, y cada borbotón, por su filo."""
+        cola = self.mat("MULTIPLY_ADD", self.ruidos(0.0050, 5.0), 420.0, self.atributo("cola"))
+        muerde = self.mat("MULTIPLY_ADD", self.ruidos(0.045, 3.0, 350.0), -1.5, -0.16)
+        return self.mat("MINIMUM", cola, self.mat("ADD", self.atributo("borde"), muerde))
 
 
 def _espuma():
