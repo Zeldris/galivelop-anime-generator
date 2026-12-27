@@ -5,7 +5,7 @@
 **Objetivo:** el faro de `escenas/faro/` pasa a ser la Torre de Hércules (A Coruña). Lo pide la persona (2026-12-26): «que el faro sea la torre de hercules», en la apertura y
 en el cierre.
 
-**Estado:** hecha y fusionada en `gvag-5-faro` (`a4dbdb5`, 2026-12-27); falta el sí de la persona a los dos Previos.
+**Estado:** en curso. Fusionada en `gvag-5-faro` (`a4dbdb5`), pero el 2026-12-27 la persona ve los Previos y dice que no es la Torre de Hércules: hay que rehacerla.
 
 ## Alcance
 
@@ -50,7 +50,7 @@ La obra es del siglo XVIII y se modela desde cero: no entra ningún Modelo, foto
 
 ## Aceptación
 
-- [x] Se reconoce como la Torre de Hércules a 1080p en `entrada` 60 y `cierre` 40 y 117, mirados junto a la foto.
+- [ ] La persona la reconoce como la Torre de Hércules a 1080p en `entrada` 60 y `cierre` 40 y 117, junto a fotos desde varios ángulos.
 - [x] La linterna, en su píxel, (321, 270) y (1446, 236); la zona del texto, dentro de los límites de GVAG-5: máximo 31 de 255 en `cierre` 124, en `previo`.
 - [x] Las gaviotas no la tocan: la tercera sale algo antes (`vuelo.py`), y el test usa el ancho real de la torre.
 - [ ] Ventanas, barandas y banda no parpadean entre fotogramas seguidos. Mirado solo en `cierre` 40 a 43, en `previo`; falta verlo entero en los Previos.
@@ -61,6 +61,19 @@ La obra es del siglo XVIII y se modela desde cero: no entra ningún Modelo, foto
 - Medidas en lados del cuerpo: cuerpo cuadrado, 2,36 (la foto da 2,7); segundo, 0,85; tercero, 0,34. El cuadrado es más corto porque no se mueven ni la lámpara ni el pie.
 - La plataforma mide 3,3 unidades de ancho, no las 5,2 que saldrían de los 32,40 m: así caben las rocas.
 - El pasamanos de la galería cruza la parte baja de la lente. El haz asoma por debajo de la galería, igual que con el faro anterior.
+
+## Diferencias con la real
+
+A ojo, sobre una hoja con cuatro fotos de Wikimedia Commons a la misma altura:
+
+- **Linterna:** casi el doble de ancha que la real (0,36 lados aparentes frente a 0,2), y la cúpula llega a la altura del pináculo; en la real queda claramente por debajo.
+- **Pináculo:** el real es un cono liso y macizo que se afila; el nuestro va por tramos, como un remate torneado.
+- **Faldón:** al real le asoman cuñas de piedra en las esquinas, donde el cuadrado pasa a octógono; el nuestro es una falda curva lisa.
+- **Banda:** sube con el doble de inclinación y en trazo negro; la real es suave y fina.
+- **Plataforma:** la real es un muro bajo y mucho más ancho que la torre; la nuestra, un zócalo estrecho entre rocas.
+- **Cuerpo:** más corto, con ventanas grandes; hay caras de la real con 5 filas, no 4.
+- **Piedra y cornisas:** la real tiene sillares pequeños y aleros finos; la nuestra, bloques grandes, rayas onduladas y molduras gruesas.
+- **Falta** la garita con cúpula junto al tercer cuerpo.
 
 ## Ojo
 
