@@ -20,7 +20,7 @@ persona (D-18) y los tiempos como datos. Aquí se construye y se mide; el Vision
 
 | Archivo | Qué tiene |
 |---|---|
-| `planos.json` | `entrada` (96 fotogramas) y `cierre` (180), a 30 fps, 1920×1080, `opaque`, semilla 7 |
+| `planos.json` | `entrada` y `cierre`, a 30 fps, 1920×1080, `opaque`, semilla 7 |
 | `tiempos.py` | De `tiempos` y `n` saca los valores del fotograma. **Solo biblioteca estándar**, para probarlo en el check sin Blender |
 | `borde.py` | Por dónde van los bordes de la ola, en píxeles. **Solo biblioteca estándar**, como `tiempos.py` |
 | `dia.py` | Los colores, el sol y la luz de ambiente según `noche`. **Solo biblioteca estándar**, como `tiempos.py` |
@@ -36,16 +36,18 @@ Se parte de `prototypes/gvag-4-aspecto/entrada.py` (rama `spike/gvag-4-aspecto`)
 
 Fotogramas, los dos extremos incluidos. Los ángulos, en pantalla: 0° es la derecha, en sentido horario; `medio` es la mitad de la abertura del haz.
 
-| Clave | `entrada` | `cierre` |
-|---|---|---|
-| `toma` | `"entrada"` | `"cierre"` |
-| `linterna` (se enciende) | [0, 8] | [78, 96] |
-| `barrido` | [9, 49] | [87, 128] |
-| `haz` | de -62 a 72, `medio` 8,5 | de 205 a 124, `medio` 6 |
-| `apaga` (el haz) | no tiene | [147, 168] |
-| `ola` | [72, 95] | [0, 23] |
-| `anochece` | no tiene | [78, 110] |
-| `gaviotas` (60 fotogramas o más) | no tiene | [12, 85] |
+| Clave | `cierre` |
+|---|---|
+| `toma` | `"cierre"` |
+| `linterna` (se enciende) | [78, 96] |
+| `barrido` | [87, 128] |
+| `haz` | de 205 a 124, `medio` 6 |
+| `apaga` (el haz) | [147, 168] |
+| `ola` | [0, 23] |
+| `anochece` | [78, 110] |
+| `gaviotas` (60 fotogramas o más) | [12, 85] |
+
+Las cifras de `entrada` ya no van aquí: están en `escenas/faro/planos.json`, y su haz, que ahora gira (clave `baja`), en GVAG-42.
 
 Un cierre de 8 s tiene que salir cambiando solo `frames` y estas cifras.
 

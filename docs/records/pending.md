@@ -20,3 +20,4 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVAG-38, leve de la revisión: en `cierre`, la media vuelta esconde la garita detrás del tercer cuerpo y las dos caras a la vista tienen las mismas ventanas abiertas; que la persona lo juzgue en el Previo.
 - GVAG-38, leve de la revisión: los tests de `Haz` miden los ángulos sin el recorte y nada prueba el 78 % y el 91 % de zona barrida; y los marcos de ventana en sombra pueden llevar una raya suelta (`_granito` en `tinta.py`: `juntas=0` no quita `trazo`).
 - GVAG-38: medir en los Previos la luz de la zona del texto en todo el tramo de GVAG-5 (`entrada` 50 a 71; `cierre` 100 y 110 a 179); con la torre nueva solo se midieron `entrada` 60 y `cierre` 130.
+- GVAG-42, leve de la revisión: `bruma._sumar` y `mar.alumbrar` no tienen test (usan numpy, que el Python del sistema no trae); no se toca el CI por esto.

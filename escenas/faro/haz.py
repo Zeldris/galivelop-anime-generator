@@ -8,6 +8,7 @@ import math
 import bpy
 from mathutils import Matrix, Vector
 
+import bruma
 import optica
 import tiempos
 import tinta
@@ -15,14 +16,13 @@ import torre
 from torre import LAMPARA
 
 LARGO = 30.0  # desde la lente
-SALIDA = 1.9  # el foco nace fuera del balcón
 FOCO_MINIMO = math.radians(1)  # Blender no los hace más estrechos
 RAYOS, PASOS = 180, 60
 
 _haz = _halo = _foco = _ventana = None
 
 
-def construir(m, coleccion, toma):
+def construir(m, coleccion, toma, semilla, haz):
     global _haz, _halo, _foco, _ventana
     _ventana = torre.ventana(toma)
     ancho = RAYOS + 1
@@ -33,6 +33,8 @@ def construir(m, coleccion, toma):
         _haz.data.attributes.new(nombre, "FLOAT", "POINT")
     _halo = tinta.malla("halo", [(-1, -1, 0), (1, -1, 0), (1, 1, 0), (-1, 1, 0)], [(0, 1, 2, 3)], m["halo"], coleccion)
     _haz.visible_shadow = _halo.visible_shadow = False
+    if "baja" in haz:
+        bruma.construir(m, coleccion, semilla)
     _foco = bpy.data.objects.new("foco", bpy.data.lights.new("foco", "SPOT"))
     _foco.data.color, _foco.data.spot_blend, _foco.data.shadow_soft_size = (0.62, 0.88, 1.0), 0.12, 0.05
     coleccion.objects.link(_foco)
@@ -59,7 +61,7 @@ def foco(toma, x, v, primero, ultimo):
     eje, medio = optica.cono(ojo, lambda px, py: optica.rayo(toma, x, px, py), tiempos.LINTERNA[toma],
                              v.angulo + v.medio * (primero + ultimo) / 2, v.medio * (ultimo - primero) / 2)
     agua = min(optica.LAMPARA[2] / max(-eje[2], 1e-6), LARGO)
-    abre = 2 * math.atan(math.tan(medio) * agua / (agua - SALIDA))
+    abre = 2 * math.atan(math.tan(medio) * agua / (agua - optica.SALIDA))
     return eje, max(abre, FOCO_MINIMO), 5200 * v.haz * min(abre / FOCO_MINIMO, 1.0)
 
 
@@ -84,14 +86,14 @@ def _extender(toma, x, v, primero, ultimo):
 def _alumbrar(toma, x, v, primero, ultimo):
     eje, abre, energia = foco(toma, x, v, primero, ultimo)
     eje = Vector(eje)
-    _foco.matrix_world = (Matrix.Translation(LAMPARA + eje * SALIDA)
+    _foco.matrix_world = (Matrix.Translation(LAMPARA + eje * optica.SALIDA)
                           @ (-eje).to_track_quat("Z", "Y").to_matrix().to_4x4())
     _foco.data.spot_size = abre
     _foco.data.energy = energia
 
 
-def apuntar(m, toma, x, v):
-    """Con la cámara en `x`; `v`, los valores de `tiempos`."""
+def _por_el_cristal(m, toma, x, v):
+    """La lámina de `cierre`, recortada por la cúpula y la galería."""
     arriba, abajo = ([optica.proyecta(toma, x, p) for p in puntos] for puntos in _ventana)
     sale = optica.abertura(tiempos.LINTERNA[toma], v.angulo, v.medio, torre.radio_del_haz(), arriba, abajo)
     _haz.hide_render = sale is None or v.haz == 0
@@ -100,6 +102,15 @@ def apuntar(m, toma, x, v):
         _extender(toma, x, v, *sale)
         _alumbrar(toma, x, v, *sale)
     tinta.poner(m["haz"], "intensidad", v.haz)
+
+
+def apuntar(m, toma, x, v, segundos):
+    """Con la cámara en `x`; `v`, los valores de `tiempos`."""
+    if v.baja is None:
+        _por_el_cristal(m, toma, x, v)
+    else:
+        _haz.hide_render, _foco.data.energy = True, 0.0
+        bruma.apuntar(toma, x, v, segundos)
 
     hacia = (Vector((x, -optica.DISTANCIA, optica.OJO)) - LAMPARA).normalized()
     _halo.matrix_world = (Matrix.Translation(LAMPARA + hacia * 1.3) @ hacia.to_track_quat("Z", "Y").to_matrix().to_4x4()

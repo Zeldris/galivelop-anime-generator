@@ -1,6 +1,10 @@
 """De los `tiempos` del Plano y de `n`, lo que vale cada cosa en ese fotograma. Solo biblioteca estándar.
 
 Tramos en fotogramas, con los dos extremos incluidos. Ángulos en pantalla: 0° es la derecha, en sentido horario.
+
+Con `baja`, el haz gira como el de un faro: `desde` y `hasta` son hacia dónde mira la lente vista desde arriba (0° a la
+derecha, 90° al fondo, -90° hacia la cámara) y `baja`, lo que cae hacia el agua. La lente gira siempre a la misma
+velocidad, también antes y después del `barrido`.
 """
 from collections import namedtuple
 
@@ -15,10 +19,11 @@ ARRANQUE = 15  # fotogramas que tarda, más o menos, en llegar a esa deriva
 OLA_LLENA = (0.45, 0.55)  # parte del tramo de la ola en que llena el cuadro ella sola
 OLA_MINIMA = 10  # más corta, puede no haber fotograma de cuadro lleno
 GAVIOTAS_MINIMO = 60  # más corto, las gaviotas pasan como un rayo
+BAJA_MAXIMA = 27  # `baja` más `medio`, en grados: con más, el haz que gira cruza la galería
 
-# De 0 a 1 todos, menos `angulo` y `medio`, en grados. `ola`: parte hecha de su tramo, o None fuera de él;
+# De 0 a 1 todos, menos `angulo`, `medio` y `baja`, en grados; `baja` es None si el haz no gira. `ola`: parte hecha de su tramo, o None fuera de él;
 # `ola_delante` y `ola_detras`: camino hecho por cada borde.
-Valores = namedtuple("Valores", "linterna haz angulo medio noche ola ola_delante ola_detras camara")
+Valores = namedtuple("Valores", "linterna haz angulo medio baja noche ola ola_delante ola_detras camara")
 
 
 def suave(x):
@@ -63,10 +68,17 @@ def comprobar(plano):
     if "apaga" in tiempos and tiempos["apaga"][0] < tiempos["barrido"][1]:
         raise ValueError(f"tiempos: apaga es {tiempos['apaga']} y empieza antes de acabar el barrido")
     haz = tiempos["haz"]
-    if not (isinstance(haz, dict) and haz.keys() == {"desde", "hasta", "medio"} and all(map(_numero, haz.values()))):
-        raise ValueError(f"tiempos: haz es {haz!r} y tiene que llevar desde, hasta y medio, en grados")
+    if not (isinstance(haz, dict) and haz.keys() - {"baja"} == {"desde", "hasta", "medio"} and all(map(_numero, haz.values()))):
+        raise ValueError(f"tiempos: haz es {haz!r} y tiene que llevar desde, hasta y medio, y si gira también baja, en grados")
     if not 0 < haz["medio"] < 45 or haz["desde"] == haz["hasta"]:
         raise ValueError(f"tiempos: haz es {haz!r}: medio va entre 0 y 45, y desde no es hasta")
+    if "baja" in haz:
+        if tiempos["toma"] != "entrada":
+            raise ValueError(f"tiempos: baja solo la hay en entrada, no en {tiempos['toma']}")
+        if not (haz["baja"] > 0 and haz["baja"] + haz["medio"] <= BAJA_MAXIMA):
+            raise ValueError(f"tiempos: haz es {haz!r}: baja va por encima de 0 y, con medio, no pasa de {BAJA_MAXIMA}")
+        if "apaga" not in tiempos:
+            raise ValueError("tiempos: con baja el haz gira sin pararse y necesita apaga")
     return tiempos
 
 
@@ -75,13 +87,18 @@ def valores(plano, n):
     haz, giro = t["haz"], t["haz"]["hasta"] - t["haz"]["desde"]
     despues = max(0, n - t["barrido"][1])
     deriva = DERIVA * despues * despues / (despues + ARRANQUE)
+    if "baja" in haz:
+        angulo = haz["desde"] + giro * avance(t["barrido"], n)
+    else:
+        angulo = haz["desde"] + giro * suave(avance(t["barrido"], n)) + (deriva if giro > 0 else -deriva)
     linterna = suave(avance(t["linterna"], n))
     ola = avance(t["ola"], n)
     return Valores(
         linterna=linterna,
         haz=linterna * linterna * (1 - suave(avance(t["apaga"], n)) if "apaga" in t else 1),
-        angulo=haz["desde"] + giro * suave(avance(t["barrido"], n)) + (deriva if giro > 0 else -deriva),
+        angulo=angulo,
         medio=haz["medio"],
+        baja=haz.get("baja"),
         noche=suave(avance(t["anochece"], n)) if "anochece" in t else 1.0,
         ola=ola if 0 <= ola <= 1 else None,
         ola_delante=suave(ola / OLA_LLENA[0]),

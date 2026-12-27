@@ -102,7 +102,7 @@ def _malla(material, coleccion):
     datos.update(calc_edges=True)
     datos.shade_smooth()
     datos.materials.append(material)
-    for nombre in ("espuma", "pie", "sombra", "cresta", "cerca", "sol", "lejos", "orilla", "rocas"):
+    for nombre in ("espuma", "pie", "sombra", "cresta", "cerca", "sol", "lejos", "orilla", "rocas", "haz"):
         datos.attributes.new(nombre, "FLOAT", "POINT")
     objeto = bpy.data.objects.new("mar", datos)
     objeto.visible_shadow = False
@@ -146,6 +146,27 @@ def construir(m, coleccion, toma, lados, semilla, pilotes=()):
     for nombre, valor in (("sombra", _a_la_sombra(x, y, pilotes)), ("lejos", np.repeat(lejania(d), COLUMNAS)),
                           ("orilla", np.clip(roca, 0, 9)), ("rocas", _reflejos(x, y, toma))):
         _datos.attributes[nombre].data.foreach_set("value", valor.ravel().astype(np.float32))
+
+
+def _claras():
+    return np.unique(np.r_[0:FILAS:7, FILAS - 1]), np.unique(np.r_[0:COLUMNAS:7, COLUMNAS - 1])
+
+
+def reja():
+    """Una parte de los puntos del agua, (x, y): bastan para una luz que cambia despacio."""
+    filas, columnas = _claras()
+    return _sitios.reshape(FILAS, COLUMNAS, 3)[np.ix_(filas, columnas)][..., :2].reshape(-1, 2)
+
+
+def alumbrar(luz):
+    """`luz`, la del haz en cada punto de `reja`; entre ellos cambia seguida."""
+    filas, columnas = _claras()
+    luz = luz.reshape(len(filas), len(columnas))
+    luz = np.stack([np.interp(np.arange(COLUMNAS), columnas, fila) for fila in luz])
+    i = np.clip(np.searchsorted(filas, np.arange(FILAS), "right") - 1, 0, len(filas) - 2)
+    f = ((np.arange(FILAS) - filas[i]) / (filas[i + 1] - filas[i]))[:, None]
+    _datos.attributes["haz"].data.foreach_set("value", (luz[i] * (1 - f) + luz[i + 1] * f).ravel().astype(np.float32))
+    _datos.update()
 
 
 def lejania(d):
