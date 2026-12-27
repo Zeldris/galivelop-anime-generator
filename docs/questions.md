@@ -335,3 +335,17 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: sí, solo de día: la de ahora es más maciza y se nota la diferencia
 - Answer: ok
 - Answered: 2026-12-27
+
+## Q-38
+- Refs: GVAG-6
+- Status: open
+- Asked: 2026-12-27
+- Question: Previo de la entrada del faro (3,2 s): ¿das el sí para generar la versión final?
+- Recommendation: sí, si en movimiento no ves nada raro
+
+## Q-39
+- Refs: GVAG-6
+- Status: open
+- Asked: 2026-12-27
+- Question: Previo del cierre del faro (6 s): ¿das el sí para generar la versión final?
+- Recommendation: sí, si en movimiento no ves nada raro
