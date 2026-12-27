@@ -38,7 +38,7 @@ def _grafo(serie, numeros, cajas):
     for i, n in enumerate(numeros):
         entrada, pasos = f"[{i}:v]", []
         if serie.plano.entrada["background"] == "transparent":
-            cadenas.append(f"color=c=0x808080:s={ancho}x{alto}:r=1:d=1,format=rgb24[f{i}]")
+            cadenas.append(f"color=c={tandas.color_detras()}:s={ancho}x{alto}:r=1:d=1,format=rgb24[f{i}]")
             entrada = f"[f{i}][{i}:v]"
             pasos.append("overlay=format=rgb")
         pasos.append("format=rgb24")
@@ -59,12 +59,16 @@ def hacer(serie, numeros, con_zonas):
     numeros = elegir(serie, numeros)  # si hay alguno hecho, la carpeta existe: `en_uso` no crea ninguna
     cajas = [zona.caja_en(serie, z["caja"]) for z in zonas]
     ruta, parcial = serie.ruta / "hoja.png", serie.ruta / "hoja.parcial.png"
-    entradas = [a for n in numeros for a in ("-i", str(serie.fotograma(n)))]
+    entradas = [a for n in numeros for a in (*tandas.ESTRICTO, "-i", str(serie.fotograma(n)))]
     comprobar_montaje(serie.cfg)
     with serie.en_uso() as cerrojo:
         parcial.unlink(missing_ok=True)
-        tandas.con_ffmpeg(serie, cerrojo,
-                          [*entradas, "-filter_complex", _grafo(serie, numeros, cajas), "-map", "[hoja]",
-                           "-frames:v", "1", "-update", "1", str(parcial)], serie.ruta / "hoja.log", [parcial])
-        os.replace(parcial, ruta)
+        try:
+            tandas.con_ffmpeg(serie, cerrojo,
+                              [*entradas, "-filter_complex", _grafo(serie, numeros, cajas), "-map", "[hoja]",
+                               "-fps_mode", "passthrough", "-frames:v", "1", "-update", "1", str(parcial)],
+                              serie.ruta / "hoja.log", [parcial])
+            os.replace(parcial, ruta)
+        finally:
+            parcial.unlink(missing_ok=True)
     return ruta

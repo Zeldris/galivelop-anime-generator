@@ -1,5 +1,6 @@
 import fcntl
 import json
+import os
 import shutil
 import signal
 import struct
@@ -8,6 +9,7 @@ import sys
 import time
 import unittest
 import zlib
+from unittest import mock
 
 from dobles import ENTRADA, REPO, Arbol
 
@@ -30,6 +32,19 @@ def png(ancho, alto, pixel, puntos=()):
     return b"\x89PNG\r\n\x1a\n" + trozo(b"IHDR", cabecera) + trozo(b"IDAT", zlib.compress(crudo)) + trozo(b"IEND", b"")
 
 
+def danado(como):
+    """Un PNG blanco que pasa `png_completo` y no se puede decodificar (datos) o trae mal el CRC (crc)."""
+    b = bytearray(png(64, 36, (255, 255, 255)))
+    fin = b.index(b"IEND") - 8  # el CRC de IDAT
+    if como == "crc":
+        b[fin:fin + 4] = b"abcd"
+    else:
+        i = b.index(b"IDAT")
+        b[i + 6:fin] = b"\xff" * (fin - i - 6)
+        b[fin:fin + 4] = struct.pack(">I", zlib.crc32(bytes(b[i:fin])))
+    return bytes(b)
+
+
 class Base(Arbol):
     def zonas(self, datos):
         (self.escena / "zonas.json").write_text(datos if isinstance(datos, str) else json.dumps(datos))
@@ -49,6 +64,25 @@ class Base(Arbol):
     def ffmpeg(self):
         orden, = self.apuntes("ffmpeg")
         return orden["argv"]
+
+    def cortar(self, serie, parcial, *args):
+        """Manda SIGTERM a la orden con su ffmpeg a medias."""
+        self.addCleanup(self.matar_vivos)
+        with subprocess.Popen(self.orden(*args), cwd=self.tmp, env=dict(self.env, GVAG_FFMPEG="duerme"),
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as orden:
+            limite = time.monotonic() + 30
+            while not (serie / parcial).exists():
+                self.assertLess(time.monotonic(), limite)
+                time.sleep(0.02)
+            orden.send_signal(signal.SIGTERM)
+            _, error = orden.communicate(timeout=30)
+        self.assertIn("cortado", error)
+        self.assertEqual(orden.returncode, 128 + signal.SIGTERM)
+        limite = time.monotonic() + 10
+        while self.vivos() and time.monotonic() < limite:
+            time.sleep(0.02)
+        self.assertEqual(self.vivos(), {})
+        self.assertEqual(self.restos(serie), [])
 
     def restos(self, serie):
         return sorted(f.name for f in serie.glob("*parcial*"))
@@ -126,14 +160,16 @@ class Zonas(Base):
         self.zonas(con(caja=[0, 0, 64, 36], tramo=[0, 5], maximo=99.5))
         self.assertEqual(len(zona.zonas_de(uno)), 1)
 
-    def test_la_caja_se_escala_hacia_dentro_y_no_queda_vacia(self):
+    def test_la_caja_se_escala_hacia_fuera_sin_salir_del_cuadro(self):
         from gvag import zona
         from gvag.serie import Serie
         serie = Serie.__new__(Serie)
         serie.plano, serie.valores = p.Plano("demo", "uno", ENTRADA), {"porcentaje": 50}
-        self.assertEqual(zona.caja_en(serie, [3, 3, 9, 9]), (2, 2, 2, 2))
+        self.assertEqual(zona.caja_en(serie, [3, 3, 9, 9]), (1, 1, 4, 4))
         self.assertEqual(zona.caja_en(serie, [3, 3, 4, 4]), (1, 1, 1, 1))
         self.assertEqual(zona.caja_en(serie, [63, 35, 64, 36]), (31, 17, 1, 1))
+        serie.plano = p.Plano("demo", "uno", dict(ENTRADA, size=[65, 37]))  # 32x18 en previo
+        self.assertEqual(zona.caja_en(serie, [64, 36, 65, 37]), (31, 17, 1, 1))
 
     def test_bytes_de_menos_y_fallo_de_ffmpeg(self):
         self.zonas({"uno": [ZONA]})
@@ -144,24 +180,15 @@ class Zonas(Base):
 
     def test_un_corte_no_deja_procesos_ni_restos(self):
         self.zonas({"uno": [ZONA]})
-        serie = self.enteros()
-        self.addCleanup(self.matar_vivos)
-        with subprocess.Popen(self.orden("zona", "demo/uno", "--nivel", "previo"), cwd=self.tmp,
-                              env=dict(self.env, GVAG_FFMPEG="duerme"), stdout=subprocess.PIPE,
-                              stderr=subprocess.PIPE, text=True) as orden:
-            limite = time.monotonic() + 30
-            while not (serie / "zona0.parcial.gris").exists():
-                self.assertLess(time.monotonic(), limite)
-                time.sleep(0.02)
-            orden.send_signal(signal.SIGTERM)
-            _, error = orden.communicate(timeout=30)
-        self.assertIn("cortado", error)
-        self.assertEqual(orden.returncode, 128 + signal.SIGTERM)
-        limite = time.monotonic() + 10
-        while self.vivos() and time.monotonic() < limite:
-            time.sleep(0.02)
-        self.assertEqual(self.vivos(), {})
-        self.assertEqual(self.restos(serie), [])
+        self.cortar(self.enteros(), "zona0.parcial.gris", "zona", "demo/uno", "--nivel", "previo")
+
+    def test_sin_sitio_no_pide_turno(self):
+        self.zonas({"uno": [ZONA]})
+        self.enteros()
+        r = self.parcheado("import shutil, types\nshutil.disk_usage = lambda _: types.SimpleNamespace(free=10)",
+                           "zona", "demo/uno", "--nivel", "previo")
+        self.assertIn("no cabe", r.stderr, r.stdout)
+        self.assertEqual(self.apuntes("gvrun"), [])
 
     def test_zonas_json_no_entra_en_la_huella(self):
         antes = p.huella(self.escena, REPO / "gvag" / "dentro.py", ENTRADA, {}, {})
@@ -219,6 +246,50 @@ class Hoja(Base):
         self.assertIn("tile=4x4", self.grafo())
         self.falla("36 fotogramas como mucho, y pides 37", "hoja", "demo/uno", "--nivel", "previo", *map(str, range(37)))
 
+    def test_un_corte_no_deja_procesos_ni_restos(self):
+        self.cortar(self.hechos(0), "hoja.parcial.png", "hoja", "demo/uno")
+
+    def test_un_corte_antes_de_ponerla_en_su_sitio_no_deja_restos(self):
+        serie = self.hechos(0)
+        r = self.parcheado("_c = tandas.con_ffmpeg\ndef c(*a):\n    _c(*a)\n    raise tandas.Cortado(signal.SIGTERM)\n"
+                           "tandas.con_ffmpeg = c", "hoja", "demo/uno")
+        self.assertIn("cortado", r.stderr, r.stdout)
+        self.assertEqual(self.restos(serie), [])
+
+    def test_los_numeros_valen_antes_y_despues_de_las_opciones(self):
+        self.hechos(0, 1, 2)
+        for args in (["0", "2", "--nivel", "alto"], ["--nivel", "alto", "0", "2"], ["0", "--nivel", "alto", "2"]):
+            with self.subTest(args=args):
+                self.registro.unlink()
+                self.bien("hoja", "demo/uno", *args)
+                self.assertEqual(self.numeros(), [0, 2])
+        self.bien("fotograma", "demo/uno", "--nivel", "alto", "0", "1")
+        self.bien("fotograma", "demo/uno", "0", "--nivel", "alto", "1")
+        self.falla("unrecognized arguments: --nada", "hoja", "demo/uno", "--nivel", "alto", "--nada", codigo=2)
+        self.falla("unrecognized arguments: 3", "estado", "demo/uno", "3", codigo=2)
+
+    def test_las_casillas_se_reducen(self):
+        self.planos({"uno": dict(ENTRADA, size=[960, 540])})
+        self.hechos(0)
+        self.registro.unlink()
+        self.bien("hoja", "demo/uno")
+        self.assertIn("scale=480:270", self.grafo())
+
+    def test_el_gris_de_detras_es_el_mismo_en_los_tres(self):
+        from gvag import hoja, tandas, zona
+        from gvag.serie import Serie
+        serie = Serie.__new__(Serie)
+        serie.plano, serie.valores = p.Plano("demo", "velo", dict(ENTRADA, background="transparent")), {"porcentaje": 100}
+        with mock.patch.object(tandas, "GRIS", 64):
+            self.assertIn("0x404040", hoja._grafo(serie, [0], []))
+            self.assertIn("+64*(1-", zona._filtro(serie, 100, 0, 0, 4, 4))
+        self.enteros("velo")
+        self.bien("previo", "demo/velo")
+        self.assertIn("color=c=0x808080:s=32x18:r=12", self.ffmpeg())
+        self.registro.unlink()
+        self.parcheado("tandas.GRIS = 64", "previo", "demo/velo")
+        self.assertIn("color=c=0x404040:s=32x18:r=12", self.ffmpeg())
+
     def test_transparente_con_zonas(self):
         self.zonas({"velo": [ZONA]})
         self.enteros("velo")
@@ -240,17 +311,21 @@ class Hoja(Base):
             (serie / nombre).write_bytes(b"x")
         self.assertIn(f"{serie}: versión vieja", self.bien("limpiar"))
 
-    def test_un_fallo_no_deja_restos_y_respeta_el_cerrojo(self):
+    def test_un_fallo_no_toca_la_hoja_anterior_ni_deja_restos(self):
         serie = self.hechos(0)
-        self.falla("fallo de ffmpeg de prueba", "hoja", "demo/uno", GVAG_FFMPEG="falla")
-        self.assertEqual(self.restos(serie), [])
-        self.assertFalse((serie / "hoja.png").exists())
+        (serie / "hoja.png").write_bytes(b"anterior")
+        for modo, motivo in (("falla", "fallo de ffmpeg de prueba"), ("vacio", "ffmpeg no dejó su salida")):
+            with self.subTest(modo=modo):
+                self.falla(motivo, "hoja", "demo/uno", GVAG_FFMPEG=modo)
+                self.assertEqual(self.restos(serie), [])
+                self.assertEqual((serie / "hoja.png").read_bytes(), b"anterior")
         with open(serie / "cerrojo") as f:
             fcntl.flock(f, fcntl.LOCK_EX)
             self.falla("está en uso", "hoja", "demo/uno")
 
 
-@unittest.skipUnless(FFMPEG, "no hay ffmpeg en esta máquina")
+# En el CI no se omite: allí lo instala `ciInstall`, y si falta tiene que fallar.
+@unittest.skipUnless(os.environ.get("CI") or FFMPEG, "no hay ffmpeg en esta máquina")
 class DeVerdad(Base):
     def real(self, plano, *fotogramas):
         serie = self.hechos(0, 1, plano=plano)
@@ -271,6 +346,25 @@ class DeVerdad(Base):
         self.real("velo", png(64, 36, (255, 255, 255, 0)), png(64, 36, (255, 255, 255, 128)))
         r = self.gvag("zona", "demo/velo")
         self.assertIn("máximo 192 (límite 128), media 160.0, peor el 1: SE PASA en 1", r.stdout, r.stderr)
+
+    def test_un_fotograma_danado_no_da_verde(self):
+        self.zonas({"uno": [dict(ZONA, tramo=[0, 2])]})
+        negro = png(64, 36, (0, 0, 0))
+        serie = self.real("uno", negro, negro, negro)
+        for como in ("datos", "crc"):
+            with self.subTest(como=como):
+                (serie / "0001.png").write_bytes(danado(como))
+                self.falla("zona.log", "zona", "demo/uno")
+                self.falla("hoja.log", "hoja", "demo/uno", "0", "1")
+                self.assertEqual(self.restos(serie), [])
+
+    def test_el_maximo_no_se_redondea_a_la_baja(self):
+        # (255, 0, 0) es 54.213: pasa de 54 y no de 54.5.
+        self.zonas({"uno": [dict(ZONA, tramo=[0, 0], maximo=54), dict(ZONA, nombre="pie", tramo=[0, 0], maximo=54.5)]})
+        self.real("uno", png(64, 36, (255, 0, 0)), png(64, 36, (255, 0, 0)))
+        r = self.gvag("zona", "demo/uno")
+        self.assertIn("titulo: máximo 55 (límite 54), media 55.0, peor el 0: SE PASA en 0", r.stdout, r.stderr)
+        self.assertIn("pie: máximo 54 (límite 54.5), media 54.0, peor el 0: bien", r.stdout, r.stderr)
 
     def test_la_hoja_tiene_su_tamano(self):
         self.zonas({"velo": [ZONA]})

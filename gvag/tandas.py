@@ -9,6 +9,15 @@ from .config import Fallo, comprobar_montaje
 
 
 SENALES = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
+GRIS = 128  # detrás de lo transparente, en el vídeo, la hoja y la medida
+
+
+def color_detras():
+    return "0x" + f"{GRIS:02x}" * 3
+
+
+# Delante de cada `-i` de un PNG que se mide o se enseña: uno dañado por dentro falla en vez de rellenarse con otro.
+ESTRICTO = ["-err_detect", "crccheck+explode"]
 
 
 class Cortado(BaseException):
@@ -130,20 +139,15 @@ def renderizar(serie, numeros, tanda, cerrojo):
     en_tandas(serie.cfg, pendientes, serie.hechos, tanda, cerrojo, serie.ruta, serie.ruta / "dentro.py", pedido)
 
 
-def con_ffmpeg(serie, cerrojo, argumentos, registro, parciales):
-    """Un ffmpeg con turno de CPU, que escribe en `parciales`; si falla o se corta, no queda ninguno."""
+def con_ffmpeg(serie, cerrojo, argumentos, registro, salidas):
+    """Un ffmpeg con turno de CPU, que escribe en `salidas`; quien llama las quita si no llegan a su sitio."""
     orden = ["gvrun", "hold", "cpu", "--app", "gvanime", "--", "ffmpeg", "-nostdin", "-y", "-loglevel", "error",
-             *argumentos]
+             "-xerror", *argumentos]
     comprobar_montaje(serie.cfg)
     desde = registro.stat().st_size if registro.exists() else 0
-    try:
-        _comprobar(lanzar(orden, registro, cerrojo), registro, desde)
-        if not all(p.is_file() and p.stat().st_size for p in parciales):
-            raise Fallo(f"ffmpeg no dejó su salida; mira {registro}")
-    except (Fallo, Cortado):
-        for p in parciales:
-            p.unlink(missing_ok=True)
-        raise
+    _comprobar(lanzar(orden, registro, cerrojo), registro, desde)
+    if not all(s.is_file() and s.stat().st_size for s in salidas):
+        raise Fallo(f"ffmpeg no dejó su salida; mira {registro}")
 
 
 def hacer_video(serie, cerrojo):
@@ -154,7 +158,7 @@ def hacer_video(serie, cerrojo):
     final = "pad=ceil(iw/2)*2:ceil(ih/2)*2,scale=out_color_matrix=bt709,format=yuv420p"
     if serie.plano.entrada["background"] == "transparent":
         ancho, alto = serie.tamano()
-        entradas = ["-f", "lavfi", "-i", f"color=c=0x808080:s={ancho}x{alto}:r={fps}", *fotogramas]
+        entradas = ["-f", "lavfi", "-i", f"color=c={color_detras()}:s={ancho}x{alto}:r={fps}", *fotogramas]
         filtro = ["-filter_complex", f"[0][1]overlay=shortest=1,{final}"]
     else:
         entradas, filtro = fotogramas, ["-vf", final]

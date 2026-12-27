@@ -29,15 +29,19 @@ import json, os, re, sys, time
 with open(os.environ["GVAG_REGISTRO"], "a") as f:
     f.write(json.dumps({"tipo": "ffmpeg", "argv": sys.argv[1:]}) + "\\n")
 modo = os.environ.get("GVAG_FFMPEG")
-if modo == "falla":
-    print("fallo de ffmpeg de prueba")
-    sys.exit(1)
 args = sys.argv[1:]
 grises = [i for i, a in enumerate(args) if a.endswith(".gris")]
+def acabar():
+    if modo == "falla":  # deja a medias lo que iba escribiendo
+        print("fallo de ffmpeg de prueba")
+        sys.exit(1)
+    if modo == "duerme":
+        time.sleep(60)
+    sys.exit()
 if not grises:
     with open(args[-1], "wb") as f:
-        f.write(b"video")
-    sys.exit()
+        f.write(b"" if modo == "vacio" else b"video")
+    acabar()
 # GVAG_LUZ: «fondo» o «fondo,fotograma:luz,...»
 fondo, *otros = os.environ.get("GVAG_LUZ", "10").split(",")
 luces = dict(tuple(map(int, o.split(":"))) for o in otros)
@@ -51,8 +55,7 @@ for k, i in enumerate(grises):
             f.write(bytes([luces.get(n, int(fondo))]) * pixeles)
         if modo == "corto":
             f.truncate(f.tell() - 1)
-if modo == "duerme":
-    time.sleep(60)
+acabar()
 """
 
 ESCENA = "VERSION = '1'\n\n\ndef montar(plano, nivel):\n    pass\n"

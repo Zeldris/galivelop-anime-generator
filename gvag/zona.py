@@ -1,4 +1,6 @@
 """Las zonas del texto (zonas.json) y la luz que hay en ellas."""
+import math
+
 from . import plano as p
 from . import tandas
 from .config import Fallo, comprobar_montaje
@@ -6,7 +8,6 @@ from .config import Fallo, comprobar_montaje
 CLAVES = {"nombre", "caja", "tramo", "maximo"}
 # `geq` calcula en coma flotante; `colorchannelmixer` redondea canal a canal (un blanco le sale 254).
 LUZ = ".2126*r(X,Y)+.7152*g(X,Y)+.0722*b(X,Y)"
-GRIS = 128  # detrás de un fondo transparente, como en el vídeo
 
 
 def _enteros(v, cuantos):
@@ -63,14 +64,13 @@ def zonas_de(plano):
 
 
 def caja_en(serie, caja):
-    """(x, y, ancho, alto) de la caja en los píxeles del Nivel: hacia dentro, sin quedar vacía."""
+    """(x, y, ancho, alto) de la caja en los píxeles del Nivel: hacia fuera, para no dejar sin mirar ninguno que toque."""
     salida = []
     for eje, total in enumerate(serie.tamano()):
         por = serie.valores["porcentaje"]
-        a, b = -(-caja[eje] * por // 100), caja[eje + 2] * por // 100
-        if b <= a:
-            a = min(caja[eje] * por // 100, total - 1)
-            b = a + 1
+        # El Nivel recorta `size` hacia abajo: con lados impares, el último píxel de la caja puede caer fuera.
+        a = min(caja[eje] * por // 100, total - 1)
+        b = min(-(-caja[eje + 2] * por // 100), total)
         salida.append((a, b - a))
     (x, ancho), (y, alto) = salida
     return x, y, ancho, alto
@@ -96,12 +96,18 @@ def _como_sacarlos(serie, faltan):
     return f"bin/gvag render {plano} --nivel {nivel}"
 
 
-def _filtro(serie, x, y, ancho, alto):
+def _byte(luz, maximo):
+    """El byte que sale de `geq`: pasa de `maximo` si y solo si pasa la luz sin redondear."""
+    eps = 1e-7  # el error de coma flotante, muy por debajo del paso de la luz
+    return f"if(gt({luz},{maximo + eps:.7f}),ceil({luz}-{eps:.7f}),min(floor({luz}+.5),{math.floor(maximo)}))"
+
+
+def _filtro(serie, maximo, x, y, ancho, alto):
     if serie.plano.entrada["background"] == "transparent":
-        formato, luz = "gbrap", f"({LUZ})*alpha(X,Y)/255+{GRIS}*(1-alpha(X,Y)/255)"
+        formato, luz = "gbrap", f"({LUZ})*alpha(X,Y)/255+{tandas.GRIS}*(1-alpha(X,Y)/255)"
     else:
         formato, luz = "gbrp", LUZ
-    return f"format={formato},crop={ancho}:{alto}:{x}:{y},geq=r='{luz}+.5':g=0:b=0,extractplanes=r"
+    return f"format={formato},crop={ancho}:{alto}:{x}:{y},geq=r='{_byte(luz, maximo)}':g=0:b=0,extractplanes=r"
 
 
 def medir(serie):
@@ -117,9 +123,9 @@ def medir(serie):
         primero, cuantos = z["tramo"][0], z["tramo"][1] - z["tramo"][0] + 1
         caja = caja_en(serie, z["caja"])
         parcial = serie.ruta / f"zona{i}.parcial.gris"
-        entradas += ["-framerate", "1", "-start_number", str(primero), "-i", str(serie.ruta / "%04d.png")]
-        cadenas.append(f"[{i}:v]{_filtro(serie, *caja)}[z{i}]")
-        salidas += ["-map", f"[z{i}]", "-frames:v", str(cuantos), "-f", "rawvideo", "-pix_fmt", "gray", str(parcial)]
+        entradas += ["-framerate", "1", "-start_number", str(primero), *tandas.ESTRICTO, "-i", str(serie.ruta / "%04d.png")]
+        cadenas.append(f"[{i}:v]{_filtro(serie, z['maximo'], *caja)}[z{i}]")
+        salidas += ["-map", f"[z{i}]", "-fps_mode", "passthrough", "-frames:v", str(cuantos), "-f", "rawvideo", "-pix_fmt", "gray", str(parcial)]
         medidas.append((z, primero, cuantos, caja[2] * caja[3], parcial))
     parciales = [m[4] for m in medidas]
     comprobar_montaje(serie.cfg)

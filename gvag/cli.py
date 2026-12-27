@@ -1,5 +1,6 @@
 """Las órdenes."""
 import argparse
+import re
 import sys
 
 from . import capas
@@ -234,7 +235,13 @@ def argumentos(argv):
     s = sub.add_parser("limpiar", help="enseña las Series que sobran; las borra con su código")
     s.add_argument("--borrar", metavar="código")
     s.set_defaults(funcion=o_limpiar, plano=None)
-    return ap.parse_args(argv)
+    a, sueltos = ap.parse_known_args(argv)
+    # Hasta Python 3.12, argparse no recoge los números puestos después de las opciones.
+    if sueltos:
+        if not (isinstance(getattr(a, "n", None), list) and all(re.fullmatch("-?[0-9]+", s) for s in sueltos)):
+            ap.error(f"unrecognized arguments: {' '.join(sueltos)}")
+        a.n += map(int, sueltos)
+    return a
 
 
 def main(argv=None):
