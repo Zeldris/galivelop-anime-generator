@@ -353,3 +353,17 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: sí, si en movimiento no ves nada raro
 - Answer: perfecto menos el agua que hace el corte: necesita más calidad y no un dibujo cutre (GVAG-41)
 - Answered: 2026-12-27
+
+## Q-40
+- Refs: GVAG-41, GVAG-42
+- Status: open
+- Asked: 2026-12-27
+- Question: Previo nuevo de la entrada del faro (5 s, haz que gira y ola nueva): ¿das el sí para la versión final? Con 5 s hay que rehacer su sonido.
+- Recommendation: sí, si la ola y el ritmo convencen en movimiento
+
+## Q-41
+- Refs: GVAG-41
+- Status: open
+- Asked: 2026-12-27
+- Question: Previo nuevo del cierre del faro (6 s, con la ola nueva): ¿das el sí para la versión final?
+- Recommendation: sí, si la ola convence en movimiento
