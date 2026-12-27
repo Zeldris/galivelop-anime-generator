@@ -12,6 +12,7 @@ from mathutils import Matrix, Vector
 
 import optica
 import tinta
+import torre
 
 RADIOS, VUELTA = 140, 480  # puntos de la lámina, repartidos en anillos alrededor de la linterna
 DETRAS, DELANTE = optica.DISTANCIA + 4.2, 20.0  # a qué distancia de la cámara va cada una
@@ -21,10 +22,11 @@ FUERZA = 0.50
 REPARTO = 1.55  # cuánto pierde el haz al abrirse: con 2, lo que da la física, la lente quema y lo lejano no se ve
 HACIA_LA_CAMARA = 0.2  # cuánto más brilla la bruma cuando la luz viene de cara
 CELDA, GRUESO = (5.0, 5.0, 1.7), 32  # tamaño de los jirones de bruma y lado del dado que se repite
+GIRADO = np.array(((0.64, 0.48, 0.60), (-0.60, 0.80, 0.0), (-0.48, -0.36, 0.80)), np.float32)
 CORRE = (0.55, 0.12, 0.05)  # a lo que se mueven, por segundo
 SALIDA = 1.9  # las luces nacen fuera del balcón
-REGUERO = 1700.0  # la luz que se escapa hacia abajo y da en las rocas
-CHARCO, REFLEJO = 1.5, 0.9  # en el agua: donde cae el haz, y su reflejo
+REGUERO = 2800.0  # la luz que se escapa hacia abajo y da en las rocas
+CHARCO, REFLEJO = 2.2, 1.6  # en el agua: donde cae el haz, y su reflejo
 TENDIDO = (1.0, 2.2, 4.5)  # el oleaje estira el reflejo hacia quien mira
 
 _laminas = _dado = _reguero = None
@@ -73,9 +75,9 @@ def _ruido(p):
 
 def _bruma(p, segundos):
     q = (p - np.array(CORRE, np.float32) * segundos) / np.array(CELDA, np.float32)
-    grande, chica = _ruido(q), _ruido(q * 2.7 + 11.3)
-    jiron = np.clip((0.55 * grande + 0.45 * chica - 0.5) * 2.2 + 0.5, 0, 1)
-    return 0.55 + 0.9 * jiron
+    # Cada escala va girada: con los ejes a escuadra, los jirones salen como ladrillos.
+    jiron = 0.45 * _ruido(q @ GIRADO) + 0.33 * _ruido(q @ GIRADO.T * 2.3 + 11.3) + 0.22 * _ruido(q @ GIRADO * 5.1 + 23.7)
+    return 1 + 0.75 * np.tanh((jiron - 0.5) * 3.2)
 
 
 def _densidad(p, eje, medio, segundos):
@@ -216,5 +218,9 @@ def en_el_agua(x, v, puntos, segundos):
     for veces in TENDIDO:
         sube = mira * np.array((1, 1, -veces), np.float32)
         sube /= np.linalg.norm(sube, axis=1)[:, None]
-        refleja += sum(_sumar(p, sube, eje, medio, np.full(len(p), 1e5, np.float32), segundos)) / len(TENDIDO)
+        detras, delante = _sumar(p, sube, eje, medio, np.full(len(p), 1e5, np.float32), segundos)
+        # Desde el agua de delante, la torre tapa lo que queda detrás: tampoco se refleja.
+        cruza = np.abs(p[:, 0] - p[:, 1] * sube[:, 0] / np.maximum(sube[:, 1], 1e-3))
+        libre = np.where(p[:, 1] < 0, np.clip((cruza - torre.MEDIO) / torre.MEDIO, 0, 1), 1)
+        refleja += (detras * libre * libre * (3 - 2 * libre) + delante) / len(TENDIDO)
     return (v.haz * (cae + REFLEJO * FUERZA * refleja)).astype(np.float32)
