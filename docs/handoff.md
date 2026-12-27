@@ -11,7 +11,7 @@
 | **Rama** | `gvag-5-faro` → PR → `v/0.1.0` |
 | **Fase / tarea** | **GVAG-36**, intro de estudio realista con cámara de cine (ficha `docs/tasks/GVAG-36.md`), pedida por la persona al ver el grabado. **GVAG-5**, hecha y medida; tras el Visionado (GVAG-6), la persona pide GVAG-37 y GVAG-38. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | GVAG-5 medida a 1080p en `estable` y `alto`, con todas sus casillas; los dos Planos completos en `gvag-5-faro`; GVAG-3 fusionada en `v/0.1.0` (PR 5) |
-| **Siguiente paso** | **GVAG-38**: la persona da el sí a la torre con el haz recortado y elige la piedra **ocre** (2026-12-27); la rama local `agent/GVAG-38-torre-real` está en revisión y luego va a `merge-branch.sh`. **GVAG-37** (muelle, segunda vuelta) y **GVAG-39** (consola como una Steam Deck), en la rama local `agent/GVAG-39-muelle-consola`, que parte de la torre: fijas junto a fotos para su sí. **Después**, los dos Previos. **Ningún Render (GVAG-6) sin su sí.** Avisar a `galivelop-video-generator` (hilo P-m0jhh7) de cómo cambia el haz sobre el texto. **GVAG-36**, parada hasta que la persona avise: `docs/records/pending.md` |
+| **Siguiente paso** | **GVAG-37** (muelle), **GVAG-38** (torre) y **GVAG-39** (consola), revisadas y fusionadas en `gvag-5-faro`, con el sí de la persona a las fijas (2026-12-27); falta verlas en los Previos. **GVAG-40** (agua de día, pedida el 2026-12-27; ficha `docs/tasks/GVAG-40.md`), en la rama local `agent/GVAG-40-agua-de-dia`: fijas para el sí de la persona. **Después**, los dos Previos. **Ningún Render (GVAG-6) sin su sí.** `galivelop-video-generator` ya sabe cómo cambia el haz (P-m0jhh7, 2026-12-27): mirar si contesta antes del Previo. **GVAG-36**, parada hasta que la persona avise: `docs/records/pending.md` |
 | **Check** | `bash .claude/gw/scripts/check.sh`: verde |
 
 ## Para la próxima publicación
@@ -20,7 +20,7 @@ Nada todavía: la 0.1.0 está en marcha.
 
 ## Hecho (5 últimas)
 
-1. 2026-12-27 — GVAG-38: el faro es la Torre de Hércules en los dos Planos, fusionada en `gvag-5-faro`, y rechazada por la persona al ver los Previos: se rehace.
+1. 2026-12-27 — GVAG-38: la Torre de Hércules, rehecha con las proporciones de las fotos, y el haz solo por el cristal; fusionada en `gvag-5-faro`. Faltan los Previos.
 2. 2026-12-26 — GVAG-37: el muelle de `faro/cierre`, rehecho y fusionado en `gvag-5-faro`; falta el sí de la persona al Previo.
 3. 2026-12-25 — GVAG-3: órdenes propias (`bin/gvag`), probadas con Blender: un Render cortado se reanuda con los mismos píxeles.
 4. 2026-12-25 — GVAG-4: dos fijas de la entrada; la persona elige grabado. Método enviado a `galivelop-image-generator` (P-z3bfyc).

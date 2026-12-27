@@ -17,16 +17,74 @@ from optica import FOCAL
 
 # El muelle, en unidades de la Escena: entra por la izquierda y acaba mucho antes de las rocas.
 IZQUIERDA, DERECHA = -17.0, -8.3
-DELANTE, DETRAS = -7.2, -5.2
-TABLERO, GRUESO, TABLA = 0.95, 0.25, 0.44  # altura del piso, grueso y ancho de cada tabla
-PILOTES = (-16.1, -14.2, -12.4, -10.55, -8.55)
+DELANTE, DETRAS = -8.0, -2.2  # hondo y más bajo que el ojo, para que se vea el piso
+TABLERO, GRUESO, TABLA = 0.8, 0.17, 0.37  # altura del piso, grueso y ancho de cada tabla
+PILOTES = (-15.9, -13.45, -11.0, -8.6)
 AMARRES = (PILOTES[1], PILOTES[-1])  # los de delante que asoman por encima del piso, a los lados de la consola
-RADIO, HONDO = 0.17, -0.6
+APUNTALADOS = (PILOTES[0], PILOTES[2])  # los de delante con tornapuntas hasta el larguero, a los dos lados
+LARGUERO, PUNTAL = 0.2, 0.15  # el alto de esos maderos
+RADIO, HONDO = 0.23, -0.6
 AZAR = 37  # la semilla de lo irregular: cada fotograma monta el mismo muelle
 
 # La consola: dónde apoya, cuánto está echada atrás y girada, y su tamaño.
-APOYO, ECHADA, GIRADA = (-11.8, -6.7, TABLERO), math.radians(-11), math.radians(13)
-ANCHA, ALTA, FONDO = 2.45, 1.18, 0.26
+APOYO, ECHADA, GIRADA = (-11.25, -6.3, TABLERO + 0.03), math.radians(-11), math.radians(13)
+ANCHA = 4.3
+# Lo que sigue, en mm de la real, medido en una foto de frente: x desde el centro, z desde abajo.
+MM = ANCHA / 298
+FONDO = 34
+# La silueta de la mitad derecha, de arriba abajo; las esquinas las redondea `_suave`.
+SILUETA = ((103.5, 117), (122.5, 116), (135.2, 113), (142.6, 107.7), (146.9, 100.4), (149, 90.8), (149, 75.9),
+           (148.6, 55), (147.5, 38.2), (144.8, 23.5), (139.5, 13), (131, 5.6), (120.4, 2), (103.5, 0))
+# Por dónde se separa la empuñadura del frente.
+EMPUNADURA = ((149, 75.9), (137.5, 75.9), (133.5, 72), (133, 53), (131.5, 44), (125, 30), (104.5, 1))
+
+
+class Mando(NamedTuple):
+    forma: str  # "redondo", "cruz" o "placa", con las esquinas redondeadas
+    x: float
+    z: float
+    ancho: float
+    alto: float
+
+
+def _dos(nombre, *medidas):
+    """El mismo mando a cada lado."""
+    forma, x, *resto = medidas
+    return {f"{nombre}_izquierda": Mando(forma, -x, *resto), f"{nombre}_derecha": Mando(forma, x, *resto)}
+
+
+MANDOS = {
+    "cristal": Mando("placa", 0, 58, 176, 107),
+    "pantalla": Mando("placa", 0, 58, 151, 94),
+    "cruceta": Mando("cruz", -132.9, 97.7, 23, 23),
+    **{f"boton_{i}": Mando("redondo", 133.1 + 9 * dx, 97.7 + 9 * dz, 9, 9)
+       for i, (dx, dz) in enumerate(((0, 1), (1, 0), (0, -1), (-1, 0)))},
+    **_dos("stick", "redondo", 103.9, 92.6, 27.5, 27.5),
+    **_dos("panel", "placa", 107.1, 59.4, 33.5, 33.5),
+    **_dos("menu", "placa", 98.9, 33.9, 16.8, 7.2),
+    **_dos("opcion", "placa", 116.4, 110.2, 9.2, 4),
+}
+# La rejilla de cada altavoz: ranuras, cada fila más corta que la de encima.
+REJILLA = [Mando("placa", lado * (92.6 + 4.9 * i), 23.8 - 3.9 * fila, 3.9, 2.0)
+           for lado in (-1, 1) for fila in range(3) for i in range(4 - fila)]
+# Las capas de cada stick: (mm que se agranda, mm que sale del frente, material).
+STICK = ((0.5, 0.6, "linea"), (-0.5, 1.4, "mando"), (-3.2, 2.0, "linea"), (-4.8, 6.0, "mando"), (-5.4, 6.6, "carcasa"),
+         (-6.8, 6.9, "panel"))
+
+
+class Gatillo(NamedTuple):
+    bajo: float
+    alto: float
+    desde: float  # x en la mitad derecha; el izquierdo es su espejo
+    hasta: float  # donde empieza a caer el hombro
+    atras: float  # mm que sale del frente su cara de delante: negativo, va detrás
+    grueso: float
+
+
+# Detrás del cuerpo y asomando por arriba: los gatillos, uno delante de otro, y los botones de volumen.
+GATILLOS = (Gatillo(100, 121, 101, 141, -9, 9), Gatillo(100, 125.5, 108, 138, -22, 9))
+VOLUMEN = tuple(Mando("placa", x, 116.5, 6, 4) for x in (-82.5, -71.5))
+VOLUMEN_SALE = -12  # la cara de delante; por detrás llegan hasta medio mm más allá
 
 LEJOS = 22.0  # de la cámara a las gaviotas
 RUMBO, PICADO = math.radians(40), math.radians(-24)  # vistas de tres cuartos y por debajo
@@ -45,13 +103,6 @@ def _objeto(nombre, bm, material, coleccion, suave=35):
     objeto = bpy.data.objects.new(nombre, datos)
     coleccion.objects.link(objeto)
     return objeto
-
-
-def _caja(centro, medidas, material, coleccion, bisel=0.02, pasos=2):
-    bm = bmesh.new()
-    bmesh.ops.create_cube(bm, size=1, matrix=Matrix.LocRotScale(centro, None, medidas))
-    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=bisel, segments=pasos, affect="EDGES", profile=0.5)
-    return _objeto("caja", bm, material, coleccion)
 
 
 def _palo(desde, hasta, radio, material, coleccion, lados=20):
@@ -93,9 +144,9 @@ def tablas():
     while borde - TABLA * 0.8 > IZQUIERDA:
         ancho = TABLA * azar.uniform(0.8, 1.22)
         hueco = azar.uniform(0.035, 0.07)
-        rota = {2: "mella", 5: "raja", 9: "raja", 12: "mella", 16: "raja"}.get(len(lista), "")
+        rota = {2: "mella", 5: "raja", 9: "raja", 12: "mella", 16: "raja", 19: "mella"}.get(len(lista), "")
         lista.append(Tabla(borde - ancho / 2, ancho - hueco, TABLERO - azar.uniform(0, 0.05),
-                           GRUESO * azar.uniform(0.82, 1.08), DELANTE + azar.uniform(-0.09, 0.09),
+                           GRUESO * azar.uniform(0.82, 1.08), DELANTE + azar.uniform(-0.12, 0.12),
                            DETRAS + azar.uniform(-0.06, 0.06), math.radians(azar.uniform(-1.8, 1.8)),
                            math.radians(azar.uniform(-1.2, 1.2)), rota))
         borde -= ancho
@@ -141,10 +192,10 @@ def _tabla(t, m, coleccion, azar):
     medio, a = t.ancho / 2, t.grueso / 2
     arriba = [(medio, a), (-medio, a)]
     if t.rota == "mella":  # le falta una esquina
-        arriba = [(medio, a - 0.11), (medio - 0.07, a - 0.07), (medio - 0.12, a), (-medio, a)]
+        arriba = [(medio, a - 0.09), (medio - 0.06, a - 0.06), (medio - 0.11, a), (-medio, a)]
     elif t.rota == "raja":
         x = azar.uniform(-0.3, 0.3) * medio
-        arriba = [(medio, a), (x + 0.035, a), (x - 0.012, a - 0.17), (x - 0.02, a), (-medio, a)]
+        arriba = [(medio, a), (x + 0.035, a), (x - 0.012, a - 0.12), (x - 0.02, a), (-medio, a)]
     perfil = [(-medio, -a), (medio, -a), *arriba]
     largo = (t.detras - t.delante) / 2
     bm = bmesh.new()
@@ -232,59 +283,177 @@ def _maroma(p, m, coleccion, vueltas=2.8, paso=20):
 
 def _muelle(m, coleccion):
     azar = random.Random(AZAR + 2)
-    piezas, herraje = [], []
-    for t in tablas():
-        piezas.append(_tabla(t, m, coleccion, azar))
-        for lado in (-0.22, 0.22) if t.ancho > TABLA else (0.0,):
-            herraje.append(_cabeza(t.x + (lado + azar.uniform(-0.08, 0.08)) * t.ancho, t.delante,
-                                   t.alto - t.grueso * azar.uniform(0.28, 0.4), 0.028, m, coleccion, 8))
-    for y in (DELANTE + 0.14, DETRAS - 0.14):
-        z = TABLERO - GRUESO - 0.11
-        corte = PILOTES[2] + azar.uniform(-0.1, 0.1)  # el larguero va en dos maderos
+    piezas = [_tabla(t, m, coleccion, azar) for t in tablas()]
+    herraje = []
+    alto = TABLERO - GRUESO - LARGUERO / 2 - 0.02
+    for y in (DELANTE + 0.16, (DELANTE + DETRAS) / 2, DETRAS - 0.14):
+        corte = PILOTES[2] + azar.uniform(0.3, 0.5)  # el larguero va en dos maderos
         for desde, hasta in ((IZQUIERDA + 0.1, corte - 0.01), (corte + 0.01, DERECHA - 0.1)):
-            piezas.append(_viga((desde, y, z), (hasta, y, z), 0.19, 0.16, m, coleccion, azar))
-    hincados = pilotes()
-    for p in hincados:
+            piezas.append(_viga((desde, y, alto), (hasta, y, alto), LARGUERO, 0.18, m, coleccion, azar))
+    for p in pilotes():
         piezas.append(_pilote(p, m, coleccion, azar))
         if p.amarre:
             piezas.append(_maroma(p, m, coleccion))
-    frente = [p for p in hincados if p.y < (DELANTE + DETRAS) / 2]
-    abajo, arriba = -0.04, TABLERO - GRUESO - 0.17
-    for a, b in zip(frente, frente[1:]):
-        for y, z0, z1 in ((a.y - 0.19, abajo, arriba), (a.y - 0.1, arriba, abajo)):
-            y += azar.uniform(-0.01, 0.01)
-            piezas.append(_viga((a.x, y, z0), (b.x, y, z1), 0.105, 0.08, m, coleccion, azar))
-        herraje.append(_cabeza((a.x + b.x) / 2, a.y - 0.23, (abajo + arriba) / 2, 0.04, m, coleccion))
-    for p in frente:
-        herraje.append(_cabeza(eje(p, arriba)[0], p.y - 0.23, arriba, 0.045, m, coleccion))
+        if p.y > (DELANTE + DETRAS) / 2:
+            continue
+        x, radio = eje(p, alto)
+        herraje.append(_cabeza(x, p.y - radio, alto, 0.036, m, coleccion))
+        if min(abs(p.x - q) for q in APUNTALADOS) < 0.1:
+            for lado in (-1, 1):
+                pie, cima = (x + lado * 0.1, p.y - 0.05, 0.1), (x + lado * 0.72, p.y - 0.05, alto + 0.02)
+                piezas.append(_viga(pie, cima, PUNTAL, 0.12, m, coleccion, azar))
+                herraje.append(_cabeza(cima[0] - lado * 0.06, p.y - 0.11, alto - 0.02, 0.028, m, coleccion))
     for pieza in piezas:
-        torre._contorno(pieza, m["contorno"], coleccion, 0.015)
+        torre._contorno(pieza, m["contorno"], coleccion, 0.013)
     for pieza in herraje:
         torre._contorno(pieza, m["contorno"], coleccion, 0.008)
 
 
+def _suave(puntos, veces=2):
+    """Corta las esquinas de un polígono cerrado; los lados largos siguen rectos."""
+    for _ in range(veces):
+        puntos = [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+                  for a, b in zip(puntos, puntos[1:] + puntos[:1]) for t in (0.25, 0.75)]
+    return puntos
+
+
+def _meter(puntos, mm):
+    """El polígono, que gira a derechas, `mm` más adentro."""
+    dentro = []
+    for a, b, c in zip(puntos[-1:] + puntos[:-1], puntos, puntos[1:] + puntos[:1]):
+        x, z = c[0] - a[0], c[1] - a[1]
+        largo = math.hypot(x, z)
+        dentro.append((b[0] + z / largo * mm, b[1] - x / largo * mm))
+    return dentro
+
+
+def silueta():
+    """El contorno de la consola, en mm, a derechas."""
+    return _suave([*SILUETA, *((-x, z) for x, z in reversed(SILUETA))])
+
+
+def forma(mando, mas=0.0):
+    """El contorno de un mando, en mm, a derechas y `mas` mm más grande por cada lado."""
+    a, b = mando.ancho / 2 + mas, mando.alto / 2 + mas
+    if mando.forma == "redondo":
+        puntos = [(a * math.sin(i / 28 * math.tau), b * math.cos(i / 28 * math.tau)) for i in range(28)]
+    elif mando.forma == "cruz":
+        g = 4.4 + mas  # medio grueso del brazo
+        puntos = [(-g, b), (g, b), (g, g), (a, g), (a, -g), (g, -g), (g, -b), (-g, -b), (-g, -g), (-a, -g), (-a, g), (-g, g)]
+        puntos = _redondea(puntos, 1.6)
+    else:
+        puntos = _redondea([(-a, b), (a, b), (a, -b), (-a, -b)], min(4.0 + mas, a, b) if mando.ancho < 100 else 1.0)
+    return [(mando.x + x, mando.z + z) for x, z in puntos]
+
+
+def _curva(a, b, c, radio):
+    """La esquina `b` de `a` a `c`, en curva desde `radio` mm antes hasta `radio` mm después."""
+    antes, luego = ([i + (j - i) * min(0.5, radio / math.dist(otro, b)) for i, j in zip(b, otro)] for otro in (a, c))
+    return [tuple(i * (1 - t) ** 2 + 2 * j * t * (1 - t) + k * t * t for i, j, k in zip(antes, b, luego))
+            for t in (0, 0.25, 0.5, 0.75, 1)]
+
+
+def _redondea(puntos, radio):
+    """Un polígono cerrado con las esquinas en curva."""
+    return [punto for a, b, c in zip(puntos[-1:] + puntos[:-1], puntos, puntos[1:] + puntos[:1])
+            for punto in _curva(a, b, c, radio)]
+
+
+def gatillo(g, lado):
+    """El contorno de un gatillo, en mm; `lado`, -1 o 1."""
+    puntos = [(g.desde, g.bajo), (g.desde, g.alto), (g.hasta - 14, g.alto - 0.5), (g.hasta - 3, g.alto - 6),
+              (g.hasta + 4, g.alto - 14), (g.hasta + 4, g.bajo)]
+    return _redondea([(lado * x, z) for x, z in puntos][::lado], 2.5)
+
+
+def capas_cuerpo():
+    """(mm que sale del frente, contorno) de la carcasa, de atrás adelante."""
+    fuera = silueta()
+    return [(-FONDO, _meter(fuera, 9)), (-FONDO + 7, _meter(fuera, 2)), (-14, fuera), (-6, fuera), (-2.5, _meter(fuera, 0.9)),
+            (-0.7, _meter(fuera, 2.6)), (0, _meter(fuera, 4.6))]
+
+
+def en_la_escena(x, sale, z):
+    """Un punto de la consola, en mm (`sale`: hacia delante del frente), en la Escena."""
+    y, c, s = -(FONDO / 2 + sale) * MM, math.cos(ECHADA), math.sin(ECHADA)
+    x, y, z = x * MM, y * c - z * MM * s, y * s + z * MM * c
+    c, s = math.cos(GIRADA), math.sin(GIRADA)
+    return APOYO[0] + x * c - y * s, APOYO[1] + x * s + y * c, APOYO[2] + z
+
+
+def esquinas():
+    """La caja de la consola en la Escena, para saber qué ocupa en la lámina."""
+    puntos = [*silueta(), *(p for g in GATILLOS for lado in (-1, 1) for p in gatillo(g, lado)),
+              *(p for boton in VOLUMEN for p in forma(boton))]
+    x, z = zip(*puntos)
+    sale = (-FONDO, max(capa[1] for capa in STICK))  # del fondo del cuerpo a lo alto de los sticks
+    return [en_la_escena(i, j, k) for i in (min(x), max(x)) for j in sale for k in (min(z), max(z))]
+
+
 def _consola(m, coleccion):
-    """Aparato sin marca: cruceta a la izquierda, pantalla en medio y tres botones a la derecha."""
-    cara = -FONDO / 2
+    """Una Steam Deck sin su marca: ni logotipos ni letras, tampoco en los botones."""
+    def prisma(capas, material, contorno=0.0):
+        """`capas`: (mm que sale del frente, polígono), de atrás adelante."""
+        bm = bmesh.new()
+        aros = [[bm.verts.new((x * MM, -(FONDO / 2 + sale) * MM, z * MM)) for x, z in puntos] for sale, puntos in capas]
+        for a, b in zip(aros, aros[1:]):
+            for i in range(len(a)):
+                j = (i + 1) % len(a)
+                bm.faces.new((a[i], a[j], b[j], b[i]))
+        bm.faces.new(aros[0])
+        bm.faces.new(aros[-1])
+        pieza = _pieza("consola", bm, (material,), coleccion, APOYO, (ECHADA, 0, GIRADA))
+        if contorno:
+            torre._contorno(pieza, m["contorno"], coleccion, contorno)
+        return pieza
 
-    def placa(x, z, ancho, alto, material, sale, bisel=0.012, pasos=2):
-        return _caja((x, cara - sale / 2, z), (ancho, sale + 0.02, alto), material, coleccion, bisel, pasos)
+    def placa(mando, material, sale, mas=0.0, canto=0.5):
+        """Con el canto matado; `mas` la agranda."""
+        prisma([(-2, forma(mando, mas)), (sale - canto, forma(mando, mas)), (sale, forma(mando, mas - canto))], material)
 
-    medio = ALTA / 2
-    piezas = [_caja((0, 0, medio), (ANCHA, FONDO, ALTA), m["carcasa"], coleccion, 0.12, 5),
-              placa(0, medio, 1.42, 0.94, m["hueco"], 0.02, 0.009),
-              placa(0, medio, 1.26, 0.79, m["pantalla"], 0.035, 0.008)]
-    cruz = -0.97
-    brazos = [placa(cruz, medio + 0.04, 0.37, 0.13, m["hueco"], 0.07),
-              placa(cruz, medio + 0.04, 0.13, 0.37, m["hueco"], 0.07)]
-    for x, z in ((0.83, -0.03), (1.07, -0.09), (0.98, 0.2)):
-        piezas.append(_palo((x, cara + 0.01, medio + z), (x, cara - 0.07, medio + z), 0.095, m["hueco"], coleccion))
-    for x in (-1.02, -0.9, 0.9, 1.02):  # rejilla
-        brazos.append(placa(x, 0.2, 0.04, 0.13, m["hueco"], 0.012))
-    for pieza in piezas + brazos:
-        pieza.location, pieza.rotation_euler = APOYO, (ECHADA, 0, GIRADA)
-    for pieza in (piezas[0], *piezas[3:]):  # el hueco y la pantalla, sin línea: la suya asoma por el marco
-        torre._contorno(pieza, m["contorno"], coleccion, 0.018)
+    fuera = silueta()
+    for lado in (-1, 1):
+        for g in GATILLOS:
+            contorno = gatillo(g, lado)
+            prisma([(g.atras - g.grueso, contorno), (g.atras, contorno)], m["mando"], 0.016)
+    for boton in VOLUMEN:
+        placa(boton, m["mando"], VOLUMEN_SALE)
+    prisma(capas_cuerpo(), m["carcasa"], 0.02)
+    # Las empuñaduras: el trozo de frente que queda por fuera de su línea.
+    dentro = _meter(fuera, 4.4)
+    for lado in (-1, 1):
+        borde = [(x, z) for x, z in dentro if lado * x > 104.5 and z < 75.9]
+        borde.sort(key=lambda p: math.atan2(p[1] - 60, lado * p[0] - 100))
+        linea = [(lado * min(x, 144.6), z + (4.4 if z < 2 else 0)) for x, z in EMPUNADURA]
+        curva = [punto for i in range(1, len(linea) - 1) for punto in _curva(*linea[i - 1:i + 2], 6)]
+        linea = [linea[0], *curva, linea[-1]]
+        mancha = [*linea, *borde]
+        prisma([(-1, mancha), (0.35, mancha)], m["empunadura"])
+        for a, b in zip(linea, linea[1:]):
+            largo = math.dist(a, b)
+            if largo < 1e-6:  # dos curvas que se tocan
+                continue
+            dx, dz = (b[1] - a[1]) / largo * 0.45, (a[0] - b[0]) / largo * 0.45
+            trazo = [(a[0] - dx, a[1] - dz), (b[0] - dx, b[1] - dz), (b[0] + dx, b[1] + dz), (a[0] + dx, a[1] + dz)]
+            prisma([(-1, trazo), (0.7, trazo)], m["linea"])
+
+    placa(MANDOS["cristal"], m["linea"], 0.4, 0.5)
+    placa(MANDOS["cristal"], m["mando"], 0.9)
+    placa(MANDOS["pantalla"], m["pantalla"], 1.3)
+    for nombre, mando in MANDOS.items():
+        if nombre.startswith(("panel", "menu", "opcion")):
+            placa(mando, m["linea"], 0.5, 0.4)
+            placa(mando, m["panel" if nombre.startswith("panel") else "mando"], 1.0, -0.5)
+        elif nombre.startswith(("boton", "cruceta")):
+            placa(mando, m["linea"], 0.6, 0.5)
+            placa(mando, m["mando"], 3.5, -0.4, 1.0)
+            brillo = Mando("redondo", mando.x - 1.6, mando.z + (1.8 if mando.ancho < 10 else 8.4), 2.2, 1.6)
+            placa(brillo, m["linea"], 3.8, canto=0.1)
+        elif nombre.startswith("stick"):
+            for sobra, sale, material in STICK:
+                placa(mando, m[material], sale, sobra)
+    for ranura in REJILLA:
+        placa(ranura, m["ranura"], 0.4, canto=0.1)
 
 
 def _con_contorno(objeto, m, coleccion, grueso):

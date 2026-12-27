@@ -70,14 +70,18 @@ class Nodos:
             entrada.default_value = x
 
     def valor(self, nombre, x=0.0):
-        """Un número que cambia con el fotograma: se pone con `poner`."""
+        """Un número que cambia con el fotograma: se pone con `poner`. Uno por nombre: Blender renombraría el segundo."""
+        if nombre in self.nodos:
+            return self.nodos[nombre].outputs[0]
         nodo = self.nuevo("Value")
         nodo.name = nombre
         nodo.outputs[0].default_value = x
         return nodo.outputs[0]
 
     def tono(self, nombre):
-        """Un color de `dia.TONOS`: lo pone `anochecer`."""
+        """Un color de `dia.TONOS`: lo pone `anochecer`. Uno por nombre, como `valor`."""
+        if nombre in self.nodos:
+            return self.nodos[nombre].outputs[0]
         nodo = self.nuevo("RGB")
         nodo.name = nombre
         return nodo.outputs[0]
@@ -150,6 +154,12 @@ class Nodos:
     def onda(self, s):
         """Triángulo de 0 a 1 que se repite cada unidad."""
         return self.mat("ABSOLUTE", self.mat("MULTIPLY_ADD", self.mat("FRACT", s), 2.0, -1.0))
+
+    def raya(self, x, mide, ancho):
+        """1 en los enteros de `x`, y 0 a `ancho` de ellos; `mide` es lo que hay entre dos."""
+        x = self.mat("FRACT", x)
+        lejos = self.mat("MULTIPLY", self.mat("MINIMUM", x, self.mat("SUBTRACT", 1.0, x)), mide)
+        return self.mat("SUBTRACT", 1.0, self.mat("DIVIDE", lejos, ancho), tope=True)
 
     def alrededor(self, vueltas):
         """Ángulo alrededor de la torre, en número de líneas."""
@@ -242,14 +252,7 @@ def _granito(nombre="sillar", hilada=0.078, largo=0.19, juntas=1.0, claro=1.0):
     g.conectar(corre.inputs["Vector"], g.junta(fila, cara, 0.0))
     u = g.mat("ADD", g.mat("DIVIDE", u, largo), g.mat("MULTIPLY", corre.outputs["Value"], 7.0))
 
-    def raya(x, mide, ancho):
-        """1 en los enteros de `x`, y 0 a `ancho` de ellos."""
-        x = g.mat("FRACT", x)
-        lejos = g.mat("MULTIPLY", g.mat("MINIMUM", x, g.mat("SUBTRACT", 1.0, x)), mide)
-        return g.mat("SUBTRACT", 1.0, g.mat("DIVIDE", lejos, ancho), tope=True)
-
-    color, cantidad = g.luz()
-    luz = _al_sol(g, cantidad)
+    luz = _al_sol(g, g.luz()[1])
     sombra = g.mat("SUBTRACT", 1.0, luz)
     azar = g.nuevo("TexWhiteNoise")
     g.conectar(azar.inputs["Vector"], g.junta(g.mat("FLOOR", u), fila, cara))
@@ -257,15 +260,11 @@ def _granito(nombre="sillar", hilada=0.078, largo=0.19, juntas=1.0, claro=1.0):
     tono = g.mat("ADD", g.mat("MULTIPLY_ADD", azar.outputs["Value"], 0.24, 0.84 * claro), grano)
     piedra = g.mezcla(luz, g.tono("piedra_sombra"), g.tono("piedra"))
     piedra = g.vec("MULTIPLY", piedra, g.junta(tono, tono, tono))
-    junta = g.mat("MAXIMUM", raya(v, hilada, 0.013), g.mat("MULTIPLY", raya(u, largo, 0.012), 0.8))
+    junta = g.mat("MAXIMUM", g.raya(v, hilada, 0.013), g.mat("MULTIPLY", g.raya(u, largo, 0.012), 0.8))
     junta = g.mat("MULTIPLY", junta, g.mat("MULTIPLY_ADD", sombra, 0.30, 0.38 * juntas))
-    trazo = g.mat("MULTIPLY", raya(g.mat("ADD", v, 0.5), hilada, 0.012), g.mat("MULTIPLY", sombra, 0.38))
+    trazo = g.mat("MULTIPLY", g.raya(g.mat("ADD", v, 0.5), hilada, 0.012), g.mat("MULTIPLY", sombra, 0.38))
     visto = g.mezcla(g.mat("MAXIMUM", junta, trazo), piedra, g.tono("trazo"))
-    # De noche, el color de la luz sin su cantidad: el haz tiñe de azul lo que toca.
-    medida = g.mat("MAXIMUM", cantidad, 0.05)
-    tinte = g.vec("MINIMUM", g.vec("DIVIDE", color, g.junta(medida, medida, medida)), (1.0, 1.0, 1.0))
-    tinte = g.mezcla(g.valor("noche"), (1, 1, 1, 1), tinte)
-    return g.liso(g.mezcla(1.0, visto, tinte, "MULTIPLY"))
+    return g.liso(visto)
 
 
 def _filo():
@@ -324,16 +323,21 @@ def _mar():
     anillo = g.mat("MULTIPLY", g.mat("SUBTRACT", hasta, anillo), 9.0, tope=True)
     agua = g.mezcla(g.mat("MAXIMUM", llena, anillo), g.mezcla(linea, oscura, clara), rgb(PAPEL))
 
+    # Bajo el muelle, su sombra; y delante de cada pilote, su reflejo, roto en trazos.
+    roto = g.ruido(sitio, 1.0, 2, 0.5, (0.7, 5.0, 1), g.mat("MULTIPLY", segundos, 0.25))
+    sombra = g.mat("MULTIPLY", g.mat("SUBTRACT", g.atributo("sombra"), roto), 9.0, tope=True)
+    agua = g.mezcla(g.mat("MULTIPLY", sombra, 0.8), agua, g.tono("agua_sombra"))
+
     # Al pie de los pilotes, plana: hilos finos cortados a trozos y algo de encaje pegado al palo. De noche, sin el
     # haz, se queda en penumbra.
     pie = g.atributo("pie")
     hilo = g.onda(g.mat("ADD", g.mat("MULTIPLY", pie, 3.5), g.mat("MULTIPLY", rota, 2.4)))
-    hilo = g.mat("MULTIPLY", g.mat("SUBTRACT", g.mat("MULTIPLY", pie, 0.75), hilo), 9.0, tope=True)
+    hilo = g.mat("MULTIPLY", g.mat("SUBTRACT", g.mat("MULTIPLY", pie, 0.85), hilo), 9.0, tope=True)
     corte = g.ruido(sitio, 1.0, 2, 0.5, (4.0, 8.0, 1), g.mat("MULTIPLY", segundos, 0.2))
     hilo = g.mat("MULTIPLY", hilo, g.mat("MULTIPLY_ADD", corte, 12.0, -4.4, tope=True))
-    encaje = g.mat("MULTIPLY", g.mat("SUBTRACT", g.mat("MULTIPLY", pie, 0.82), rota), 14.0, tope=True)
+    encaje = g.mat("MULTIPLY", g.mat("SUBTRACT", g.mat("MULTIPLY", pie, 0.74), rota), 14.0, tope=True)
     apagada = g.mat("MULTIPLY", noche, g.mat("SUBTRACT", 1.0, luz))
-    blanca = g.mat("MULTIPLY", g.mat("MAXIMUM", hilo, encaje), g.mat("MULTIPLY_ADD", apagada, -0.55, 1.0))
+    blanca = g.mat("MULTIPLY", g.mat("MAXIMUM", hilo, encaje), g.mat("MULTIPLY_ADD", apagada, -0.7, 1.0))
     return g.liso(g.mezcla(blanca, agua, rgb(PAPEL)))
 
 
@@ -451,62 +455,109 @@ def _corrido(g, sitio):
     return g.vec("ADD", sitio, g.vec("MULTIPLY", g.junta(azar, *otros), (37.0, 23.0, 29.0)))
 
 
-def _madera(nombre, lineas, fuerza, fondo, estira=(0.5, 4, 4)):
-    """Vetas largas que van con la pieza, a lo largo de su x (o de lo que `estira` deje más largo), y de grueso desigual."""
+def _de_madera(g, claro, veta, luz, hasta=0.12):
+    """El color de la madera: `veta`, de 0 a 1, la oscurece; cada pieza tiene su tono y `claro` separa piso, canto y pilote."""
+    azar = g.nuevo("ObjectInfo").outputs["Random"]
+    manchas = g.mat("MULTIPLY_ADD", g.ruido(_corrido(g, g.local()), 1.6, 2), hasta * 2, -hasta)
+    tono = g.mat("ADD", g.mat("MULTIPLY_ADD", azar, 0.2, claro - 0.1), manchas)
+    madera = g.mezcla(luz, g.tono("madera_sombra"), g.tono("madera"))
+    return g.mezcla(veta, g.vec("MULTIPLY", madera, g.junta(tono, tono, tono)), g.tono("trazo"))
+
+
+def _trama(g, s, ancho, luz):
+    """El rayado de la sombra: un trazo entre veta y veta, que engorda según falta luz."""
+    falta = g.mat("SUBTRACT", 1.0, g.mat("MULTIPLY", luz, 2.0), tope=True)
+    grueso = g.mat("MULTIPLY_ADD", falta, 0.016, 0.008)
+    return g.mat("MULTIPLY", g.raya(g.mat("ADD", s, 0.5), ancho, grueso), g.mat("MULTIPLY", falta, 0.6))
+
+
+def _madera(nombre, claro, ancho, estira, fuerza=0.55, sol=1.0):
+    """Vetas finas y a trozos, a lo largo de la pieza (de lo que `estira` deje más largo): entre dos hay `ancho`."""
     g = Nodos(nombre)
     sitio = _corrido(g, g.local())
     x, _, z = g.xyz(sitio)
     cruza = z if estira[0] < estira[2] else x
-    s = g.mat("MULTIPLY_ADD", cruza, lineas, g.mat("MULTIPLY", g.ruido(sitio, 1.0, 2, 0.5, estira), 2.6))
-    tramo = g.mat("SUBTRACT", g.ruido(sitio, 1.0, 1, 0.5, (estira[0] * 3, estira[1], estira[2] * 2)), 0.5)
-    return g.grabado(s, fuerza, g.mat("MULTIPLY_ADD", tramo, 0.5, fondo), 0.35, GRIS)
+    s = g.mat("ADD", g.mat("DIVIDE", cruza, ancho), g.mat("MULTIPLY", g.ruido(sitio, 1.0, 2, 0.5, estira), 3.0))
+    trozo = g.mat("MULTIPLY_ADD", g.ruido(g.vec("ADD", sitio, (5.0, 9.0, 3.0)), 1.0, 1, 0.5, estira), 6.0, -2.7, tope=True)
+    luz = g.mat("MULTIPLY", _al_sol(g, g.luz()[1]), sol)
+    veta = g.mat("MULTIPLY", g.mat("MULTIPLY", g.raya(s, ancho, 0.016), trozo), fuerza)
+    veta = g.mat("MAXIMUM", veta, _trama(g, s, ancho, luz))
+    return g.liso(_de_madera(g, claro, veta, luz))
 
 
-def _anillos(nombre, plano, lineas, fuerza, fondo):
-    """La testa: anillos alrededor de un corazón que cae en otro sitio en cada pieza."""
+def _corte(nombre, plano, claro, lejos=0.16, fuerza=0.42):
+    """El corte: anillos finos y a trozos, de un corazón que casi siempre cae fuera, y alguna grieta que sale de él."""
     g = Nodos(nombre)
     sitio = g.local()
     ejes = g.xyz(sitio)
     azar = g.nuevo("ObjectInfo").outputs["Random"]
-    u = g.mat("ADD", ejes[plano[0]], g.mat("MULTIPLY_ADD", azar, 0.34, -0.17))
-    v = g.mat("ADD", ejes[plano[1]], g.mat("MULTIPLY_ADD", g.mat("FRACT", g.mat("MULTIPLY", azar, 7.0)), 0.3, -0.12))
-    lejos = g.vec("LENGTH", g.junta(u, v, 0.0), salida="Value")
-    s = g.mat("MULTIPLY_ADD", lejos, lineas, g.mat("MULTIPLY", g.ruido(sitio, 6.0, 2), 0.9))
-    return g.grabado(s, fuerza, fondo, 0.3, GRIS)
+    otro, tercero = (g.mat("FRACT", g.mat("MULTIPLY", azar, k)) for k in (7.0, 13.0))
+    u = g.mat("ADD", ejes[plano[0]], g.mat("MULTIPLY_ADD", azar, lejos * 2, -lejos))
+    v = g.mat("ADD", ejes[plano[1]], g.mat("MULTIPLY_ADD", otro, lejos, lejos * 0.4))
+    radio = g.mat("ADD", g.vec("LENGTH", g.junta(u, v, 0.0), salida="Value"),
+                  g.mat("MULTIPLY", g.ruido(_corrido(g, sitio), 5.0, 2), 0.09))
+    trozo = g.mat("MULTIPLY_ADD", g.ruido(_corrido(g, sitio), 7.0, 1), 5.0, -2.2, tope=True)
+    anillo = g.mat("MULTIPLY", g.raya(g.mat("DIVIDE", radio, 0.05), 0.05, 0.012), trozo)
+    giro = g.mat("MULTIPLY_ADD", g.mat("ARCTAN2", u, v), 5 / math.tau, tercero)
+    hondo = g.mat("MULTIPLY_ADD", g.ruido(_corrido(g, sitio), 4.0, 1), 8.0, -4.1, tope=True)
+    grieta = g.mat("MULTIPLY", g.raya(giro, 0.2, 0.012), hondo)
+    cantidad = g.luz()[1]
+    veta = g.mat("MAXIMUM", g.mat("MULTIPLY", anillo, fuerza), g.mat("MULTIPLY", grieta, 0.8))
+    return g.liso(_de_madera(g, claro, veta, _al_sol(g, cantidad)))
 
 
-def _pilote(nombre="pilote", fuerza=0.95, sombra=0.0):
+def _pilote(nombre="pilote", claro=0.86, sol=1.0):
     """Vetas de arriba abajo; la parte que moja el agua, más oscura, con su marca."""
     g = Nodos(nombre)
     sitio = g.local()
     x, y, z = g.xyz(sitio)  # la vuelta y la altura, las de la pieza: la marca sigue a ras de agua
     otro = _corrido(g, sitio)
-    vuelta = g.mat("MULTIPLY", g.mat("ARCTAN2", x, g.mat("MULTIPLY", y, -1.0)), 7 / math.tau)
-    s = g.mat("MULTIPLY_ADD", g.ruido(otro, 1.0, 2, 0.5, (5, 5, 1.1)), 2.4, vuelta)
-    borde = g.mat("MULTIPLY_ADD", g.ruido(otro, 7.0, 2), 0.16, 0.19)  # hasta dónde moja
-    seco = g.mat("MULTIPLY_ADD", g.mat("SUBTRACT", z, borde), 60.0, 0.5, tope=True)
-    marca = g.mat("SUBTRACT", 1.0, g.mat("MULTIPLY", g.mat("ABSOLUTE", g.mat("SUBTRACT", z, g.mat("ADD", borde, 0.06))), 36.0),
-                  tope=True)
-    fondo = g.mat("MULTIPLY_ADD", seco, 0.36, -0.36)
-    fondo = g.mat("MULTIPLY_ADD", marca, -0.3, fondo)
-    return g.grabado(s, fuerza, g.mat("ADD", fondo, sombra), 0.4, GRIS)
+    vuelta = g.mat("MULTIPLY", g.mat("ARCTAN2", x, g.mat("MULTIPLY", y, -1.0)), 10 / math.tau)
+    s = g.mat("MULTIPLY_ADD", g.ruido(otro, 1.0, 2, 0.5, (4, 4, 0.9)), 2.4, vuelta)
+    trozo = g.mat("MULTIPLY_ADD", g.ruido(otro, 1.0, 1, 0.5, (5, 5, 2.5)), 6.0, -2.5, tope=True)
+    borde = g.mat("MULTIPLY_ADD", g.ruido(otro, 7.0, 2), 0.14, 0.12)  # hasta dónde moja
+    mojado = g.mat("MULTIPLY_ADD", g.mat("SUBTRACT", borde, z), 60.0, 0.5, tope=True)
+    luz = g.mat("MULTIPLY", _al_sol(g, g.luz()[1]), sol)
+    veta = g.mat("MULTIPLY", g.mat("MULTIPLY", g.raya(s, 0.15, 0.017), trozo),
+                 g.mat("MULTIPLY_ADD", luz, -0.2, 0.7))
+    veta = g.mat("MAXIMUM", veta, _trama(g, s, 0.15, luz))
+    veta = g.mat("MAXIMUM", veta, g.mat("MULTIPLY", mojado, 0.62))
+    return g.liso(_de_madera(g, claro, veta, luz))
 
 
 def _maroma():
     """Los cordones, al sesgo."""
     g = Nodos("maroma")
-    s = g.mat("MULTIPLY", g.vec("DOT_PRODUCT", g.geometria(), (1.0, 0.4, 0.7), "Value"), 17.0)
-    return g.grabado(s, 0.85, 0.08, 0.2, GRIS)
+    s = g.mat("MULTIPLY", g.vec("DOT_PRODUCT", g.geometria(), (1.0, 0.4, 0.7), "Value"), 13.0)
+    luz = _al_sol(g, g.luz()[1])
+    cordon = g.mat("MULTIPLY", g.raya(s, 0.077, 0.022), g.mat("MULTIPLY_ADD", luz, -0.3, 0.85))
+    return g.liso(_de_madera(g, 1.12, cordon, luz, 0.0))
 
 
-def _carcasa():
-    g = Nodos("carcasa")
-    return g.grabado(g.mat("MULTIPLY", g.xyz(g.geometria())[2], 26.0), 0.8, 0.28, 0.1, GRIS)
+def _carcasa(nombre="carcasa", claro=1.0):
+    """La de la consola: lisa, más clara donde le da la luz."""
+    g = Nodos(nombre)
+    luz = _al_sol(g, g.luz()[1])
+    base = g.mezcla(g.mat("MULTIPLY", luz, claro), g.tono("carcasa_sombra"), g.tono("carcasa"))
+    return g.liso(base)
+
+
+def _de_tono(nombre, tono):
+    g = Nodos(nombre)
+    return g.liso(g.tono(tono))
 
 
 def _pantalla():
+    """Encendida, con dos reflejos al sesgo."""
     g = Nodos("pantalla")
-    return g.liso(g.tono("pantalla"))
+    x, _, z = g.xyz(g.local())
+    s = g.mat("MULTIPLY_ADD", z, -0.55, x)
+
+    def banda(centro, medio):
+        return g.mat("LESS_THAN", g.mat("ABSOLUTE", g.mat("SUBTRACT", s, centro)), medio)
+
+    reflejo = g.mat("MAXIMUM", banda(0.12, 0.13), banda(0.37, 0.045))
+    return g.liso(g.mezcla(g.mat("MULTIPLY", reflejo, 0.2), g.tono("pantalla"), rgb(PAPEL)))
 
 
 def _pluma():
@@ -531,9 +582,10 @@ def materiales():
         "ola": _ola(), "gota": Nodos("gota").liso(rgb(OLA["espuma"])), "canto": Nodos("canto").liso(rgb(OLA["canto"])),
         "video": Nodos("video").liso(rgb(OLA["video"])),
         # El muelle: el piso, claro; la testa y los pilotes, medios; lo de debajo, oscuro.
-        "tabla": _madera("tabla", 7.0, 1.0, 0.42, (4, 0.5, 4)), "testa": _anillos("testa", (0, 2), 9.0, 0.8, 0.22),
-        "viga": _madera("viga", 11.0, 0.55, -0.12), "pilote": _pilote(), "maroma": _maroma(),
-        "pilote_detras": _pilote("pilote_detras", 0.5, -0.1),
-        "cabeza": _anillos("cabeza", (0, 1), 14.0, 0.85, 0.05),
+        "tabla": _madera("tabla", 1.36, 0.11, (5, 0.35, 5), 0.5), "testa": _corte("testa", (0, 2), 0.84),
+        "viga": _madera("viga", 0.7, 0.07, (0.5, 5, 5), 0.6, 0.6), "pilote": _pilote(), "maroma": _maroma(),
+        "pilote_detras": _pilote("pilote_detras", 0.6, 0.35), "cabeza": _corte("cabeza", (0, 1), 1.05, 0.05),
+        "empunadura": _carcasa("empunadura", 0.35), "mando": Nodos("mando").liso(rgb("#0a1116")),
+        "panel": _carcasa("panel", 0.3), "ranura": _de_tono("ranura", "carcasa_sombra"), "linea": _de_tono("linea", "linea"),
         "carcasa": _carcasa(), "pantalla": _pantalla(), "pluma": _pluma(), "pico": _pico(),
     }
