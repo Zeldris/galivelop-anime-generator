@@ -1,11 +1,14 @@
 """Las órdenes."""
 import argparse
+import re
 import sys
 
 from . import capas
+from . import hoja
 from . import limpieza
 from . import plano as p
 from . import tandas
+from . import zona
 from .config import Fallo, cargar, comprobar_montaje
 from .serie import Serie
 
@@ -93,6 +96,15 @@ def o_capas(cfg, plano, a):
     if faltan:
         raise Fallo(f"no se sacan las capas; falta:\n{faltan}")
     capas.hacer(serie, a.tanda)
+
+
+def o_hoja(cfg, plano, a):
+    _en_rango(plano, a.n)
+    print(hoja.hacer(Serie(cfg, plano, a.nivel), a.n, a.zona))
+
+
+def o_zona(cfg, plano, a):
+    zona.medir(Serie(cfg, plano, a.nivel))
 
 
 def _apuntar(serie, comprobar, que, **si):
@@ -209,6 +221,12 @@ def argumentos(argv):
     s.add_argument("--nivel", choices=list(p.niveles()), default=NIVEL)
     s = orden("capas", "las capas de un Render aprobado, con su Ficha y sus sumas", o_capas, tanda=True)
     s.add_argument("--nivel", choices=list(p.niveles()), default=NIVEL)
+    s = orden("hoja", "una imagen con los fotogramas ya hechos", o_hoja)
+    s.add_argument("n", type=int, nargs="*")
+    s.add_argument("--nivel", choices=list(p.niveles()), default=NIVEL)
+    s.add_argument("--zona", action="store_true", help="dibuja las zonas del texto")
+    s = orden("zona", "la luz de las zonas del texto", o_zona)
+    s.add_argument("--nivel", choices=list(p.niveles()), default=NIVEL)
     s = orden("aprobar", "apunta el sí de la persona", o_aprobar)
     s.add_argument("que", choices=["previo", "fotograma"])
     s.add_argument("n", type=int, nargs="?")
@@ -217,7 +235,13 @@ def argumentos(argv):
     s = sub.add_parser("limpiar", help="enseña las Series que sobran; las borra con su código")
     s.add_argument("--borrar", metavar="código")
     s.set_defaults(funcion=o_limpiar, plano=None)
-    return ap.parse_args(argv)
+    a, sueltos = ap.parse_known_args(argv)
+    # Hasta Python 3.12, argparse no recoge los números puestos después de las opciones.
+    if sueltos:
+        if not (isinstance(getattr(a, "n", None), list) and all(re.fullmatch("-?[0-9]+", s) for s in sueltos)):
+            ap.error(f"unrecognized arguments: {' '.join(sueltos)}")
+        a.n += map(int, sueltos)
+    return a
 
 
 def main(argv=None):
