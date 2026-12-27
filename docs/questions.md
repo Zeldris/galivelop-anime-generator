@@ -308,3 +308,24 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: quitar el rayado y dejar la línea, que de noche la dibuja
 - Answer: ok
 - Answered: 2026-12-27
+
+## Q-35
+- Refs: GVAG-40
+- Status: open
+- Asked: 2026-12-27
+- Question: El agua de día nueva (azul por pasos hasta el horizonte, olas con luz y sombra, espuma con dibujo): ¿vale en la fija?
+- Recommendation: sí
+
+## Q-36
+- Refs: GVAG-40
+- Status: open
+- Asked: 2026-12-27
+- Question: El reflejo ocre de la torre, delante de las rocas: ¿se quita o se deja?
+- Recommendation: quitar el ocre y dejar solo el reflejo oscuro y la sombra: parece arena o suciedad
+
+## Q-37
+- Refs: GVAG-40
+- Status: open
+- Asked: 2026-12-27
+- Question: La espuma de los pilotes del muelle: ¿se rehace con el mismo encaje que la de las rocas?
+- Recommendation: sí, solo de día: la de ahora es más maciza y se nota la diferencia
