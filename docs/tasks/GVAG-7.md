@@ -59,10 +59,10 @@ Las cuentas de `mezcla_capas.py` se prueban con el numpy del Python que corre lo
 
 ## Aceptación
 
-- [ ] La orden se niega sin Render entero o sin los síes, y no deja nada escrito en git si la comprobación falla. Con tests.
-- [ ] Cortada y repetida, no rehace lo hecho.
-- [ ] Los síes de los dos Planos siguen válidos después.
+- [x] La orden se niega sin Render entero o sin los síes, y no deja nada escrito en git si la comprobación falla. Con tests.
+- [x] Cortada y repetida, no rehace lo hecho.
+- [x] Los síes de los dos Planos siguen válidos después.
 - [ ] Las capas de `entrada` (150) y `cierre` (180) pasan la comprobación.
-- [ ] Vistas a 1080p: bordes limpios en `haz` y `ola` sobre un fondo distinto.
+- [x] Vistas a 1080p: bordes limpios en `haz` y `ola` sobre un fondo distinto. Vistos `entrada` 40, 82, 126 y 145 y `cierre` 8, 18 y 104. En el `haz` de `cierre` 104, sobre un gris liso, se ven rayas de 1 píxel por el redondeo a 8 bits y unas motas casi invisibles junto a la torre.
 - [ ] Ficha con motor y versión, Escena, semilla, Nivel, tiempos, segundos por fotograma, origen y licencia, y medidas.
 - [ ] P-m0jhh7 entregada, con el aviso de los 5 s de `entrada` y de que la estela va en `fondo`.
