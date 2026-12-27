@@ -83,7 +83,7 @@ def _preparar(destino, trabajo):
                     "la orden")
     # La marca, antes que las carpetas de las capas: un corte en medio no las deja sin dueño.
     _escribir(marca, codigo + "\n")
-    for carpeta in [destino / c for c in CAPAS] + [trabajo / c for c in CRUDAS]:
+    for carpeta in [_mezcla(trabajo) / c for c in CAPAS] + [trabajo / c for c in CRUDAS]:
         carpeta.mkdir(parents=True, exist_ok=True)
     for resto in [*destino.rglob("*.parcial.*"), *destino.rglob("*.parcial")]:
         resto.unlink()
@@ -91,9 +91,14 @@ def _preparar(destino, trabajo):
         _copiar(p.PAQUETE / guion, trabajo / guion)
 
 
+def _mezcla(trabajo):
+    """Donde mezcla este código, con sus PNG y sus medidas: si cambia, se mezcla todo otra vez, sin volver a sacar nada
+    de Blender ni tocar lo entregado."""
+    return trabajo / f"mezcla-{_sha(p.PAQUETE / 'mezcla_capas.py')[:12]}"
+
+
 def _medidas(trabajo):
-    """Cada código de mezcla, con las suyas: si cambia, se mezcla todo otra vez, sin volver a sacar nada de Blender."""
-    return trabajo / f"medidas-{_sha(p.PAQUETE / 'mezcla_capas.py')[:12]}.jsonl"
+    return _mezcla(trabajo) / "medidas.jsonl"
 
 
 def leer_medidas(ruta):
@@ -112,17 +117,18 @@ def leer_medidas(ruta):
     return medidas
 
 
-def _mezclados(destino, trabajo, ola):
+def _mezclados(trabajo, ola):
     def entero(n):
-        return all(png_completo(destino / c / f"{n:04d}.png")
+        return all(png_completo(_mezcla(trabajo) / c / f"{n:04d}.png")
                    for c in CAPAS if c not in DE_LA_OLA or ola[0] <= n <= ola[1])
 
     return {n for n in leer_medidas(_medidas(trabajo)) if entero(n)}
 
 
-def _sacar(serie, destino, trabajo, ola, tanda, cerrojo):
+def _sacar(serie, trabajo, ola, tanda, cerrojo):
     plano = serie.plano
-    pedido = {"serie": str(serie.ruta), "trabajo": str(trabajo), "destino": str(destino), "nivel": serie.nivel,
+    pedido = {"serie": str(serie.ruta), "trabajo": str(trabajo), "destino": str(_mezcla(trabajo)),
+              "nivel": serie.nivel,
               "plano": dict(plano.entrada, escena=plano.escena, nombre=plano.nombre), "valores": serie.valores,
               "motor": p.motor(), "ola": ola, "medidas": str(_medidas(trabajo))}
     for capa in CRUDAS:
@@ -132,8 +138,8 @@ def _sacar(serie, destino, trabajo, ola, tanda, cerrojo):
         pendientes = sorted(set(fotogramas_de(capa, plano.frames, ola)) - hechos())
         tandas.en_tandas(serie.cfg, pendientes, hechos, tanda, cerrojo, trabajo, trabajo / "dentro_capas.py",
                          dict(pedido, capa=capa), rotulo=f" de {capa}")
-    pendientes = sorted(set(range(plano.frames)) - _mezclados(destino, trabajo, ola))
-    tandas.en_tandas(serie.cfg, pendientes, lambda: _mezclados(destino, trabajo, ola), tanda, cerrojo, trabajo,
+    pendientes = sorted(set(range(plano.frames)) - _mezclados(trabajo, ola))
+    tandas.en_tandas(serie.cfg, pendientes, lambda: _mezclados(trabajo, ola), tanda, cerrojo, trabajo,
                      trabajo / "mezcla_capas.py", pedido, recurso="cpu", rotulo=" de mezcla")
 
 
@@ -242,15 +248,36 @@ def _ficha(serie, ola, medidas, sumas, origen):
     }
 
 
-def _entregar(serie, destino, ola, medidas, origen):
-    plano = serie.plano
-    _copiar(serie.video, destino / "video.mp4")
-    finales = ["video.mp4"] + [f"{c}/{n:04d}.png" for c in CAPAS for n in fotogramas_de(c, plano.frames, ola)]
-    sumas = "".join(f"{_sha(destino / rel)}  {rel}\n" for rel in sorted(finales))
+def _finales(frames, ola):
+    return [f"{c}/{n:04d}.png" for c in CAPAS for n in fotogramas_de(c, frames, ola)]
+
+
+def _entregar(serie, destino, trabajo, ola, medidas, origen):
+    """Copia a `destino` lo mezclado que falte o difiera y escribe las sumas y la Ficha, al final."""
+    plano, mezcla = serie.plano, _mezcla(trabajo)
+    fuentes = {"video.mp4": serie.video, **{rel: mezcla / rel for rel in _finales(plano.frames, ola)}}
+    huellas = {rel: _sha(fuente) for rel, fuente in fuentes.items()}
+    sumas = "".join(f"{huellas[rel]}  {rel}\n" for rel in sorted(fuentes))
+    distintos = [rel for rel in sorted(fuentes)
+                 if not (destino / rel).is_file() or _sha(destino / rel) != huellas[rel]]
+    if distintos:
+        # Antes de tocar nada: un corte a mitad deja la entrega sin sumas, no con unas que ya no son las suyas.
+        (destino / "sumas.sha256").unlink(missing_ok=True)
+        asegurar(destino)
+        for rel in distintos:
+            (destino / rel).parent.mkdir(exist_ok=True)
+            _copiar(fuentes[rel], destino / rel)
+    fallos = _comprobar_archivos(destino, plano.frames, serie.tamano(), ola)
+    if fallos:
+        raise Fallo(f"lo copiado en {destino} no está como tiene que estar; no se escriben la Ficha ni las sumas:\n"
+                    + "\n".join("- " + f for f in fallos))
     _escribir(destino / "sumas.sha256", sumas)
     ficha = _entregas() / plano.escena / f"{plano.nombre}.json"
     _escribir(ficha.with_suffix(".sha256"), sumas)
     _escribir(ficha, json.dumps(_ficha(serie, ola, medidas, sumas, origen), indent=2, ensure_ascii=False) + "\n")
+    for vieja in trabajo.glob("mezcla-*"):
+        if vieja != mezcla and vieja.is_dir() and not vieja.is_symlink():
+            shutil.rmtree(vieja)
     print(f"Capas de {plano.id} en {serie.nivel}: {destino}\nFicha: {ficha}")
 
 
@@ -268,14 +295,16 @@ def hacer(serie, tanda):
         comprobar_montaje(cfg)
         _preparar(destino, trabajo)
         # Por fotograma, a ojo: tres Renders (fondo dos veces y haz), y ocho más en los de la ola.
-        pendientes = set(range(plano.frames)) - _mezclados(destino, trabajo, ola)
+        pendientes = set(range(plano.frames)) - _mezclados(trabajo, ola)
         media = sum(serie.fotograma(n).stat().st_size for n in range(plano.frames)) / plano.frames
         de_ola = len(pendientes & set(fotogramas_de("ola", plano.frames, ola)))
-        serie.hay_sitio(int(media * (3 * len(pendientes) + 8 * de_ola)) + 500_000_000)
-        _sacar(serie, destino, trabajo, ola, tanda, cerrojo)
+        # Y la copia en `destino` de cada capa final que no esté, aunque ya no quede nada que mezclar.
+        sin_copia = sum(not (destino / rel).is_file() for rel in _finales(plano.frames, ola))
+        serie.hay_sitio(int(media * (3 * len(pendientes) + 8 * de_ola + sin_copia)) + 500_000_000)
+        _sacar(serie, trabajo, ola, tanda, cerrojo)
         medidas = leer_medidas(_medidas(trabajo))
-        fallos = comprobar(destino, plano.frames, serie.tamano(), ola, medidas)
+        fallos = comprobar(_mezcla(trabajo), plano.frames, serie.tamano(), ola, medidas)
         if fallos:
             raise Fallo("las capas no pasan la comprobación; no se escriben la Ficha ni las sumas:\n"
                         + "\n".join("- " + f for f in fallos))
-        _entregar(serie, destino, ola, medidas, origen)
+        _entregar(serie, destino, trabajo, ola, medidas, origen)

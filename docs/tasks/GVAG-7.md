@@ -34,7 +34,9 @@ Además, `video.mp4` (el del Render) y `sumas.sha256`. En git, `entregas/<escena
    montaje se queda a 1 nivel como mucho en los tres. Con 2 aún quedan 98 en `cierre` 104: se deja en 1.
 5. **La `ola` se ajusta a la mezcla en sRGB**, que es la de los montadores: Blender mezcla en luz lineal y sus bordes, montados en sRGB, cambiarían. Donde detrás va el vídeo se deja el alfa de Blender. `ola-borde` y lo que
    tapa la ola (`cubre`) van con el alfa de la `ola` entregada, no con el de Blender.
-6. **La comprobación es parte de la orden:** sin ella en verde no se escriben la Ficha ni las sumas.
+6. **La comprobación es parte de la orden:** sin ella en verde no se escriben la Ficha ni las sumas, ni se toca lo entregado.
+   Se mezcla aparte, en `.trabajo/mezcla-<código de mezcla_capas.py>/`, y solo en verde se copia a la entrega lo que falte o
+   difiera; antes se borran sus sumas, así que un corte a mitad la deja sin ellas y se repite la orden.
 7. **El canto va también dentro del agua:** el material `agua` lo mezcla junto a cada roto del labio. En `ola-borde`, una mezcla
    de color cuyo segundo color es el del canto conserva su factor, sobre negro y con blanco.
 
@@ -49,7 +51,7 @@ Además, `video.mp4` (el del Render) y `sumas.sha256`. En git, `entregas/<escena
 
 - Número exacto de cada capa, sin huecos ni sobrantes; 1920×1080 y 8 bits; RGBA en `haz` y `ola`.
 - Sin repetidos seguidos en `fondo`. En `haz` solo valen iguales los vacíos.
-- Montadas (`fondo`, `haz`, color del hueco con la máscara, `ola`) contra el Render aprobado: como mucho el 0,05 % de los píxeles a más de 2 niveles, en todos los fotogramas. Los bordes a medias de la ola sobre el vídeo llevan el alfa de Blender (decisión 5) y se comprueban como él los mezcla, en luz lineal: en sRGB se iba hasta el 0,35 % (`cierre` 6) por la cuenta, no por la capa; en lineal, el 0,028 %.
+- Montadas (`fondo`, `haz`, color del hueco con la máscara, `ola`) contra el Render aprobado: como mucho el 0,05 % de los píxeles a más de 2 niveles, en todos los fotogramas. Los bordes a medias de la ola sobre el vídeo llevan el alfa de Blender (decisión 5) y se comprueban como él los mezcla, en luz lineal: en sRGB se iba hasta el 0,447 % (`cierre` 8) por la cuenta, no por la capa; en lineal, el 0,040 %.
 - Donde no hay cono a la vista (se apunta al sacar `fondo`), `haz` está vacío: si no, a `fondo` le falta algo del Render.
 - `ola-borde` no sale vacío donde la ola se ve y no tapa todo el cuadro.
 - La máscara empieza y acaba donde toca: en `entrada`, de negra a blanca; en `cierre`, de blanca a negra; y solo cambia mientras la ola tapa todo el cuadro.

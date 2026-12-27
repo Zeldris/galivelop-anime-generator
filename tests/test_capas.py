@@ -1,5 +1,6 @@
 import hashlib
 import json
+import shutil
 import struct
 import sys
 import tempfile
@@ -135,7 +136,7 @@ class Capas(Arbol):
         self.assertIsNone(vistos["ola"][0]["colores"]["agua"]["a"])
 
     def medidas(self):
-        return capas.leer_medidas(next((self.destino() / ".trabajo").glob("medidas-*.jsonl")))
+        return capas.leer_medidas(next((self.destino() / ".trabajo").glob("mezcla-*/medidas.jsonl")))
 
     def test_apunta_si_habia_cono(self):
         self.con_render()
@@ -160,9 +161,11 @@ class Capas(Arbol):
 
         with mock.patch.object(Path, "mkdir", cortar), self.assertRaises(KeyboardInterrupt):
             capas._preparar(destino, trabajo)
-        self.assertTrue((destino / "fondo").is_dir())
+        mezcla, = trabajo.glob("mezcla-*")
+        self.assertTrue((mezcla / "fondo").is_dir())
         capas._preparar(destino, trabajo)
-        self.assertTrue((destino / "haz").is_dir())
+        self.assertTrue((mezcla / "haz").is_dir())
+        self.assertEqual([f.name for f in destino.iterdir()], [".trabajo"])
 
     def test_capas_sin_marca_siguen_sin_mezclarse(self):
         destino = self.tmp / "d"
@@ -203,6 +206,128 @@ class Capas(Arbol):
         self.assertEqual(self.renders("fondo") + self.renders("ola"), [])
         self.assertEqual([d["n"] for d in self.apuntes("mezcla")], list(range(6)))
         self.assertEqual(self.foto(self.destino() / ".trabajo" / "fondo"), crudas)
+
+    def entregado(self):
+        """Lo que ve vídeo: la entrega sin `.trabajo`, y la Ficha y las sumas de git."""
+        entrega = {k: v for k, v in self.foto(self.destino()).items() if not k.startswith(".trabajo")}
+        return entrega, self.foto(self.entregas)
+
+    def otra_mezcla(self):
+        """Cambia el código de mezcla; devuelve cómo volver al de antes."""
+        guion = self.repo / "gvag" / "mezcla_capas.py"
+        antes = guion.read_text(encoding="utf-8")
+        guion.write_text(antes + "# otra\n", encoding="utf-8")
+        return lambda: guion.write_text(antes, encoding="utf-8")
+
+    def mezclas(self):
+        return sorted(f.name for f in (self.destino() / ".trabajo").glob("mezcla-*") if f.is_dir())
+
+    def sumas_casan(self):
+        sumas = (self.destino() / "sumas.sha256").read_text()
+        for linea in sumas.splitlines():
+            suma, rel = linea.split("  ")
+            self.assertEqual(hashlib.sha256((self.destino() / rel).read_bytes()).hexdigest(), suma, rel)
+        self.assertEqual((self.entregas / "uno.sha256").read_text(), sumas)
+
+    def test_otra_mezcla_que_no_pasa_no_toca_lo_entregado(self):
+        self.con_render()
+        self.capas()
+        antes = self.entregado()
+        self.otra_mezcla()
+        self.no_capas("montaje: en el 1, el 1.500 %", GVAG_MEZCLA="mal", GVAG_HAZ="9")
+        self.assertEqual(self.entregado(), antes)
+
+    def test_otra_mezcla_cortada_no_toca_lo_entregado(self):
+        self.con_render()
+        self.capas()
+        antes = self.entregado()
+        self.otra_mezcla()
+        self.no_capas("falló con código 11", GVAG_MEZCLA="muere:2", GVAG_HAZ="9")
+        self.assertEqual(self.entregado(), antes)
+
+    def test_volver_a_la_mezcla_de_antes_entrega_lo_que_ella_escribio(self):
+        self.con_render()
+        self.capas()
+        antes, _ = self.entregado()
+        volver = self.otra_mezcla()
+        self.no_capas("montaje: en el 1", GVAG_MEZCLA="mal", GVAG_HAZ="9")
+        volver()
+        self.registro.unlink()
+        self.capas()
+        despues, _ = self.entregado()
+        self.assertEqual({k: v[1] for k, v in despues.items()}, {k: v[1] for k, v in antes.items()})
+        self.assertEqual(self.apuntes("mezcla"), [])
+        self.sumas_casan()
+        self.assertEqual(len(self.mezclas()), 1)
+
+    def test_un_corte_al_copiar_deja_la_entrega_sin_sumas(self):
+        self.con_render()
+        self.capas()
+        vieja = (self.destino() / "haz" / "0000.png").read_bytes()
+        self.otra_mezcla()
+        corte = ("from gvag import capas\nreal = capas._copiar\n"
+                 "def cortar(origen, destino):\n"
+                 "    if destino.parts[-2:] == ('haz', '0004.png'):\n        os._exit(11)\n"
+                 "    real(origen, destino)\n"
+                 "capas._copiar = cortar")
+        r = self.parcheado(corte, "capas", "demo/uno", *NIVEL, GVAG_HAZ="9")
+        self.assertEqual(r.returncode, 11, r.stdout + r.stderr)
+        self.assertNotEqual((self.destino() / "haz" / "0000.png").read_bytes(), vieja)
+        self.assertFalse((self.destino() / "sumas.sha256").exists())
+        self.registro.unlink()
+        self.capas()
+        self.assertEqual(self.apuntes("gvrun"), [])
+        self.assertNotEqual((self.destino() / "haz" / "0005.png").read_bytes(), vieja)
+        self.sumas_casan()
+        self.assertEqual(len(self.mezclas()), 1)
+
+    def test_una_entrega_antigua_se_repite_sin_cambiar_nada(self):
+        self.con_render()
+        self.capas()
+        trabajo = self.destino() / ".trabajo"
+        # Como la dejaba la mezcla sobre la entrega: las medidas sueltas y sin carpeta de mezcla.
+        suelta = trabajo / f"medidas-{capas._sha(self.repo / 'gvag' / 'mezcla_capas.py')[:12]}.jsonl"
+        for mezcla in trabajo.glob("mezcla-*"):
+            if mezcla.is_dir():
+                (mezcla / "medidas.jsonl").rename(suelta)
+                shutil.rmtree(mezcla)
+        entrega, git = self.entregado()
+        self.registro.unlink()
+        self.capas()
+        self.assertEqual([d["n"] for d in self.apuntes("mezcla")], list(range(6)))
+        self.assertEqual(self.renders("fondo") + self.renders("ola"), [])
+        nueva, git_nuevo = self.entregado()
+        del entrega["sumas.sha256"]  # se vuelve a escribir, igual
+        self.assertEqual({k: nueva[k] for k in entrega}, entrega)
+        self.assertEqual({k: v[1] for k, v in git_nuevo.items()}, {k: v[1] for k, v in git.items()})
+        self.sumas_casan()
+        self.assertTrue(suelta.is_file())
+
+    def test_un_render_sin_video_no_esta_entero(self):
+        self.con_render()
+        serie, = self.series(nivel="estable")
+        (serie / "video.mp4").unlink()
+        self.no_capas("no está entero (falta el vídeo")
+        self.sin_entrega()
+
+    def test_la_copia_de_la_escena_cambiada_no_se_usa(self):
+        self.con_render()
+        serie, = self.series(nivel="estable")
+        with open(serie / "escena" / "escena.py", "a") as f:
+            f.write("# otra\n")
+        self.no_capas("ha cambiado: no se usa")
+        self.assertEqual(self.apuntes("gvrun"), [])
+        self.sin_entrega()
+
+    def test_un_plano_que_no_es_opaco_no_tiene_capas(self):
+        self.planos({"uno": dict(CON_OLA, background="transparent")})
+        self.con_render()
+        self.no_capas("solo se sacan de un Plano opaco")
+        self.sin_entrega()
+
+    def test_del_previo_no_salen_capas(self):
+        self.falla("las capas salen de un Render", "capas", "demo/uno", "--nivel", "previo")
+        self.assertFalse(self.salida.exists())
 
     def test_con_otro_codigo_no_se_mezcla(self):
         self.con_render()
