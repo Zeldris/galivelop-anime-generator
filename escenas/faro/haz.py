@@ -1,56 +1,91 @@
-"""El haz: el cono que se ve, el foco que alumbra de verdad y el halo de la linterna."""
+"""El haz que se ve, el foco que alumbra de verdad y el halo de la linterna.
+
+El haz es una lámina en `optica.PLANO`: nace en la lente, a lo ancho de ella, y solo lleva los rayos que salen por el
+cristal, entre la cúpula y la galería. El foco alumbra lo mismo que se ve.
+"""
 import math
 
 import bpy
 from mathutils import Matrix, Vector
 
 import optica
+import tiempos
 import tinta
+import torre
 from torre import LAMPARA
 
-LARGO = 30.0
-PLANO = Vector(optica.PLANO)
+LARGO = 30.0  # desde la lente
 SALIDA = 1.9  # el foco nace fuera del balcón
+FOCO_MINIMO = math.radians(1)  # Blender no los hace más estrechos
+RAYOS, PASOS = 180, 60
 
-_cono = _halo = _foco = None
+_haz = _halo = _foco = _ventana = None
 
 
-def construir(m, coleccion, lados=180, anillos=60):
-    global _cono, _halo, _foco
-    vertices, giro = [], []
-    for j in range(anillos + 1):
-        h = 0.3 + (LARGO - 0.3) * j / anillos
-        vertices += [(h * math.cos(i / lados * math.tau), h * math.sin(i / lados * math.tau), h) for i in range(lados)]
-        giro += [abs(2 * i / lados - 1) for i in range(lados)]
-    caras = [(j * lados + i, j * lados + (i + 1) % lados, (j + 1) * lados + (i + 1) % lados, (j + 1) * lados + i)
-             for j in range(anillos) for i in range(lados)]
-    _cono = tinta.malla("haz", vertices, caras, m["haz"], coleccion, 180)
-    _cono.data.attributes.new("giro", "FLOAT", "POINT").data.foreach_set("value", giro)
+def construir(m, coleccion, toma):
+    global _haz, _halo, _foco, _ventana
+    _ventana = torre.ventana(toma)
+    ancho = RAYOS + 1
+    caras = [(j * ancho + i, j * ancho + i + 1, (j + 1) * ancho + i + 1, (j + 1) * ancho + i)
+             for j in range(PASOS) for i in range(RAYOS)]
+    _haz = tinta.malla("haz", [(0, 0, 0)] * (ancho * (PASOS + 1)), caras, m["haz"], coleccion)
+    for nombre in ("giro", "lejos"):
+        _haz.data.attributes.new(nombre, "FLOAT", "POINT")
     _halo = tinta.malla("halo", [(-1, -1, 0), (1, -1, 0), (1, 1, 0), (-1, 1, 0)], [(0, 1, 2, 3)], m["halo"], coleccion)
-    _cono.visible_shadow = _halo.visible_shadow = False
+    _haz.visible_shadow = _halo.visible_shadow = False
     _foco = bpy.data.objects.new("foco", bpy.data.lights.new("foco", "SPOT"))
     _foco.data.color, _foco.data.spot_blend, _foco.data.shadow_soft_size = (0.62, 0.88, 1.0), 0.12, 0.05
     coleccion.objects.link(_foco)
 
 
-def apuntar(m, ojo, rayo, linterna, v):
-    """`ojo` y `rayo(x, y)` son los de la cámara de este fotograma; `v`, los valores de `tiempos`."""
-    eje, medio = optica.cono(ojo, rayo, linterna, v.angulo, v.medio)
-    eje, ojo = Vector(eje), Vector(ojo)
-    giro = Matrix((PLANO.cross(eje), PLANO, eje)).transposed().to_4x4()
-    abre = math.tan(medio)
-    _cono.matrix_world = Matrix.Translation(LAMPARA) @ giro @ Matrix.Diagonal((abre, abre, 1, 1))
-    _cono.hide_render = v.haz == 0
-    tinta.poner(m["haz"], "intensidad", v.haz)
+def _extender(toma, x, v, primero, ultimo):
+    """Pone la lámina entre esos dos rayos. Cada uno guarda su `giro`: el recorte no mueve los trazos."""
+    linterna, sitios, giros, lejos = tiempos.LINTERNA[toma], [], [], []
+    rayos = []
+    for i in range(RAYOS + 1):
+        s = primero + (ultimo - primero) * i / RAYOS
+        (px, py), hacia = optica.rayo_del_haz(linterna, v.angulo, v.medio, torre.radio_del_haz(), s)
+        c, d = math.cos(math.radians(hacia)), math.sin(math.radians(hacia))
+        nace, otro = (Vector(optica.en_plano(toma, x, px + k * c, py + k * d)) for k in (0, 100))
+        rayos.append((nace, (otro - nace).normalized(), math.acos(-min(max(s, -1.0), 1.0)) / math.pi))
+    for j in range(PASOS + 1):
+        h = LARGO * j / PASOS
+        for nace, hacia, giro in rayos:
+            sitios.extend(nace + h * hacia)
+            giros.append(giro)
+            lejos.append(h)
+    _haz.data.vertices.foreach_set("co", sitios)
+    _haz.data.attributes["giro"].data.foreach_set("value", giros)
+    _haz.data.attributes["lejos"].data.foreach_set("value", lejos)
+    _haz.data.update()
 
-    hacia = (ojo - LAMPARA).normalized()
-    _halo.matrix_world = (Matrix.Translation(LAMPARA + hacia * 1.3) @ hacia.to_track_quat("Z", "Y").to_matrix().to_4x4()
-                          @ Matrix.Diagonal((1.5, 1.5, 1.5, 1)))
-    tinta.poner(m["halo"], "intensidad", 0.45 * v.linterna)
 
-    # Abierto lo justo para llegar al agua tan ancho como el cono que se ve.
+def _alumbrar(toma, x, v, primero, ultimo):
+    """El foco, abierto lo justo para llegar al agua tan ancho como lo que se ve."""
+    ojo = (x, -optica.DISTANCIA, optica.OJO)
+    eje, medio = optica.cono(ojo, lambda px, py: optica.rayo(toma, x, px, py), tiempos.LINTERNA[toma],
+                             v.angulo + v.medio * (primero + ultimo) / 2, v.medio * (ultimo - primero) / 2)
+    eje = Vector(eje)
     agua = min(LAMPARA.z / max(-eje.z, 1e-6), LARGO)
     _foco.matrix_world = (Matrix.Translation(LAMPARA + eje * SALIDA)
                           @ (-eje).to_track_quat("Z", "Y").to_matrix().to_4x4())
-    _foco.data.spot_size = 2 * math.atan(abre * agua / (agua - SALIDA))
-    _foco.data.energy = 5200 * v.haz
+    abre = 2 * math.atan(math.tan(medio) * agua / (agua - SALIDA))
+    _foco.data.spot_size = max(abre, FOCO_MINIMO)
+    _foco.data.energy = 5200 * v.haz * min(abre / FOCO_MINIMO, 1.0)
+
+
+def apuntar(m, toma, x, v):
+    """Con la cámara en `x`; `v`, los valores de `tiempos`."""
+    arriba, abajo = ([optica.proyecta(toma, x, p) for p in puntos] for puntos in _ventana)
+    sale = optica.abertura(tiempos.LINTERNA[toma], v.angulo, v.medio, torre.radio_del_haz(), arriba, abajo)
+    _haz.hide_render = sale is None or v.haz == 0
+    _foco.data.energy = 0.0
+    if not _haz.hide_render:
+        _extender(toma, x, v, *sale)
+        _alumbrar(toma, x, v, *sale)
+    tinta.poner(m["haz"], "intensidad", v.haz)
+
+    hacia = (Vector((x, -optica.DISTANCIA, optica.OJO)) - LAMPARA).normalized()
+    _halo.matrix_world = (Matrix.Translation(LAMPARA + hacia * 1.3) @ hacia.to_track_quat("Z", "Y").to_matrix().to_4x4()
+                          @ Matrix.Diagonal((1.2, 1.2, 1.2, 1)))
+    tinta.poner(m["halo"], "intensidad", 0.45 * v.linterna)
