@@ -180,7 +180,8 @@ def _comprobar_mascara(medidas, frames, ola):
         if (ahora["mascara"][2] - antes["mascara"][2]) * (1 if sube else -1) < 0:
             fallos.append(f"ola-mascara: en el {n} lo blanco da marcha atrás")
         if ahora["huellas"]["ola-mascara"] != antes["huellas"]["ola-mascara"] and ahora["cubre"] < TOPE_OLA:
-            fallos.append(f"ola-mascara: cambia en el {n} y la ola solo tapa el {ahora['cubre'] * 100:.2f} % del cuadro")
+            tapa = f"{ahora['cubre'] * 100:.2f} %"
+            fallos.append(f"ola-mascara: cambia en el {n} y la ola solo tapa el {tapa} del cuadro")
     return fallos
 
 
