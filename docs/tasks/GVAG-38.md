@@ -75,6 +75,12 @@ A ojo, sobre una hoja con cuatro fotos de Wikimedia Commons a la misma altura:
 - **Piedra y cornisas:** la real tiene sillares pequeños y aleros finos; la nuestra, bloques grandes, rayas onduladas y molduras gruesas.
 - **Falta** la garita con cúpula junto al tercer cuerpo.
 
+Propuesta, **sin confirmar por la persona**: primero la torre con sus proporciones reales y después la lámpara y el haz ajustados a ella, naciendo de la lente; la luz se movería un poco en
+pantalla y habría que comprobar los rótulos. Antes de repetir los Previos, una fija junto a las fotos.
+
+La hoja está fuera de git, en la carpeta de salidas, `comparaciones/torre-de-hercules.png`. Fotos de Commons, solo de referencia: «A Coruña - Torre de Hércules 02.JPG»,
+«Torre de Hercules, A Coruna, Spain 06-2024.jpg», «Πύργος του Ηρακλή 2026-08-10 2936.jpg» y «A coruna torre de hercules sunset.jpg».
+
 ## Ojo
 
 - `tests/test_faro.py` da por hecho que lo más ancho de la torre está a 100 px de la linterna, para que las gaviotas no la toquen: con la Torre hay que ajustarlo, y quizá `vuelo.py`.
