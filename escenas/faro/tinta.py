@@ -15,9 +15,6 @@ from dia import CIELO, GRIS, HONDO, NOCHE, PAPEL, rgb
 # La ola de la transición. Para teñirla de otro proyecto se cambia `canto`, y solo eso.
 OLA = {
     "canto": CIELO,
-    "espuma": PAPEL, "sombra": "#9fb9c6",  # la espuma y sus trazos
-    "hondo": "#0a1c28", "agua": "#0d3a55",  # el cuerpo, en sombra y a la luz
-    "linea": "#1f6f97", "brillo": "#dceef6",  # las líneas grabadas, en sombra y a la luz
     "video": "#cfd8dd",  # provisional: hace de vídeo hasta que GVAG-7 saque la máscara
 }
 
@@ -201,10 +198,10 @@ class Nodos:
         self.enlaces.new(mezcla.outputs[0], self.salida.inputs[0])
         return self.material
 
-    def grietas(self, v, escala):
+    def grietas(self, v, escala, dimensiones="2D"):
         """Distancia a la pared más cercana de un panal irregular."""
         nodo = self.nuevo("TexVoronoi")
-        nodo.voronoi_dimensions, nodo.feature = "2D", "DISTANCE_TO_EDGE"
+        nodo.voronoi_dimensions, nodo.feature = dimensiones, "DISTANCE_TO_EDGE"
         self.conectar(nodo.inputs["Vector"], v)
         nodo.inputs["Scale"].default_value = escala
         return nodo.outputs["Distance"]
@@ -472,63 +469,138 @@ def _contorno():
     return g.liso(g.tono("contorno"))
 
 
-def _ola():
-    """En px de la lámina: `s` cruza las líneas y `q` baja por ellas desde el canto."""
-    g = Nodos("ola")
-    s, q, luz, orilla, resta = (g.atributo(x) for x in ("s", "q", "luz", "orilla", "resta"))
-    tiempo = g.mat("MULTIPLY", g.valor("segundos"), 60.0)
-    agua = g.junta(s, q, 0.0)
+def _px(g, x, ancho=2.0):
+    """De 0 a 1 en `ancho` px alrededor de 0."""
+    return g.mat("MULTIPLY_ADD", x, 1 / ancho, 0.5, tope=True)
 
-    def paso(x, ancho):
-        """De 0 a 1 en `ancho` px alrededor de 0."""
-        return g.mat("MULTIPLY_ADD", x, 1 / ancho, 0.5, tope=True)
 
-    def centrado(v, escala, estira, detalle=2.0):
-        return g.mat("SUBTRACT", g.ruido(v, escala, detalle, 0.55, estira), 0.5)
+def _pasos(g, tono, colores, ancho=0.10):
+    """Tonos planos: de `colores[i - 1]` a `colores[i]` al pasar `tono` de `i`."""
+    color = colores[0]
+    for i, otro in enumerate(colores[1:], 1):
+        color = g.mezcla(_canto_neto(g, g.mat("SUBTRACT", tono, i), 1 / ancho), color, otro)
+    return color
 
-    def curvado(v, escala, px):
-        """El mismo sitio, corrido unos px: las celdas dejan de tener lados rectos."""
-        otro = g.vec("ADD", v, (531.0, 217.0, 0.0))
-        corre = g.junta(centrado(v, escala, (1, 1, 1)), centrado(otro, escala, (1, 1, 1)), 0.0)
-        return g.vec("ADD", v, g.vec("MULTIPLY", corre, (px, px, 0.0)))
 
-    # El cuerpo: líneas que engordan con la luz.
-    temblor = g.mat("MULTIPLY", centrado(agua, 0.01, (1, 0.45, 1)), 5.0)
-    luz = g.mat("ADD", luz, g.mat("MULTIPLY", centrado(agua, 0.02, (1, 0.25, 1), 3.0), 0.55))
-    onda = g.onda(g.mat("ADD", g.mat("DIVIDE", s, 13.0), temblor))
-    linea = g.mat("MULTIPLY_ADD", g.mat("SUBTRACT", luz, onda), 5.0, 0.5, tope=True)
-    clara = g.mezcla(g.mat("MULTIPLY_ADD", luz, 1.7, -0.45, tope=True), rgb(OLA["linea"]), rgb(OLA["brillo"]))
-    cuerpo = g.mezcla(linea, g.mezcla(g.mat("MAXIMUM", luz, 0.0, tope=True), rgb(OLA["hondo"]), rgb(OLA["agua"])), clara)
+class _Ola(Nodos):
+    """El agua de la ola, en milésimas de su altura: `s` corre por la cresta y `q` sube con el agua."""
 
-    # La espuma de la cresta: maciza en el canto, con dedos que bajan por la cara y encaje que se rompe.
-    canto = g.mat("MULTIPLY_ADD", centrado(agua, 0.035, (1, 1, 1), 3.0), 46.0, orilla)
-    dedos = g.mat("MULTIPLY_ADD", centrado(agua, 0.03, (1, 0.22, 1), 3.0), 3.6, 0.75)
-    hasta = g.mat("SUBTRACT", g.mat("MULTIPLY", g.atributo("espuma"), dedos), canto)
-    movida = g.junta(s, g.mat("SUBTRACT", q, tiempo), 0.0)
-    red = g.mat("MULTIPLY", g.grietas(curvado(movida, 0.03, 60.0), 0.03), 33.0)
-    encaje = g.mat("SUBTRACT", g.mat("MULTIPLY_ADD", hasta, 0.09, 5.5), red)
-    encaje = g.mat("MINIMUM", encaje, g.mat("MULTIPLY_ADD", hasta, 0.1, 5.0))
+    def __init__(self, nombre):
+        super().__init__(nombre)
+        self.s, self.q, self.segundos = self.atributo("s"), self.atributo("q"), self.valor("segundos")
 
-    # El borde de abajo: el agua se abre en un encaje que se deshace en flecos.
-    bajo = g.junta(s, resta, 0.0)
-    abre = g.mat("MULTIPLY_ADD", centrado(bajo, 0.008, (1, 0.5, 1), 3.0), 330.0, resta)
-    celda = g.mat("MULTIPLY", g.grietas(curvado(bajo, 0.016, 110.0), 0.021), 48.0)
-    fleco = g.mat("SUBTRACT", g.mat("MULTIPLY_ADD", abre, 0.10, 12.0), celda)
-    # Las hebras se cortan, más cuanto más lejos.
-    corte = g.mat("MULTIPLY_ADD", centrado(bajo, 0.03, (1, 1, 1)), 60.0, g.mat("MULTIPLY_ADD", abre, 0.22, 17.0))
-    fleco = g.mat("MINIMUM", fleco, corte)
-    solida = g.mat("SUBTRACT", abre, 40.0)
-    queda = g.mat("MAXIMUM", fleco, solida)
-    sube = g.mat("MULTIPLY_ADD", centrado(agua, 0.03, (1, 0.16, 1), 3.0), 420.0, g.mat("SUBTRACT", 120.0, abre))
-    blanco = g.mat("MULTIPLY", paso(g.mat("SUBTRACT", fleco, 3.0), 1.5), paso(sube, 2.0))
+    def sobre(self, estira, corre=0.0, ritmo=0.0, detalle=2.0, lejos=0.0):
+        """Ruido centrado en cero sobre el agua; `corre`: milésimas por segundo que sube con ella."""
+        q = self.mat("MULTIPLY_ADD", self.segundos, -corre, self.q)
+        sitio = self.junta(self.mat("ADD", self.s, lejos), q, 0.0)
+        return self.mat("SUBTRACT", self.ruido(sitio, 1.0, detalle, 0.55, (*estira, 1.0),
+                                               self.mat("MULTIPLY", self.segundos, ritmo)), 0.5)
 
-    espuma = g.mat("MAXIMUM", g.mat("MAXIMUM", paso(hasta, 2.0), paso(encaje, 1.5)), blanco)
-    trazo = g.mat("MULTIPLY", g.mat("SUBTRACT", g.mat("SUBTRACT", 0.42, luz), onda), 5.0, tope=True)
-    color = g.mezcla(espuma, cuerpo, g.mezcla(trazo, rgb(OLA["espuma"]), rgb(OLA["sombra"])))
-    filo = g.mat("MAXIMUM", paso(g.mat("SUBTRACT", 7.0, canto), 1.5), paso(g.mat("SUBTRACT", 3.0, queda), 1.5))
-    color = g.mezcla(filo, color, rgb(OLA["canto"]))
-    hay = g.mat("MULTIPLY", g.mat("GREATER_THAN", canto, 0.0), g.mat("GREATER_THAN", queda, 0.0))
-    return g.calado(color, hay)
+    def red(self, escala, aplasta, corre, dobla):
+        """Distancia al hilo más cercano de un encaje de espuma, estirado con el agua."""
+        q = self.mat("MULTIPLY_ADD", self.segundos, -corre, self.q)
+        x = self.mat("MULTIPLY_ADD", self.sobre((0.009, 0.004), corre), dobla, self.s)
+        y = self.mat("MULTIPLY_ADD", self.sobre((0.009, 0.004), corre, lejos=700.0), dobla, q)
+        return self.grietas(self.junta(x, self.mat("MULTIPLY", y, aplasta), 0.0), escala)
+
+    def hay_agua(self):
+        """Mayor que 0 donde hay agua: el labio se rompe en flecos, ventanas y gotas, y la cola, en jirones."""
+        # Unos trozos cuelgan mucho más que otros; cerca del filo, cuanto más menudo el ruido, más redondo lo que suelta.
+        cuelga = self.mat("MULTIPLY", self.sobre((0.0060, 0.0002), 0, 0.3, 2.0), 620.0)
+        fleco = self.mat("MULTIPLY_ADD", self.sobre((0.020, 0.0065), -260.0, 0.3, 3.0), 560.0, cuelga)
+        gota = self.mat("MULTIPLY_ADD", self.sobre((0.060, 0.030), -260.0, 0.3, 2.0, 900.0), 260.0, fleco)
+        labio = self.mat("ADD", self.atributo("filo"), self.mat("ADD", gota, -150.0))
+        cola = self.mat("MULTIPLY_ADD", self.sobre((0.004, 0.007), 0, 0.2, 4.0), 700.0, self.atributo("cola"))
+        cola = self.mat("SUBTRACT", cola, 190.0)
+        return self.mat("MINIMUM", labio, cola)
+
+
+def _agua():
+    """Por dentro, la cara y el tubo: tonos planos rotos a lo largo del agua, algo de línea y encaje. Por fuera, el labio."""
+    g = _Ola("agua")
+    tonos = [g.tono(f"ola_{i}") for i in range(6)]
+    blanca = [g.tono(f"espuma_{i}") for i in range(4)]
+    largo = g.sobre((0.0085, 0.0011), 900.0, 0.25, 3.0)
+    fino = g.sobre((0.030, 0.0022), 900.0, 0.25, 2.0)
+
+    # La cara.
+    tono = g.mat("ADD", g.atributo("tono"), g.mat("MULTIPLY_ADD", largo, 2.3, g.mat("MULTIPLY", fino, 1.5)))
+    cara = _pasos(g, g.mat("ADD", tono, 0.6), tonos)
+    # La línea sigue al agua que sube y engorda donde falta luz; donde sobra, no hay.
+    linea = g.onda(g.mat("MULTIPLY_ADD", g.sobre((0.004, 0.0009), 0, 0.2), 5.0, g.mat("DIVIDE", g.s, 23.0)))
+    falta = g.mat("MULTIPLY_ADD", tono, -0.13, g.mat("MULTIPLY_ADD", fino, 0.7, 0.33))
+    cara = g.mezcla(g.mat("MULTIPLY", g.mat("SUBTRACT", falta, linea), 7.0, tope=True), cara, g.tono("ola_linea"))
+    # Hilos de espuma que suben por la cara hasta la cresta.
+    cuanto = g.mat("ADD", g.atributo("encaje"), g.mat("MULTIPLY_ADD", largo, 1.7, g.mat("MULTIPLY", fino, 1.4)))
+    hilo = g.mat("MULTIPLY", g.red(0.024, 0.13, 900.0, 60.0), 41.0)
+    encaje = g.mat("SUBTRACT", g.mat("MULTIPLY_ADD", cuanto, 9.0, -6.0), hilo)
+    # El filo del labio, visto por dentro: blanco, con dedos que se meten en el agua.
+    dedos = g.mat("MULTIPLY_ADD", g.sobre((0.020, 0.0030), 0, 0.3, 4.0, 300.0), 480.0, 95.0)
+    filo = g.mat("SUBTRACT", dedos, g.mat("ADD", g.atributo("filo"), 0.0))
+    encaje = g.mat("MAXIMUM", encaje, g.mat("MULTIPLY", filo, 0.3))
+    cara = g.mezcla(_px(g, encaje), cara, g.mezcla(_canto_neto(g, g.mat("ADD", fino, 0.04)), blanca[3], blanca[2]))
+
+    # El labio que cae: hebras de espuma y, entre ellas, agua.
+    hay = g.hay_agua()
+    hebra = g.mat("MULTIPLY", g.sobre((0.008, 0.0011), -260.0, 0.3, 4.0), 9.0)
+    hebra = g.mat("MULTIPLY_ADD", g.sobre((0.035, 0.0040), -260.0, 0.3, 3.0), 5.0, hebra)
+    # Donde la lámina es fina, cerca de cada roto, la luz la atraviesa; el filo mismo es espuma.
+    fina = g.mat("MULTIPLY_ADD", hay, -1 / 260.0, 1.0, tope=True)
+    orla = g.mat("MULTIPLY_ADD", g.sobre((0.05, 0.02), -260.0, 0.3, 2.0), 90.0, hay)
+    orla = g.mat("MULTIPLY_ADD", orla, -1 / 14.0, 2.6, tope=True)
+    labio = g.mat("MULTIPLY_ADD", fina, -1.3, g.mat("ADD", hebra, 4.6))
+    labio = g.mat("MULTIPLY_ADD", g.atributo("luz"), -0.9, g.mat("MULTIPLY_ADD", orla, 3.5, labio))
+    labio = _pasos(g, labio, [tonos[2], tonos[3], tonos[4], tonos[5], *blanca[2:]])
+
+    dentro = g.geometria("Backfacing")
+    color = g.mezcla(dentro, cara, labio)
+    color = g.mezcla(_px(g, g.mat("SUBTRACT", 3.0, hay)), color, rgb(OLA["canto"]))
+    return g.calado(color, g.mat("GREATER_THAN", hay, 0.0))
+
+
+class _Borbotones(Nodos):
+    """La espuma rota, en milésimas de la altura de la ola: un sólido que rueda, y la superficie lo corta."""
+
+    def __init__(self, nombre):
+        super().__init__(nombre)
+        self.sitio = self.junta(self.atributo("s"), self.atributo("t"), self.atributo("q"))
+
+    def ruidos(self, escala, detalle=3.0, lejos=0.0):
+        sitio = self.vec("ADD", self.sitio, (lejos, 0.0, 0.0)) if lejos else self.sitio
+        return self.mat("SUBTRACT", self.ruido(sitio, escala, detalle, 0.55), 0.5)
+
+    def hay(self):
+        """Mayor que 0 donde hay espuma: la cola se rompe en jirones, y cada borbotón, por su filo."""
+        cola = self.mat("MULTIPLY_ADD", self.ruidos(0.0050, 5.0), 420.0, self.atributo("cola"))
+        muerde = self.mat("MULTIPLY_ADD", self.ruidos(0.045, 3.0, 350.0), -1.5, -0.16)
+        return self.mat("MINIMUM", cola, self.mat("ADD", self.atributo("borde"), muerde))
+
+
+def _espuma():
+    """Tonos planos: las masas de luz y sombra son de la malla; el dibujo solo les rompe el borde."""
+    g = _Borbotones("espuma")
+    # Vetas que se retuercen, como las del agua batida, y grano que muerde los bordes.
+    corre = g.junta(*(g.ruidos(0.007, 2.0, 700.0 * i) for i in range(3)))
+    sitio = g.vec("MULTIPLY", g.vec("ADD", g.sitio, g.vec("MULTIPLY", corre, (240.0,) * 3)), (0.022, 0.008, 0.008))
+    veta = g.mat("SUBTRACT", g.ruido(sitio, 1.0, 3.0, 0.6), 0.5)
+    pliegue = g.mat("MULTIPLY_ADD", g.mat("ABSOLUTE", veta), -9.0, 1.0, tope=True)
+    roza = g.mat("MULTIPLY_ADD", veta, 1.3, g.mat("MULTIPLY", g.ruidos(0.060, 2.0, 700.0), 1.0))
+    roza = g.mat("MULTIPLY_ADD", pliegue, -0.4, roza)
+    # En lo hondo, encaje: hilos claros que rodean huecos, más finos cuanto menos espuma.
+    tono = g.mat("ADD", g.atributo("tono"), roza)
+    hueco = g.grietas(g.vec("ADD", g.sitio, g.vec("MULTIPLY", corre, (190.0,) * 3)), 0.036, "3D")
+    grueso = g.mat("MULTIPLY_ADD", g.ruidos(0.012, 2.0, 1500.0), 1.15, 0.02)
+    hilo = g.mat("MULTIPLY", g.mat("SUBTRACT", grueso, hueco), 14.0, tope=True)
+    tono = g.mat("MULTIPLY_ADD", hilo, g.mat("MULTIPLY_ADD", tono, -0.8, 2.5, tope=True), tono)
+    color = _pasos(g, tono, [g.tono("ola_4"), *[g.tono(f"espuma_{i}") for i in range(4)]])
+    return g.calado(color, g.mat("GREATER_THAN", g.hay(), 0.0))
+
+
+def _canto_de(nombre):
+    """La línea que rodea la ola: rota por donde se rompe ella."""
+    g = _Ola("agua_canto") if nombre == "agua" else _Borbotones("espuma_canto")
+    hay = g.hay_agua() if nombre == "agua" else g.hay()
+    return g.calado(rgb(OLA["canto"]), g.mat("GREATER_THAN", hay, 0.0))
 
 
 def cielo():
@@ -677,7 +749,8 @@ def materiales():
         "hierro": _hierro(), "cupula": _alrededor("cupula", 40, 1.05, 0.12),
         "hueco": Nodos("hueco").liso(rgb("#081015")), "marco": _granito("marco", 9.0, 9.0, 0.0, 1.12),
         "lente": _lente(), "cristal": _cristal(), "haz": _haz(), "bruma": _bruma(), "halo": _halo(), "contorno": _contorno(),
-        "ola": _ola(), "gota": Nodos("gota").liso(rgb(OLA["espuma"])), "canto": Nodos("canto").liso(rgb(OLA["canto"])),
+        "agua": _agua(), "agua_canto": _canto_de("agua"), "espuma": _espuma(), "espuma_canto": _canto_de("espuma"),
+        "gota": _de_tono("gota", "espuma_3"), "canto": Nodos("canto").liso(rgb(OLA["canto"])),
         "video": Nodos("video").liso(rgb(OLA["video"])),
         # El muelle: el piso, claro; la testa y los pilotes, medios; lo de debajo, oscuro.
         "tabla": _madera("tabla", 1.36, 0.11, (5, 0.35, 5), 0.5), "testa": _corte("testa", (0, 2), 0.84),
