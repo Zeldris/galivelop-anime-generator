@@ -21,3 +21,8 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVAG-38, leve de la revisión: los tests de `Haz` miden los ángulos sin el recorte y nada prueba el 78 % y el 91 % de zona barrida; y los marcos de ventana en sombra pueden llevar una raya suelta (`_granito` en `tinta.py`: `juntas=0` no quita `trazo`).
 - GVAG-38: medir en los Previos la luz de la zona del texto en todo el tramo de GVAG-5 (`entrada` 50 a 71; `cierre` 100 y 110 a 179); con la torre nueva solo se midieron `entrada` 60 y `cierre` 130.
 - GVAG-42, leve de la revisión: `bruma._sumar` y `mar.alumbrar` no tienen test (usan numpy, que el Python del sistema no trae); no se toca el CI por esto.
+- GVAG-41, leve de la revisión, sin arreglar porque cambia la imagen aprobada: en `ola.py` (`_Pieza.poner`) el `lado` del canto celeste se aplica dos veces en `entrada` y la línea sale más fina.
+- GVAG-41, ídem: `borde.alto_pared` aplica `cae(ola)` solo con `c <= 0`; hay un escalón de hasta 76 px, tapado por la espuma.
+- GVAG-41, ídem: en `ola.py` (`_Borbotones.mover`) los borbotones van a una fila entera de la malla y avanzan desigual, de 12 a 24 px; se ve más en tramos largos.
+- GVAG-41, ídem: en `ola.py` (`_Espuma.masas`) el margen `1.3 * r` no cuenta `tuerce` y corta alguna masa.
+- GVAG-41, leve: ningún test pide que el labio rompa más con el tiempo (`rota` en `borde.rotura`).

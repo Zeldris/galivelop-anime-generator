@@ -22,11 +22,11 @@ persona (D-18) y los tiempos como datos. Aquí se construye y se mide; el Vision
 |---|---|
 | `planos.json` | `entrada` y `cierre`, a 30 fps, 1920×1080, `opaque`, semilla 7 |
 | `tiempos.py` | De `tiempos` y `n` saca los valores del fotograma. **Solo biblioteca estándar**, para probarlo en el check sin Blender |
-| `borde.py` | Por dónde van los bordes de la ola, en píxeles. **Solo biblioteca estándar**, como `tiempos.py` |
+| `borde.py` | Por dónde va la ola y qué forma tiene, en alturas de ola, y por dónde va la frontera con el vídeo. **Solo biblioteca estándar**, como `tiempos.py` |
 | `dia.py` | Los colores, el sol y la luz de ambiente según `noche`. **Solo biblioteca estándar**, como `tiempos.py` |
 | `optica.py` | Las cuentas de la cámara: horizonte, desvío de la lente, rayos y cono del haz. **Solo biblioteca estándar**, como `tiempos.py` |
 | `vuelo.py` | Por dónde va cada gaviota y cómo bate las alas, en píxeles. **Solo biblioteca estándar**, como `tiempos.py` |
-| `tinta.py` | Los materiales de grabado y los colores de la ola (`OLA`) |
+| `tinta.py` | Los materiales de grabado, y el canto y el hueco del vídeo de la ola (`OLA`); los tonos de su agua y su espuma están en `dia.TONOS` |
 | `torre.py`, `mar.py`, `haz.py`, `ola.py`, `muelle.py` | Torre y rocas; mar y espuma; haz, halo y foco; ola de la transición; muelle, consola y gaviotas |
 | `escena.py` | `montar` y `fotograma(n)`: cámara, luces y cielo, y pone lo que da `tiempos.py` |
 
@@ -63,7 +63,7 @@ Un cierre de 8 s tiene que salir cambiando solo `frames` y estas cifras.
    noche, y deja el vídeo. Mientras tapa el cuadro entero, y solo entonces, `borde.frontera` cruza por detrás: nunca se ve el corte. El hueco del vídeo se pinta liso, `#cfd8dd`.
 5. **Día y noche con el mismo material:** la línea aparece donde falta luz, así que el día es más luz, cielo de papel y contorno de tinta. El anochecer mueve el
    sol y cambia los colores; nunca funde dos imágenes.
-6. **Capas preparadas:** cada objeto cuelga de una colección `fondo`, `haz` u `ola`. Los colores de la ola, juntos en `tinta.OLA`: teñirla es cambiar `canto`.
+6. **Capas preparadas:** cada objeto cuelga de una colección `fondo`, `haz` u `ola`. Los tonos de su agua y su espuma están en `dia.TONOS`; en `tinta.OLA`, el canto y el hueco del vídeo: teñirla es cambiar `canto`.
 7. **El cielo del cierre en el fotograma 87:** el Encargo lo pide oscuro ahí, pero anochece del 78 al 110. Se cumple cuando importa: el haz llega al texto hacia
    el 100, y ahí ya es oscuro. Se le dice a vídeo con el Previo.
 

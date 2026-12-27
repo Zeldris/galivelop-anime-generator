@@ -117,22 +117,26 @@ class Haz(unittest.TestCase):
             self.assertEqual(vs[-1].linterna, 1, nombre)
 
 
+def llena_el_cuadro(v):
+    """Si en ese fotograma la ola tapa el cuadro ella sola."""
+    return v.ola is not None and all(borde.cima(x, v.ola) < 0 for x in range(0, borde.ANCHO + 1, 160))
+
+
 class Tramos(unittest.TestCase):
     def test_la_ola_solo_existe_en_su_tramo_y_llena_el_cuadro(self):
         for nombre, plano in PLANOS.items():
             a, b = plano["tiempos"]["ola"]
             vs = todos(plano)
             for n, v in enumerate(vs):
-                self.assertGreaterEqual(v.ola_delante, v.ola_detras)
-                self.assertEqual(v.ola_delante > 0 and v.ola_detras < 1, a < n < b, f"{nombre}, fotograma {n}")
-            self.assertTrue(any(v.ola_delante == 1 and v.ola_detras == 0 for v in vs), nombre)
+                self.assertEqual(v.ola is not None, a <= n <= b, f"{nombre}, fotograma {n}")
+            self.assertTrue(any(map(llena_el_cuadro, vs)), nombre)
 
     def test_la_ola_minima_llena_el_cuadro_empiece_donde_empiece(self):
         for a in range(5):
             plano = copy.deepcopy(LAMINA)
             plano["frames"] = a + tiempos.OLA_MINIMA + 1  # en `entrada` la ola acaba con el Plano
             plano["tiempos"].update(linterna=[0, 1], barrido=[1, 2], ola=[a, a + tiempos.OLA_MINIMA])
-            self.assertTrue(any(v.ola_delante == 1 and v.ola_detras == 0 for v in todos(plano)), a)
+            self.assertTrue(any(map(llena_el_cuadro, todos(plano))), a)
 
     def test_anochece_en_su_tramo_y_la_entrada_es_siempre_de_noche(self):
         self.assertEqual({v.noche for v in todos(ENTRADA)}, {1})
@@ -263,12 +267,13 @@ class Ola(unittest.TestCase):
     def test_empieza_y_acaba_fuera_del_cuadro(self):
         for ola in (0, 1):
             self.assertGreater(min(self.cimas(ola)), borde.ALTO, ola)
-        # Ni el pie de la espuma, que va por delante de la cresta: si asoma, desaparece de golpe.
+        # Ni el pie de la espuma, que va por delante de la cresta, ni los borbotones que sobresalen de él, de hasta
+        # unos 300 px: lo que asome desaparece de golpe.
         sitio, escala, _ = borde.paso(1)
-        for i in range(1, 25):  # ni el pie de la espuma, que se extiende hacia quien mira
+        for i in range(1, 25):
             c = borde.COLA + 0.1 * i
             pie = borde.proyecta(c, 0, borde.pie_espuma(c), sitio, escala)[0]
-            self.assertGreater(pie, borde.ANCHO + 60, c)
+            self.assertGreater(pie, borde.ANCHO + 300, c)
 
     def test_tapa_el_cuadro_entero_mientras_se_cambia_de_lado(self):
         """También lo que baja la cima al ondular y al romperse el labio: por eso el margen."""
