@@ -55,7 +55,7 @@ pide, en su equipo, desde un checkout de este repo.
 ## Aceptación
 
 - [ ] El Encargo de P-m0jhh7 pasa, y las dos Entregas ya hechas pasan contra él, con sus archivos.
-- [ ] Un Encargo para web (transparente, en bucle) y uno de Tarkor, en `docs/contrato.md`, pasan en un test.
-- [ ] Un Plano sin ola se entrega y pasa el comprobador.
-- [ ] Cada regla tiene un test que falla por su motivo.
-- [ ] `docs/contrato.md` explica a otro repo cómo pedir y cómo comprobar, sin leer nada más.
+- [x] Un Encargo para web (transparente, en bucle) y uno de Tarkor, en `docs/contrato.md`, pasan en un test.
+- [x] Un Plano sin ola se entrega y pasa el comprobador.
+- [x] Cada regla tiene un test que falla por su motivo.
+- [x] `docs/contrato.md` explica a otro repo cómo pedir y cómo comprobar, sin leer nada más.

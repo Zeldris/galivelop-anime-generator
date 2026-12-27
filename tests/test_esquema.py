@@ -54,11 +54,15 @@ class Esquema(unittest.TestCase):
         self.fallos(reglas, {"y": "no"}, "clave «y»", "y: tiene que ser un entero")
 
     def test_palabra_desconocida_aunque_el_dato_no_la_toque(self):
-        for reglas in ({"properties": {"a": {"format": "date"}}}, {"$defs": {"a": {"oneOf": []}}},
-                       {"items": {"uniqueItems": True}}, {"additionalProperties": True}, {"$ref": "otro.json"},
-                       {"properties": {"a": {"type": "fecha"}}}):
-            with self.assertRaises(esquema.EsquemaNoAdmitido, msg=reglas):
+        for reglas, motivo in (({"properties": {"a": {"format": "date"}}}, "palabras que no se conocen: format"),
+                               ({"$defs": {"a": {"oneOf": []}}}, "palabras que no se conocen: oneOf"),
+                               ({"items": {"uniqueItems": True}}, "palabras que no se conocen: uniqueItems"),
+                               ({"additionalProperties": True}, "un esquema tiene que ser un objeto"),
+                               ({"$ref": "otro.json"}, "«$ref» que no se sabe seguir: otro.json"),
+                               ({"properties": {"a": {"type": "fecha"}}}, "«type» desconocido: fecha")):
+            with self.subTest(motivo=motivo), self.assertRaises(esquema.EsquemaNoAdmitido) as e:
                 esquema.validar(reglas, {})
+            self.assertIn(motivo, str(e.exception))
 
     def test_los_esquemas_del_repo_solo_usan_lo_conocido(self):
         rutas = sorted((REPO / "gvag" / "esquemas").glob("*.json"))

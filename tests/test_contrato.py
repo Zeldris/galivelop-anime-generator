@@ -231,6 +231,11 @@ class Entrega(Base):
         self.mala(self.montar(huella="x", sobra=1), "huella", "clave desconocida «sobra»")
         self.falla(contrato.entrega, self.encargo(), motivos=["es un Encargo y aquí va una Entrega"])
 
+    def test_clave_repetida_en_la_ficha(self):
+        ficha = self.montar(nombre="otro.json")
+        texto = Path(ficha).read_text(encoding="utf-8").replace('"escena": ', '"escena": "x", "escena": ', 1)
+        self.mala(self.archivo("ficha/otro.json", texto), "la clave «escena» está repetida", "tiene que llamarse")
+
     def test_nombre_de_la_ficha(self):
         self.mala(self.montar(nombre="otro.json"), "tiene que llamarse uno.json")
 
@@ -246,7 +251,10 @@ class Entrega(Base):
         buenas = self.sumas
         self.mala(self.montar(sumas_sha256="a" * 64), "no es el «sumas_sha256»")
         Path(ficha).with_suffix(".sha256").unlink()
-        self.mala(ficha, "faltan las sumas")
+        self.mala(ficha, "faltan las sumas: no existe ")
+        Path(ficha).with_suffix(".sha256").mkdir()
+        self.mala(ficha, "faltan las sumas: ", "uno.sha256 no es un archivo")
+        Path(ficha).with_suffix(".sha256").rmdir()
         h = "a" * 64
         for linea, motivo in (("corta  x", "mal formada"), (f"{h} video.mp4", "mal formada"), ("", "mal formada"),
                               (f"{h}  a\r", "mal formada"), (f"{h}  a\0", "mal formada"),
@@ -351,6 +359,9 @@ class Entrega(Base):
         sumas = Path(ficha).with_name("uno.sha256")
         sumas.chmod(0)
         self.mala(ficha, "tiene que llamarse", "uno.sha256: Permission denied")
+        for ruta, orden in ((self.encargo(), contrato.encargo), (ficha, contrato.entrega)):
+            Path(ruta).chmod(0)
+            self.falla(orden, ruta, motivos=[f"no se puede leer {ruta}: Permission denied"])
 
     def test_repite_el_aviso_de_la_duracion(self):
         lineas = contrato.entrega(self.montar(), self.encargo(duracion_cerrada=False))

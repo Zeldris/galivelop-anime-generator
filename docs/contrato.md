@@ -66,6 +66,8 @@ Un `tramo` es `[primero, último]`, contando desde 0 y con los dos dentro. No se
 
 ## 2. Comprobarlo y mandarlo
 
+`bin/gvag` se corre desde un checkout de este repo; `gvsd`, desde el tuyo, porque toma como remitente el repo de la carpeta en la que estás.
+
 ```sh
 bin/gvag encargo encargo.json          # o un Markdown con un único bloque ```json, o «-» para la entrada
 ```
@@ -75,15 +77,20 @@ Con todo bien dice una línea por Plano y los avisos; si no, todos los fallos y 
 La Petición lleva ese JSON dentro de un bloque ` ```json ` en el cuerpo:
 
 ```sh
-bin/gvag encargo peticion.md           # antes de mandarla, comprueba el mismo archivo
+bin/gvag encargo <tu repo>/peticion.md   # en este checkout: antes de mandarla, comprueba el mismo archivo
+cd <tu repo>
 gvsd send galivelop-anime-generator --type activo --title "Plano: ..." --body-file peticion.md
 ```
 
 El Encargo aceptado se guarda aquí en `encargos/<id de la Petición>.json`. Un cambio se acuerda en el hilo y se corrige ahí.
 
+**Lo que hoy no se sabe dar**, aunque el Encargo pase: capas con nombre en un Plano sin ola (va en una sola, `plano`), y capas de la ola con fondo
+transparente. Pregúntalo en el hilo antes de contar con ello.
+
 ## 3. Qué recibes
 
-- **En git**, en el commit que cierra la Petición: la Ficha `<plano>.json` y, a su lado, `<plano>.sha256`, con la suma de cada archivo.
+- **En git**, en el commit que cierra la Petición: la Ficha `entregas/<escena>/<plano>.json` y, a su
+  lado, `<plano>.sha256`, con la suma de cada archivo.
 - **Fuera de git**, en la carpeta del equipo: `<salida>/<carpeta>/`, donde `carpeta` la dice la Ficha y `salida` está en
   `~/.config/galivelop-anime/config.json` de la máquina que hizo el Plano. Dentro, una carpeta por capa con PNG `0000.png`, `0001.png`... (el
   número es el fotograma, desde 0) y `video.mp4`, ligero, para verlo.
@@ -92,9 +99,13 @@ El Encargo aceptado se guarda aquí en `encargos/<id de la Petición>.json`. Un 
 
 ## 4. Comprobar la Entrega
 
+Desde el checkout de este repo, puesto en el commit de la Entrega:
+
 ```sh
-bin/gvag entrega <plano>.json --encargo encargo.json --carpeta <salida>/<carpeta>
+bin/gvag entrega entregas/<escena>/<plano>.json --encargo encargos/<id de la Petición>.json --carpeta <salida>/<carpeta>
 ```
+
+El Encargo es el guardado aquí, no tu copia: lleva los cambios acordados en el hilo.
 
 Sin `--encargo` no compara con lo pedido; sin `--carpeta` no mira los archivos (con ella lee varios GB). Dice todos los fallos y sale con 1.
 
