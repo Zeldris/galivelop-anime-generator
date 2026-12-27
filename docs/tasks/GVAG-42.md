@@ -44,9 +44,9 @@
 
 ## Aceptación
 
-- [ ] El haz se ve sin interrupciones durante el barrido, sin aparecer ni desaparecer de golpe, y a 1080p no parece un recorte. Salvo en el 81 y el 82, en que pasa por detrás de la torre
+- [x] El haz se ve sin interrupciones durante el barrido, sin aparecer ni desaparecer de golpe, y a 1080p no parece un recorte. Salvo en el 81 y el 82, en que pasa por detrás de la torre
   y casi no se ve: lo juzga la persona en el Previo.
 - [x] La zona del texto (x 640-1800, y 270-870) queda barrida y luego lisa y oscura, con al menos 1 s quieta antes de la ola.
 - [x] `cierre`, los mismos píxeles que antes, con su haz: la persona lo da por perfecto. Comprobado en cuatro fotogramas.
 - [x] Fotogramas seguidos sin parpadeo. Segundos por fotograma, antes y después. Seguidos, solo en `previo`.
-- [ ] La persona da el sí al Previo nuevo, también a los 5 s.
+- [x] La persona da el sí al Previo nuevo, también a los 5 s.
