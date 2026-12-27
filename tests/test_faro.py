@@ -793,6 +793,73 @@ class Muelle(unittest.TestCase):
             self.assertEqual((x, radio, y), (*self.muelle.eje(p, 0.0), p.y))
 
 
+    def en_la_lamina(self, puntos):
+        """Los píxeles de esos puntos en todos los fotogramas de los dos cierres."""
+        for plano in (CIERRE, CIERRE_8S):
+            desde, hasta = optica.PASEO["cierre"]
+            for v in todos(plano):
+                for punto in puntos:
+                    yield proyecta("cierre", desde + (hasta - desde) * v.camara, punto)
+
+    def test_ni_el_muelle_ni_la_consola_entran_en_la_zona_del_texto(self):
+        m = self.muelle
+        puntos = [(x, y, m.TABLERO) for x in (m.IZQUIERDA, m.DERECHA) for y in (m.DELANTE - 0.12, m.DETRAS + 0.06)]
+        for p in m.pilotes():
+            x, radio = m.eje(p, p.alto)
+            puntos += [(x + lado * radio, p.y - radio, p.alto + 0.04) for lado in (-1, 1)]
+        self.assertGreater(min(y for _, y in self.en_la_lamina(puntos)), ENLACE[3])
+        consola = list(self.en_la_lamina(m.esquinas()))
+        self.assertGreater(min(y for _, y in consola), ENLACE[3] + 100)
+        self.assertGreater(min(x for x, _ in consola), 0)  # y se ve entera
+
+    def test_la_consola_mide_como_la_real(self):
+        """298 x 117 mm; los mandos, medidos en una foto de frente: mm desde el centro y desde abajo."""
+        m = self.muelle
+        x, z = zip(*m.silueta())
+        ancho, alto = max(x) - min(x), max(z) - min(z)
+        self.assertAlmostEqual(ancho / alto, 298 / 117, delta=0.02)
+        self.assertAlmostEqual(ancho * m.MM, m.ANCHA, delta=0.01)
+        real = {"cristal": (0, 58, 176, 107), "cruceta": (-133, 98, 23, 23), "stick_izquierda": (-104, 93, 27.5, 27.5),
+                "stick_derecha": (104, 93, 27.5, 27.5), "panel_izquierda": (-107, 60, 33.5, 33.5),
+                "panel_derecha": (107, 60, 33.5, 33.5), "boton_0": (133, 107, 9, 9), "boton_1": (142, 98, 9, 9),
+                "boton_2": (133, 89, 9, 9), "boton_3": (124, 98, 9, 9), "menu_izquierda": (-99, 34, 17, 7),
+                "menu_derecha": (99, 34, 17, 7)}
+        for nombre, medidas in real.items():
+            mando = m.MANDOS[nombre]
+            for es, debe in zip(mando[1:], medidas):
+                self.assertAlmostEqual(es, debe, delta=1, msg=nombre)
+        self.assertAlmostEqual(m.MANDOS["pantalla"].ancho / m.MANDOS["pantalla"].alto, 16 / 10, delta=0.02)
+
+    def test_ningun_mando_pisa_a_otro_ni_se_sale(self):
+        m = self.muelle
+        cajas = {n: (min(x), max(x), min(z), max(z)) for n, mando in m.MANDOS.items() if n != "pantalla"
+                 for x, z in (zip(*m.forma(mando)),)}
+        for (uno, a), (otro, b) in itertools.combinations(cajas.items(), 2):
+            if uno.startswith("boton") and otro.startswith("boton"):  # en rombo: sus cajas se cruzan, ellos no
+                p, q = m.MANDOS[uno], m.MANDOS[otro]
+                self.assertGreater(math.dist(p[1:3], q[1:3]), p.ancho, (uno, otro))
+            else:
+                self.assertTrue(a[1] < b[0] or b[1] < a[0] or a[3] < b[2] or b[3] < a[2], (uno, otro))
+        silueta = m.silueta()
+        for nombre, mando in m.MANDOS.items():
+            for x, z in m.forma(mando):
+                dentro = all((c - a) * (z - b) - (d - b) * (x - a) < 0
+                             for (a, b), (c, d) in zip(silueta, silueta[1:] + silueta[:1]) if math.dist((a, b), (c, d)) > 1e-6)
+                self.assertTrue(dentro, nombre)
+
+    def test_la_consola_apoya_en_el_piso_entre_los_dos_amarres(self):
+        self.assertLess(self.muelle.DELANTE, self.muelle.APOYO[1])
+        self.assertGreater(self.muelle.DETRAS, self.muelle.APOYO[1])
+        amarres = [p for p in self.muelle.pilotes() if p.amarre]
+        self.assertEqual(len(amarres), 2)
+        for camara in optica.PASEO["cierre"]:  # en la lámina, ninguno de los dos la tapa
+            consola = [proyecta("cierre", camara, punto)[0] for punto in self.muelle.esquinas()]
+            izquierdo, derecho = (proyecta("cierre", camara, (p.x + lado * p.radio, p.y, p.alto))[0]
+                                  for p, lado in zip(amarres, (1, -1)))
+            self.assertLess(izquierdo, min(consola))
+            self.assertGreater(derecho, max(consola))
+
+
 class Datos(unittest.TestCase):
     def falla(self, motivo, plano=ENTRADA, **cambios):
         plano = copy.deepcopy(plano)

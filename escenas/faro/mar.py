@@ -4,6 +4,7 @@ import math
 import bpy
 import numpy as np
 
+import muelle
 import optica
 import tinta
 from optica import DISTANCIA, FOCAL, OJO
@@ -12,6 +13,8 @@ from torre import ROCAS
 FILAS, COLUMNAS = 520, 760
 MARGEN = 90  # px de más a cada lado del cuadro
 CALMA = 0.5  # las olas, a la mitad de su velocidad real
+HACIA_EL_FONDO = 0.5  # cuánto se estira, al fondo, la espuma de los pilotes
+AL_PIE = 0.75  # hasta dónde llega
 ADELANTO = 0.8  # segundos que lleva ya andando el mar en el fotograma 0
 
 _datos = _sitios = _senos = _cosenos = _ritmos = _roca = _junto = _palo = _al_pie = None
@@ -34,11 +37,26 @@ def _a_la_roca(x, y):
 
 
 def _a_los_pilotes(x, y, pilotes):
-    """Distancia al pilote más cercano; cada uno es (x, y, radio)."""
+    """Distancia al pilote más cercano; cada uno es (x, y, radio). Hacia el fondo cuenta menos: casi de canto, no se vería."""
     cerca = np.full(x.shape, 9.0)
     for px, py, radio in pilotes:
-        cerca = np.minimum(cerca, np.hypot(x - px, y - py) - radio)
+        cerca = np.minimum(cerca, np.hypot(x - px, (y - py) * HACIA_EL_FONDO) - radio)
     return cerca
+
+
+def _a_la_sombra(x, y, pilotes):
+    """De 0 a algo más de 1: el agua que tapa el muelle y, desde cada pilote hacia la cámara, su reflejo."""
+    if not pilotes:
+        return np.zeros_like(x)
+    dentro = np.minimum.reduce([x - muelle.IZQUIERDA, muelle.DERECHA + 0.5 - x, y - muelle.DELANTE, muelle.DETRAS + 1 - y])
+    sombra = np.clip(dentro / 0.5, 0, 1) * 0.95
+    camara = sum(optica.PASEO["cierre"]) / 2  # se mueve poco para lo corto que es el reflejo
+    for px, py, radio in pilotes:
+        cerca = py - y  # cuánto más cerca de la cámara
+        lado = np.abs(x - px - (camara - px) * cerca / (py + DISTANCIA)) / radio
+        reflejo = np.clip(1.5 - 0.65 * lado, 0, 1) * np.clip(1.1 - 0.12 * cerca, 0, 1) * (cerca > -0.2)
+        sombra = np.maximum(sombra, reflejo)
+    return sombra
 
 
 def _malla(material, coleccion):
@@ -54,7 +72,7 @@ def _malla(material, coleccion):
     datos.update(calc_edges=True)
     datos.shade_smooth()
     datos.materials.append(material)
-    for nombre in ("espuma", "pie", "cresta", "cerca"):
+    for nombre in ("espuma", "pie", "sombra", "cresta", "cerca"):
         datos.attributes.new(nombre, "FLOAT", "POINT")
     objeto = bpy.data.objects.new("mar", datos)
     objeto.visible_shadow = False
@@ -89,11 +107,12 @@ def construir(m, coleccion, toma, lados, semilla, pilotes=()):
     _junto = np.flatnonzero(roca < 1.5)
     _roca = roca[_junto]
     palo = _a_los_pilotes(x, y, pilotes).ravel()
-    _al_pie = np.flatnonzero(palo < 0.7)
+    _al_pie = np.flatnonzero(palo < AL_PIE + 0.1)
     _palo = palo[_al_pie]
     _datos = _malla(m["mar"], coleccion)
     cerca = np.repeat(np.clip(1.4 - d / 90, 0, 1), COLUMNAS).astype(np.float32)
     _datos.attributes["cerca"].data.foreach_set("value", cerca)
+    _datos.attributes["sombra"].data.foreach_set("value", _a_la_sombra(x, y, pilotes).ravel().astype(np.float32))
 
 
 def mover(m, segundos):
@@ -109,7 +128,7 @@ def mover(m, segundos):
     x, y = _sitios[_al_pie, 0], _sitios[_al_pie, 1]
     vaiven = 0.05 * np.sin(1.9 * segundos + 2.3 * x + 0.7 * y)
     pie = np.zeros_like(alto)
-    pie[_al_pie] = np.clip(1 - (_palo + vaiven) / 0.55, 0, 1)
+    pie[_al_pie] = np.clip(1 - (_palo + vaiven) / AL_PIE, 0, 1)
     _sitios[:, 2] = alto * (1 + 0.6 * espuma) + 0.10 * espuma ** 2
     _datos.vertices.foreach_set("co", _sitios.ravel())
     _datos.attributes["espuma"].data.foreach_set("value", espuma)

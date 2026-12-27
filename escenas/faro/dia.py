@@ -14,9 +14,15 @@ TONOS = {
     "trazo": ((0, TINTA), (1, "#4b5c66")),  # la tinta entre líneas, a plena luz
     "piedra": ((0, "#d3bf9c"), (0.35, "#bdbab0"), (1, "#b4c0c7")),  # el granito de la torre, a la luz
     "piedra_sombra": ((0, "#6f6355"), (0.35, "#5c6568"), (1, "#16232c")),
+    "madera": ((0, "#bfb6a8"), (0.35, "#a5a39c"), (1, "#7f8c94")),  # la del muelle, gastada y más gris que la torre
+    "madera_sombra": ((0, "#47413b"), (0.35, "#3f4344"), (1, "#101c24")),
+    "carcasa": ((0, "#4d555b"), (0.35, "#38444c"), (1, "#2c3a44")),  # la de la consola, casi negra
+    "carcasa_sombra": ((0, "#1d2328"), (1, "#0f1a21")),
+    "linea": ((0, "#98a4ab"), (0.35, "#9db4c0"), (1, "#a9bac4")),  # la que separa sus piezas, clara también de día
+    "agua_sombra": ((0, "#2b7ba3"), (0.3, "#145f83"), (0.6, "#072e42"), (1, "#060d12")),  # bajo el muelle
     "agua": ((0, "#7cc8e8"), (0.3, "#2f9ccb"), (0.6, "#0d4c6b"), (1, "#0b151b")),
     "raya": ((0, HONDO), (0.3, "#035a86"), (0.6, "#2f86ad"), (1, "#2f86ad")),  # los trazos del agua
-    "pantalla": ((0, "#8ad3f2"), (0.3, "#62bce4"), (0.6, "#2d7597"), (1, "#163545")),  # la de la consola, apagada de noche
+    "pantalla": ((0, "#3fb3e6"), (0.3, "#3aa9dc"), (1, "#2f86ad")),  # la de la consola, encendida
     "pluma": ((0, "#e4ebef"), (0.5, "#a9bac4"), (1, "#5f7582")),  # las gaviotas
 }
 # Hacia dónde alumbra, cuánta luz da y cuánta llega de todas partes: el sol baja y acaba de luna.

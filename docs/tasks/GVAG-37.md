@@ -46,5 +46,17 @@ Mirado en `cierre` 40 a 1080p, junto a fotos de muelles de Wikimedia Commons (so
 5. **Contraste:** blanco y negro por igual en todas partes. Luz arriba, medios en los cantos y sombra debajo, para que destaque la consola.
 6. **Agua:** la espuma de los pilotes se ve poco y falta su reflejo o sombra.
 
-- [ ] Los seis puntos, vistos en `cierre` 40 y 117 a 1080p junto a las fotos.
+**Hecho (2026-12-27):**
+
+- **Vetas:** la testa lleva anillos finos a trozos, de un corazón que cae casi siempre fuera, y alguna grieta. Fuera los clavos de la testa: parecían ojos.
+- **Color:** `madera` y `madera_sombra` en `dia.py`, un pardo más gris que la piedra; de noche, gris azulado.
+- **Aspas:** fuera. Solo un pilote de cada dos lleva dos tornapuntas, gruesas; los pilotes pasan de 0,17 a 0,23 de radio, y hay 4 por lado en vez de 5.
+- **Piso:** baja de 0,95 a 0,80 y va de -8,0 a -2,2 de fondo (antes, de -7,2 a -5,2): en la lámina, de unos 7 px de alto a unos 22.
+- **Contraste:** piso claro, testa media, larguero y lo de detrás oscuros; el rayado solo sale donde falta luz.
+- **Agua:** espuma más ancha en anillos, la sombra del muelle y el reflejo de cada pilote, roto en trazos (atributo `sombra` de `mar.py`).
+
+Parpadeo, medido en `previo`, 40 a 45, sobre el muelle (400 × 78 px desde 0, 462): diferencia media entre fotogramas seguidos de 2,85 a 2,95; antes, de 4,64 a 4,70.
+`entrada` 37 en `estable`: los mismos píxeles.
+
+- [x] Los seis puntos, vistos en `cierre` 40 y 117 a 1080p junto a las fotos.
 - [ ] La persona da el sí a la fija.
