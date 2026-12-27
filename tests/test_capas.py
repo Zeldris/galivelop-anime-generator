@@ -54,6 +54,7 @@ class Capas(Entrega):
             self.assertEqual(sorted(f.name for f in (destino / capa).iterdir()), esperados, capa)
         self.assertEqual([d["recurso"] for d in self.apuntes("gvrun")], ["gpu"] * 4 + ["cpu"])
         self.assertEqual(self.foto(serie), antes)
+        self.pasa_el_comprobador()
         self.assertIn("sí del fotograma: válido", self.bien("estado", "demo/uno"))
         self.assertIn("sí del Previo: válido", self.bien("estado", "demo/uno"))
 

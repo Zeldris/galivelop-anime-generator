@@ -45,6 +45,7 @@ class SinOla(Entrega):
         # El Blender de mentira pinta todos los fotogramas iguales.
         self.assertEqual(ficha["medidas"], {"repetidos": [1, 2, 3, 4, 5]})
         self.assertIn("son iguales que el anterior los fotogramas 1-5", salida)
+        self.pasa_el_comprobador()
 
     def test_la_fecha_del_png_no_esconde_un_repetido(self):
         self.con_render()
@@ -111,6 +112,7 @@ class SinOla(Entrega):
         self.assertEqual(self.ficha()["capas"]["plano"]["color"], "RGBA")
         self.assertEqual(self.ficha()["background"], "transparent")
         self.sumas_casan()
+        self.pasa_el_comprobador()
 
     def test_un_plano_de_un_fotograma_y_sin_tiempos(self):
         entrada = {k: v for k, v in ENTRADA.items() if k != "tiempos"}

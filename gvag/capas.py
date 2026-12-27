@@ -5,6 +5,7 @@ import os
 import shutil
 import struct
 
+from . import contrato
 from . import plano as p
 from . import tandas
 from . import zona
@@ -16,6 +17,7 @@ DE_LA_OLA = ("ola", "ola-mascara", "ola-borde")
 CAPAS = ("fondo", "haz", *DE_LA_OLA)
 # Color type del PNG: 0, gris; 2, RGB; 6, RGBA.
 COLOR = {"fondo": 2, "haz": 6, "ola": 6, "ola-mascara": 0, "ola-borde": 0}
+NOMBRE_DEL_COLOR = {n: nombre for nombre, n in contrato.COLOR.items()}  # el que lleva la Ficha
 # Un Plano sin ola va en una sola capa, `plano`: el Render tal cual.
 COLOR_DEL_RENDER = {"opaque": 2, "transparent": 6}
 MONTAJE = {"orden": ["fondo", "haz", "vídeo, donde ola-mascara es blanca", "ola"], "alfa": "recto",
@@ -266,7 +268,7 @@ def _ficha(serie, destino, ola, colores, montaje, medidas, sumas, origen, zonas)
     plano = serie.plano
     s = serie.segundos()
     capas = {c: {"desde": fotogramas_de(c, plano.frames, ola)[0], "hasta": fotogramas_de(c, plano.frames, ola)[-1],
-                 "color": {0: "gris", 2: "RGB", 6: "RGBA"}[color]} for c, color in colores.items()}
+                 "color": NOMBRE_DEL_COLOR[color]} for c, color in colores.items()}
     return {
         "schema": "gvag.entrega/1", "escena": plano.escena, "plano": plano.nombre, "motor": p.motor(),
         "huella": serie.huella, "nivel": serie.nivel, "valores": serie.valores, "semilla": plano.entrada["semilla"],

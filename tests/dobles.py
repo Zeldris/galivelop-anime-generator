@@ -205,6 +205,10 @@ class Entrega(Arbol):
         entrega = {k: v for k, v in self.foto(self.destino()).items() if not k.startswith(".trabajo")}
         return entrega, self.foto(self.entregas)
 
+    def pasa_el_comprobador(self):
+        """Lo que escribe `gvag capas` lo acepta `gvag entrega`, con sus archivos."""
+        self.bien("entrega", str(self.entregas / "uno.json"), "--carpeta", str(self.destino()))
+
     def sumas_casan(self):
         sumas = (self.destino() / "sumas.sha256").read_text()
         for linea in sumas.splitlines():
