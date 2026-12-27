@@ -5,7 +5,7 @@
 **Objetivo:** el faro de `escenas/faro/` pasa a ser la Torre de Hércules (A Coruña). Lo pide la persona (2026-12-26): «que el faro sea la torre de hercules», en la apertura y
 en el cierre.
 
-**Estado:** en curso. Fusionada en `gvag-5-faro` (`a4dbdb5`), pero el 2026-12-27 la persona ve los Previos y dice que no es la Torre de Hércules: hay que rehacerla.
+**Estado:** en curso. Fusionada en `gvag-5-faro` (`a4dbdb5`), pero el 2026-12-27 la persona ve los Previos y dice que no es la Torre de Hércules: hay que rehacerla. Rehecha; falta que la persona la vea junto a las fotos.
 
 ## Alcance
 
@@ -36,8 +36,7 @@ DivesGallaecia2012-62.jpg»):
 
 ## Cómo se hace
 
-- La lámpara no se mueve de `optica.LAMPARA`: haz, linterna fija en pantalla y rótulos siguen igual. Lado del cuerpo, unas 1,9 unidades (160 px): de la lámpara al pie hay 4,1
-  lados, como en la foto.
+- La lámpara no se mueve de `optica.LAMPARA`: linterna fija en pantalla y rótulos siguen igual. El lado del cuerpo sale de ahí: de la lámpara al pie hay 4,1 lados, como en la foto.
 - Girada unos 45°, algo menos, para que se vean dos caras: una al sol y otra en sombra. Es lo que la hace reconocible.
 - El pináculo, detrás de la linterna, para no tapar el haz en ninguno de los dos Planos.
 - Material de sillares de granito en cada cara, con el mismo grabado; hoy las líneas dan la vuelta a una torre redonda.
@@ -51,18 +50,37 @@ La obra es del siglo XVIII y se modela desde cero: no entra ningún Modelo, foto
 ## Aceptación
 
 - [ ] La persona la reconoce como la Torre de Hércules a 1080p en `entrada` 60 y `cierre` 40 y 117, junto a fotos desde varios ángulos.
-- [x] La linterna, en su píxel, (321, 270) y (1446, 236); la zona del texto, dentro de los límites de GVAG-5: máximo 31 de 255 en `cierre` 124, en `previo`.
+- [x] La linterna, en su píxel, (321, 270) y (1446, 236); la zona del texto, dentro de los límites de GVAG-5: máximo 22 de 255 en `entrada` 60 (`estable`) y en la zona del enlace de `cierre` 130 (`previo`).
 - [x] Las gaviotas no la tocan: la tercera sale algo antes (`vuelo.py`), y el test usa el ancho real de la torre.
-- [ ] Ventanas, barandas y banda no parpadean entre fotogramas seguidos. Mirado solo en `cierre` 40 a 43, en `previo`; falta verlo entero en los Previos.
+- [ ] Ventanas, barandas y banda no parpadean entre fotogramas seguidos. Con la torre nueva, sin mirar: se ve en los Previos.
 - [ ] Check en verde; Previo de los dos Planos visto y aprobado por la persona.
 
 ## Cómo quedó
 
-- Medidas en lados del cuerpo: cuerpo cuadrado, 2,36 (la foto da 2,7); segundo, 0,85; tercero, 0,34. El cuadrado es más corto porque no se mueven ni la lámpara ni el pie.
-- La plataforma mide 3,3 unidades de ancho, no las 5,2 que saldrían de los 32,40 m: así caben las rocas.
-- El pasamanos de la galería cruza la parte baja de la lente. El haz asoma por debajo de la galería, igual que con el faro anterior.
+Rehecha el 2026-12-27: la torre sale de las proporciones de las fotos y la lámpara, el haz y el halo se ajustan a ella. En lados del cuerpo cuadrado; en las fotos, a ojo y
+corrigiendo que se ven dos caras en escorzo:
 
-## Diferencias con la real
+| | Real | La nuestra |
+|---|---|---|
+| Cuerpo cuadrado, alto | 2,7 a 2,8 en las fotos, que lo acortan | 2,80 |
+| Segundo cuerpo, alto y ancho | 0,7 a 0,8; 0,78 a 0,83 | 0,80; 0,78 |
+| Tercer cuerpo, alto y ancho | 0,31 a 0,38; 0,45 | 0,36; 0,45 |
+| Cristal de la linterna, ancho | 0,26 a 0,32 (un 20 % de lo que se ve del cuerpo) | 0,30 |
+| Pináculo, alto desde la terraza | 0,93 a 0,95 | 0,97 |
+| La punta del pináculo sobre la cúpula | 0,16 a 0,23 | 0,19 |
+| Del pie al pararrayos | 4,68 (55 m entre 11,75) | 4,70 |
+| Banda: sube por cara, y de línea a línea | 0,12; 0,52 | 0,13; 0,52 |
+| Ventana, ancho y alto | 0,15; 0,25 | 0,145; 0,25 |
+| Plataforma, ancho | 2,76 (32,40 m) | 2,76 |
+
+- La linterna sigue en su píxel, (321, 270) y (1446, 236): con las proporciones reales, el lado mide 1,81 unidades (152 px) y el pie queda casi donde estaba.
+- La banda es una hélice de un solo hilo, no de dos. Filas de ventanas: 4 en la cara del sol y 5 en las otras; la de abajo de la cara en sombra, cortada por el suelo.
+- El haz se dibuja un 5 % más cerca del ojo (`optica.delante`): ocupa los mismos píxeles, pasa por delante de la torre y se ve nacer en la lente. En pantalla sigue cruzando
+  la torre cuando baja: a 72° no puede evitarla sin entrar en la zona del texto.
+- La piedra tiene color propio, cálido de día y gris azulado de noche (`piedra` en `dia.py`), con sillares pequeños; el grabado son sus juntas. Las rocas, con el dibujo de antes, recolocadas y más bajas para que se vea el muro.
+- Están la garita y la caseta de la plataforma. No están las farolas del muro, los cables del pináculo ni la línea vertical junto a las esquinas. Las cuñas salen algo más curvas que las reales.
+
+## Diferencias con la real (de la torre rechazada)
 
 A ojo, sobre una hoja con cuatro fotos de Wikimedia Commons a la misma altura:
 
@@ -83,5 +101,5 @@ La hoja está fuera de git, en la carpeta de salidas, `comparaciones/torre-de-he
 
 ## Ojo
 
-- `tests/test_faro.py` da por hecho que lo más ancho de la torre está a 100 px de la linterna, para que las gaviotas no la toquen: con la Torre hay que ajustarlo, y quizá `vuelo.py`.
+- `tests/test_faro.py` compara las gaviotas con la torre sin la plataforma, que es más ancha y queda por debajo de ellas.
 - `muelle.py`, `haz.py` y `escena.py` usan funciones de `torre.py`.

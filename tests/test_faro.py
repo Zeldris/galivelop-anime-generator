@@ -1,5 +1,6 @@
 """Los tiempos de la Escena del faro, sin Blender."""
 import copy
+import functools
 import itertools
 import json
 import math
@@ -411,7 +412,7 @@ class Torre(unittest.TestCase):
         self.assertAlmostEqual((t.CUERPO_2[-1][0] - t.CUERPO[-1][0]) / t.LADO, 0.80, delta=0.03)
         self.assertAlmostEqual((t.GALERIA[-1][0] - t.CUERPO_2[-1][0]) / t.LADO, 0.36, delta=0.03)
         self.assertAlmostEqual(en_lados(t.PARARRAYOS), 55 / 11.75, delta=0.05)  # los 55 m, con lados de 11,75
-        self.assertAlmostEqual(2 * max(r for r, _ in t.CUPULA) / t.LADO, 0.28, delta=0.04)  # la linterna, pequeña
+        self.assertAlmostEqual(2 * t.RADIO_LINTERNA / t.LADO, 0.29, delta=0.03)  # el cristal: 0,32, 0,26 y 0,29 en las fotos
         self.assertAlmostEqual(2 * t.PLATAFORMA[-1][1] / t.LADO, 32.40 / 11.75, delta=0.05)
         self.assertLess(t.MURO_ALTO / t.LADO, 0.35)
         self.assertLess(max(z + sz for _, _, z, _, _, sz in t.ROCAS), t.PIE_Z - t.MURO_ALTO + 0.1)  # el muro se ve
@@ -544,6 +545,12 @@ class Mallas(unittest.TestCase):
                 volumen = sum(punto(a, cruz(b, c)) for a, b, c in triangulos(vertices, caras))
                 self.assertGreater(volumen, 0, nombre)
 
+    @staticmethod
+    def cerca_de(toma, x, triangulo, px, py, margen):
+        """En pantalla, la caja del triángulo llega a `margen` del píxel."""
+        xs, ys = zip(*(proyecta(toma, x, p) for p in triangulo))
+        return min(xs) - margen <= px <= max(xs) + margen and min(ys) - margen <= py <= max(ys) + margen
+
     def test_la_lente_se_ve_entre_los_montantes_y_la_baranda(self):
         t = self.torre
         lente = [(t.RADIO_LENTE * i / 6, optica.LAMPARA[2] + t.RADIO_LENTE * j / 6)
@@ -555,8 +562,11 @@ class Mallas(unittest.TestCase):
             desde, hasta = optica.PASEO[toma]
             for x in (desde, (desde + hasta) / 2, hasta):
                 ojo, tapados, baranda, quienes = (x, -optica.DISTANCIA, optica.OJO), 0, 0, set()
+                lx, ly = tiempos.LINTERNA[toma]
+                delante = [(nombre, [tr for tr in lista if self.cerca_de(toma, x, tr, lx, ly, t.RADIO_LENTE * optica.PX + 2)])
+                           for nombre, lista in opacas]
                 for px, z in lente:
-                    suyos = {nombre for nombre, lista in opacas
+                    suyos = {nombre for nombre, lista in delante
                              if any(corta(ojo, (px, 0.0, z), tri) for tri in lista)}
                     tapados += bool(suyos)
                     baranda += "baranda" in suyos
@@ -569,6 +579,13 @@ class Mallas(unittest.TestCase):
     def test_el_haz_nace_en_la_lente_y_pasa_por_delante_de_la_torre(self):
         opacas = [tri for _, material, v, c in self.mallas if material not in ("cristal", "lente")
                   for tri in triangulos(v, c)]
+
+        @functools.lru_cache(1)
+        def cajas(toma, x):
+            """Lo que ocupa cada triángulo en pantalla."""
+            lista = [list(zip(*(proyecta(toma, x, p) for p in tri))) for tri in opacas]
+            return [(min(xs), max(xs), min(ys), max(ys)) for xs, ys in lista]
+
         for toma, plano in (("entrada", ENTRADA), ("cierre", CIERRE)):
             desde, hasta = optica.PASEO[toma]
             a, b = plano["tiempos"]["barrido"]
@@ -583,7 +600,10 @@ class Mallas(unittest.TestCase):
                     cerca = optica.delante(ojo, p)
                     for real, debido in zip(proyecta(toma, x, cerca), proyecta(toma, x, p)):
                         self.assertAlmostEqual(real, debido, delta=1e-6)  # el mismo píxel
-                    self.assertFalse(any(corta(ojo, cerca, tri) for tri in opacas), (toma, n, h))
+                    # Solo cuentan los triángulos que en pantalla pueden tapar ese punto.
+                    px, py = proyecta(toma, x, p)
+                    suyos = [tri for tri, (x0, x1, y0, y1) in zip(opacas, cajas(toma, x)) if x0 <= px <= x1 and y0 <= py <= y1]
+                    self.assertFalse(any(corta(ojo, cerca, tri) for tri in suyos), (toma, n, h))
 
 
 class Gaviotas(unittest.TestCase):

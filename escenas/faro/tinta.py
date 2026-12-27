@@ -218,6 +218,13 @@ class Nodos:
         return self.liso(self.mezcla(1.0, self.mezcla(linea, oscura, clara), tinte, "MULTIPLY"))
 
 
+def _al_sol(g, cantidad):
+    """De 0, en sombra, a 1, a plena luz. Los topes cambian con el día: la luna que roza una cara no la alumbra."""
+    noche = g.valor("noche")
+    nada, toda = g.mat("MULTIPLY_ADD", noche, -0.33, 0.43), g.mat("MULTIPLY_ADD", noche, -0.30, 0.94)
+    return g.mat("DIVIDE", g.mat("SUBTRACT", cantidad, nada), g.mat("SUBTRACT", toda, nada), tope=True)
+
+
 def _granito(nombre="sillar", hilada=0.078, largo=0.19, juntas=1.0, claro=1.0):
     """Sillares pequeños a matajunta sobre caras planas: `u` corre a lo largo de la cara y `z` sube, y nada se estira.
 
@@ -242,7 +249,7 @@ def _granito(nombre="sillar", hilada=0.078, largo=0.19, juntas=1.0, claro=1.0):
         return g.mat("SUBTRACT", 1.0, g.mat("DIVIDE", lejos, ancho), tope=True)
 
     color, cantidad = g.luz()
-    luz = g.mat("MULTIPLY_ADD", cantidad, 1.4, -0.14, tope=True)
+    luz = _al_sol(g, cantidad)
     sombra = g.mat("SUBTRACT", 1.0, luz)
     azar = g.nuevo("TexWhiteNoise")
     g.conectar(azar.inputs["Vector"], g.junta(g.mat("FLOOR", u), fila, cara))
@@ -262,9 +269,10 @@ def _granito(nombre="sillar", hilada=0.078, largo=0.19, juntas=1.0, claro=1.0):
 
 
 def _filo():
-    """Los perfiles finos de la piedra: algo más suaves que el contorno."""
+    """Los perfiles finos de la piedra: oscuros sobre la cara con luz; de noche, claros sobre la que está en sombra."""
     g = Nodos("filo")
-    return g.liso(g.mezcla(0.4, g.tono("contorno"), g.tono("piedra_sombra")))
+    en_sombra = g.mezcla(0.45, g.tono("contorno"), g.tono("piedra_sombra"))
+    return g.liso(g.mezcla(_al_sol(g, g.luz()[1]), en_sombra, g.tono("trazo")))
 
 
 def _hierro():
@@ -331,7 +339,7 @@ def _mar():
 
 def _lente():
     g = Nodos("lente")
-    return g.liso(g.mezcla(g.valor("linterna"), rgb("#3a4c57"), rgb(PAPEL)))
+    return g.liso(g.mezcla(g.valor("linterna"), rgb("#5f8294"), rgb(PAPEL)))
 
 
 def _cristal():
