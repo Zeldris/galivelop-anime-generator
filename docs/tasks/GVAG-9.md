@@ -5,7 +5,7 @@
 **Objetivo:** que otro repo (vídeo, Tarkor, una web) pida un Plano y reciba su Entrega sin preguntas de ida y vuelta, y que un script diga si cada
 uno está bien. Cierra el contrato de la sección 7 de `docs/ddd.md`.
 
-**Estado:** en marcha (2026-12-27).
+**Estado:** hecha (2026-12-27).
 
 ## Formatos
 
@@ -54,7 +54,7 @@ pide, en su equipo, desde un checkout de este repo.
 
 ## Aceptación
 
-- [ ] El Encargo de P-m0jhh7 pasa, y las dos Entregas ya hechas pasan contra él, con sus archivos.
+- [x] El Encargo de P-m0jhh7 pasa, y las dos Entregas ya hechas pasan contra él, con sus archivos.
 - [x] Un Encargo para web (transparente, en bucle) y uno de Tarkor, en `docs/contrato.md`, pasan en un test.
 - [x] Un Plano sin ola se entrega y pasa el comprobador.
 - [x] Cada regla tiene un test que falla por su motivo.
