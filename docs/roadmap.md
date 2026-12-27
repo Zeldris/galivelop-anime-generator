@@ -31,7 +31,7 @@
 | GVAG-36 | Intro de estudio: faro realista, cámara de cine, luz en el aire, letras y logotipo en 3D. Prueba en vídeo para que la persona elija | en marcha |
 | GVAG-37 | El muelle del `cierre`, con más calidad: tablas y pilotes desiguales, espuma al pie y tonos separados | en marcha |
 | GVAG-38 | El faro de los dos Planos es la Torre de Hércules, modelada a mano | en marcha |
-| GVAG-39 | La consola del `cierre` recuerda a una Steam Deck, sin logotipos ni letras | en marcha |
+| GVAG-39 | La consola del `cierre` recuerda a una Steam Deck, sin logotipos ni letras | hecha |
 | GVAG-40 | El agua de día de los dos Planos, a la altura del faro y el muelle: profundidad, luz del sol, reflejos y espuma | en marcha |
 | GVAG-6 | Previo de los dos Planos y Visionado con los textos y el sonido de vídeo | pendiente |
 | GVAG-7 | Render por capas (`fondo`, `haz`, `ola`), Ficha y comprobación de número, tamaño y repetidos; Entrega de P-m0jhh7 | pendiente |

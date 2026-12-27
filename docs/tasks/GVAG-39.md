@@ -5,7 +5,7 @@
 **Objetivo:** que la consola del muelle se reconozca como una Steam Deck. Lo pide la persona el 2026-12-27, tras dar el sí al faro: «creo que nos falta mejorar el
 puente y la consola que sea mas una steam deck».
 
-**Estado:** en curso.
+**Estado:** hecha y revisada, con el sí de la persona a la fija (2026-12-27).
 
 ## Qué se hace
 
@@ -29,7 +29,7 @@ frente («ASUS ROG-Handheld-Leistungsanalyse 06», Geekerwan, CC BY 3.0) a 4,7 p
 | Cruceta: centro; ancho | 133, 98; 23 | 132,9, 97,7; 23 |
 | Botones: centro del rombo; diámetro | 133, 98; 9 | 133,1, 97,7; 9 |
 
-Pasa de 2,45 a 4,3 unidades de ancho y, en todo el paseo de la cámara, su caja va de x 146 a 679 e y 753 a 955. Los gatillos asoman algo más que en la foto, para que se
+Pasa de 2,45 a 4,3 unidades de ancho y, en todo el paseo de la cámara, su caja va de x 148 a 676 e y 753 a 954. Los gatillos asoman algo más que en la foto, para que se
 vean. La línea clara entre piezas es del dibujo, no de la real: la persona la deja (2026-12-27) y quita el rayado de las empuñaduras.
 
 ## Aceptación
