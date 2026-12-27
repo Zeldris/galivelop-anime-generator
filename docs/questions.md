@@ -374,7 +374,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-42
 - Refs: GVAG-6, GVAG-41
-- Status: open
+- Status: answered
 - Asked: 2026-12-27
 - Question: Fotogramas a 1080p en estable, con el final de la ola algo más rápido para que salga entera: entrada 124 y cierre 90. ¿Das el sí y se genera la versión final de los dos?
 - Recommendation: sí
+- Answer: sí
+- Answered: 2026-12-27

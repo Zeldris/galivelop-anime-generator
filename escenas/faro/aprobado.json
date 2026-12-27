@@ -1,5 +1,12 @@
 {
   "cierre": {
+    "fotograma": {
+      "estable": {
+        "fecha": "2026-12-27",
+        "huella": "befe64ecd4cd",
+        "n": 90
+      }
+    },
     "previo": {
       "entrada": {
         "background": "opaque",
@@ -48,6 +55,13 @@
     }
   },
   "entrada": {
+    "fotograma": {
+      "estable": {
+        "fecha": "2026-12-27",
+        "huella": "3d929f754026",
+        "n": 124
+      }
+    },
     "previo": {
       "entrada": {
         "background": "opaque",
