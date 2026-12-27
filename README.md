@@ -42,10 +42,14 @@ bin/gvag hoja faro/entrada [n...] --zona     # una imagen con los fotogramas ya 
 bin/gvag zona faro/entrada                   # luz de las zonas del texto (zonas.json); falla si se pasan
 bin/gvag estado                              # hechos, pendientes, tiempos y síes
 bin/gvag limpiar                             # lo que sobra; borra solo con el código que enseña
+bin/gvag encargo encargo.json                # comprueba un Encargo (sin configuración ni Blender)
+bin/gvag entrega uno.json --carpeta <dir>    # comprueba una Entrega; --encargo compara con lo pedido
 ```
 
 Los Niveles están en [`gvag/niveles.json`](gvag/niveles.json); sin `--nivel` es `alto`. Si una orden se corta, repetirla saca
 solo lo que falta. El contrato entero: [`docs/tasks/GVAG-3.md`](docs/tasks/GVAG-3.md).
+
+Para pedir un Plano desde otro repo y comprobar lo que llega: [`docs/contrato.md`](docs/contrato.md).
 
 ## Con quién trabaja
 

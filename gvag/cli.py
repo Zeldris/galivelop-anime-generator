@@ -4,6 +4,7 @@ import re
 import sys
 
 from . import capas
+from . import contrato
 from . import hoja
 from . import limpieza
 from . import plano as p
@@ -194,6 +195,14 @@ def o_limpiar(cfg, _plano, a):
         print("No sobra nada.")
 
 
+def o_encargo(a):
+    print("\n".join(contrato.encargo(a.archivo)))
+
+
+def o_entrega(a):
+    print("\n".join(contrato.entrega(a.ficha, a.encargo, a.carpeta)))
+
+
 def _segundos(texto):
     valor = float(texto)
     if not 0 <= valor <= 86400:
@@ -235,6 +244,14 @@ def argumentos(argv):
     s = sub.add_parser("limpiar", help="enseña las Series que sobran; las borra con su código")
     s.add_argument("--borrar", metavar="código")
     s.set_defaults(funcion=o_limpiar, plano=None)
+    s = sub.add_parser("encargo", help="comprueba un Encargo (docs/contrato.md)")
+    s.add_argument("archivo", help="JSON, o Markdown con un bloque ```json; «-» lee la entrada")
+    s.set_defaults(funcion=o_encargo, sin_config=True)
+    s = sub.add_parser("entrega", help="comprueba una Entrega (docs/contrato.md)")
+    s.add_argument("ficha", help="<plano>.json, con <plano>.sha256 a su lado")
+    s.add_argument("--encargo", metavar="archivo", help="el Encargo que tiene que cumplir")
+    s.add_argument("--carpeta", metavar="carpeta", help="la de los PNG y el vídeo")
+    s.set_defaults(funcion=o_entrega, sin_config=True)
     a, sueltos = ap.parse_known_args(argv)
     # Hasta Python 3.12, argparse no recoge los números puestos después de las opciones.
     if sueltos:
@@ -247,10 +264,15 @@ def argumentos(argv):
 def main(argv=None):
     a = argumentos(argv)
     tandas.atender_senales()
+    sin_config = getattr(a, "sin_config", False)
     try:
-        cfg = cargar()
-        comprobar_montaje(cfg)
-        a.funcion(cfg, p.cargar(a.plano) if a.plano else None, a)
+        if sin_config:  # las corre quien pide, en un equipo sin nada de esto
+            sys.stdout.reconfigure(errors="backslashreplace")  # una terminal sin tildes no lo pone en rojo
+            a.funcion(a)
+        else:
+            cfg = cargar()
+            comprobar_montaje(cfg)
+            a.funcion(cfg, p.cargar(a.plano) if a.plano else None, a)
     except Fallo as e:
         print(f"gvag: {e}", file=sys.stderr)
         return e.codigo
@@ -258,7 +280,12 @@ def main(argv=None):
         print(f"gvag: {e}", file=sys.stderr)
         return 1
     except tandas.Cortado as e:
-        print("gvag: cortado; " + ("si una Serie quedó a medio borrar, se termina repitiendo bin/gvag limpiar"
-                                   if a.orden == "limpiar" else "los fotogramas acabados se quedan"), file=sys.stderr)
+        if sin_config:
+            queda = "no se ha comprobado entero"
+        elif a.orden == "limpiar":
+            queda = "si una Serie quedó a medio borrar, se termina repitiendo bin/gvag limpiar"
+        else:
+            queda = "los fotogramas acabados se quedan"
+        print(f"gvag: cortado; {queda}", file=sys.stderr)
         return 128 + e.sig
     return 0
