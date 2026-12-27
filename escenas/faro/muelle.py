@@ -64,8 +64,27 @@ MANDOS = {
     **_dos("menu", "placa", 98.9, 33.9, 16.8, 7.2),
     **_dos("opcion", "placa", 116.4, 110.2, 9.2, 4),
 }
-# La rejilla de cada altavoz: ranuras (x, z), cada fila más corta que la de encima.
-REJILLA = [(lado * (92.6 + 4.9 * i), 23.8 - 3.9 * fila) for lado in (-1, 1) for fila in range(3) for i in range(4 - fila)]
+# La rejilla de cada altavoz: ranuras, cada fila más corta que la de encima.
+REJILLA = [Mando("placa", lado * (92.6 + 4.9 * i), 23.8 - 3.9 * fila, 3.9, 2.0)
+           for lado in (-1, 1) for fila in range(3) for i in range(4 - fila)]
+# Las capas de cada stick: (mm que se agranda, mm que sale del frente, material).
+STICK = ((0.5, 0.6, "linea"), (-0.5, 1.4, "mando"), (-3.2, 2.0, "linea"), (-4.8, 6.0, "mando"), (-5.4, 6.6, "carcasa"),
+         (-6.8, 6.9, "panel"))
+
+
+class Gatillo(NamedTuple):
+    bajo: float
+    alto: float
+    desde: float  # x en la mitad derecha; el izquierdo es su espejo
+    hasta: float  # donde empieza a caer el hombro
+    atras: float  # mm que sale del frente su cara de delante: negativo, va detrás
+    grueso: float
+
+
+# Detrás del cuerpo y asomando por arriba: los gatillos, uno delante de otro, y los botones de volumen.
+GATILLOS = (Gatillo(100, 121, 101, 141, -9, 9), Gatillo(100, 125.5, 108, 138, -22, 9))
+VOLUMEN = tuple(Mando("placa", x, 116.5, 6, 4) for x in (-82.5, -71.5))
+VOLUMEN_SALE = -12  # la cara de delante; por detrás llegan hasta medio mm más allá
 
 LEJOS = 22.0  # de la cámara a las gaviotas
 RUMBO, PICADO = math.radians(40), math.radians(-24)  # vistas de tres cuartos y por debajo
@@ -340,16 +359,35 @@ def _redondea(puntos, radio):
             for punto in _curva(a, b, c, radio)]
 
 
+def gatillo(g, lado):
+    """El contorno de un gatillo, en mm; `lado`, -1 o 1."""
+    puntos = [(g.desde, g.bajo), (g.desde, g.alto), (g.hasta - 14, g.alto - 0.5), (g.hasta - 3, g.alto - 6),
+              (g.hasta + 4, g.alto - 14), (g.hasta + 4, g.bajo)]
+    return _redondea([(lado * x, z) for x, z in puntos][::lado], 2.5)
+
+
+def capas_cuerpo():
+    """(mm que sale del frente, contorno) de la carcasa, de atrás adelante."""
+    fuera = silueta()
+    return [(-FONDO, _meter(fuera, 9)), (-FONDO + 7, _meter(fuera, 2)), (-14, fuera), (-6, fuera), (-2.5, _meter(fuera, 0.9)),
+            (-0.7, _meter(fuera, 2.6)), (0, _meter(fuera, 4.6))]
+
+
+def en_la_escena(x, sale, z):
+    """Un punto de la consola, en mm (`sale`: hacia delante del frente), en la Escena."""
+    y, c, s = -(FONDO / 2 + sale) * MM, math.cos(ECHADA), math.sin(ECHADA)
+    x, y, z = x * MM, y * c - z * MM * s, y * s + z * MM * c
+    c, s = math.cos(GIRADA), math.sin(GIRADA)
+    return APOYO[0] + x * c - y * s, APOYO[1] + x * s + y * c, APOYO[2] + z
+
+
 def esquinas():
     """La caja de la consola en la Escena, para saber qué ocupa en la lámina."""
-    c, s = math.cos(ECHADA), math.sin(ECHADA)
-    giro, lista = (math.cos(GIRADA), math.sin(GIRADA)), []
-    for x in (-150 * MM, 150 * MM):
-        for y in (-(FONDO / 2 + 14) * MM, (FONDO / 2 + 4) * MM):
-            for z in (0, 124 * MM):
-                yy, zz = y * c - z * s, y * s + z * c
-                lista.append((APOYO[0] + x * giro[0] - yy * giro[1], APOYO[1] + x * giro[1] + yy * giro[0], APOYO[2] + zz))
-    return lista
+    puntos = [*silueta(), *(p for g in GATILLOS for lado in (-1, 1) for p in gatillo(g, lado)),
+              *(p for boton in VOLUMEN for p in forma(boton))]
+    x, z = zip(*puntos)
+    sale = (-FONDO, max(capa[1] for capa in STICK))  # del fondo del cuerpo a lo alto de los sticks
+    return [en_la_escena(i, j, k) for i in (min(x), max(x)) for j in sale for k in (min(z), max(z))]
 
 
 def _consola(m, coleccion):
@@ -374,17 +412,13 @@ def _consola(m, coleccion):
         prisma([(-2, forma(mando, mas)), (sale - canto, forma(mando, mas)), (sale, forma(mando, mas - canto))], material)
 
     fuera = silueta()
-    # Los gatillos y los botones de volumen, detrás y asomando por arriba.
     for lado in (-1, 1):
-        for bajo, alto, desde, hasta, atras in ((100, 121, 101, 141, -9), (100, 125.5, 108, 138, -22)):
-            gatillo = [(desde, bajo), (desde, alto), (hasta - 14, alto - 0.5), (hasta - 3, alto - 6), (hasta + 4, alto - 14),
-                       (hasta + 4, bajo)]
-            gatillo = _redondea([(lado * x, z) for x, z in gatillo][::lado], 2.5)
-            prisma([(atras - 9, gatillo), (atras, gatillo)], m["mando"], 0.016)
-    for x in (-82.5, -71.5):
-        placa(Mando("placa", x, 116.5, 6, 4), m["mando"], -12)
-    prisma([(-FONDO, _meter(fuera, 9)), (-FONDO + 7, _meter(fuera, 2)), (-14, fuera), (-6, fuera), (-2.5, _meter(fuera, 0.9)),
-            (-0.7, _meter(fuera, 2.6)), (0, _meter(fuera, 4.6))], m["carcasa"], 0.02)
+        for g in GATILLOS:
+            contorno = gatillo(g, lado)
+            prisma([(g.atras - g.grueso, contorno), (g.atras, contorno)], m["mando"], 0.016)
+    for boton in VOLUMEN:
+        placa(boton, m["mando"], VOLUMEN_SALE)
+    prisma(capas_cuerpo(), m["carcasa"], 0.02)
     # Las empuñaduras: el trozo de frente que queda por fuera de su línea.
     dentro = _meter(fuera, 4.4)
     for lado in (-1, 1):
@@ -416,11 +450,10 @@ def _consola(m, coleccion):
             brillo = Mando("redondo", mando.x - 1.6, mando.z + (1.8 if mando.ancho < 10 else 8.4), 2.2, 1.6)
             placa(brillo, m["linea"], 3.8, canto=0.1)
         elif nombre.startswith("stick"):
-            for sobra, sale, material in ((0.5, 0.6, "linea"), (-0.5, 1.4, "mando"), (-3.2, 2.0, "anillo"), (-4.8, 6.0, "mando"),
-                                          (-5.4, 6.6, "carcasa"), (-6.8, 6.9, "panel")):
+            for sobra, sale, material in STICK:
                 placa(mando, m[material], sale, sobra)
-    for x, z in REJILLA:
-        placa(Mando("placa", x, z, 3.9, 2.0), m["ranura"], 0.4, canto=0.1)
+    for ranura in REJILLA:
+        placa(ranura, m["ranura"], 0.4, canto=0.1)
 
 
 def _con_contorno(objeto, m, coleccion, grueso):
