@@ -298,6 +298,55 @@ def _roca():
     return g.grabado(s, 1.25, -0.27, 1.0, "#eef3f6")
 
 
+def _mar_de_dia(g, sitio, segundos):
+    """El agua de día: cinco azules planos, de lo hondo al horizonte. La ola sube o baja uno o dos tonos según le dé el sol."""
+    def corte(x, gana=16.0):
+        return g.mat("MULTIPLY_ADD", x, gana, 0.5, tope=True)
+
+    def movido(estira, ritmo, detalle=2.0):
+        return g.mat("SUBTRACT", g.ruido(sitio, 1.0, detalle, 0.5, estira, g.mat("MULTIPLY", segundos, ritmo)), 0.5)
+
+    lejos, cerca = g.atributo("lejos"), g.atributo("cerca")
+    fino = movido((0.45, 3.4, 1), 0.15)
+    ancho = movido((0.09, 0.32, 1), 0.10)
+    ola = g.mat("ADD", g.mat("MULTIPLY", g.atributo("sol"), 0.62), g.mat("MULTIPLY", g.atributo("cresta"), 0.55))
+    ola = g.mat("MULTIPLY", g.mat("MULTIPLY_ADD", fino, 3.2, ola), cerca)
+    # Los pasos de la distancia no son rayas rectas: los rompe el mismo dibujo, que a lo lejos se calma.
+    tono = g.mat("ADD", g.mat("MULTIPLY_ADD", lejos, 3.6, 0.95), g.mat("MULTIPLY", ancho, 1.6))
+    tono = g.mat("ADD", tono, ola)
+    tonos = [g.tono(f"agua_{i}") for i in range(5)]
+    color, hondo, claro = tonos[0], tonos[0], tonos[2]
+    for i in range(1, 5):
+        color = g.mezcla(corte(g.mat("SUBTRACT", tono, i - 0.1), 13.0), color, tonos[i])
+
+    # Reflejos: franjas tendidas, más rotas cuanto más lejos de lo que reflejan.
+    franja = g.mat("ADD", movido((0.5, 7.5, 1), 0.22), g.mat("MULTIPLY", g.atributo("sol"), 0.10))
+    for nombre, hasta in (("torre", 0.46), ("rocas", 0.55)):
+        cuanto = g.atributo(nombre)
+        hay = g.mat("SUBTRACT", g.mat("MULTIPLY", cuanto, hasta), g.mat("ADD", franja, 0.45))
+        hay = g.mat("MINIMUM", hay, g.mat("SUBTRACT", cuanto, 0.1))  # donde no llega el reflejo, nada
+        color = g.mezcla(corte(hay), color, g.tono(f"reflejo_{nombre}"))
+
+    # Destellos de papel, pocos y del lado del sol.
+    x, _, _ = g.xyz(sitio)
+    lado = g.mat("MULTIPLY_ADD", x, -0.03, -0.1, tope=True)
+    brillo = g.mat("ADD", g.mat("MULTIPLY", ola, 0.5), g.mat("ADD", ancho, lado))
+    color = g.mezcla(g.mat("MULTIPLY", corte(g.mat("SUBTRACT", brillo, 1.02)), cerca), color, rgb(PAPEL))
+
+    # Al pie de la roca, su sombra; encima, la espuma: encaje con huecos y un canto oscuro que la despega del agua.
+    orilla = g.atributo("orilla")
+    borde = movido((1.1, 1.6, 1), 0.10, 3.0)
+    espuma = g.atributo("espuma")
+    fuera = g.mat("MULTIPLY_ADD", borde, g.mat("MULTIPLY", espuma, 2.0), g.mat("SUBTRACT", espuma, 0.24))
+    color = g.mezcla(corte(g.mat("ADD", fuera, 0.10)), color, hondo)
+    corre = g.junta(g.mat("MULTIPLY", borde, 1.1), g.mat("MULTIPLY", movido((1.3, 1.3, 1), 0.10), 1.1), 0.0)
+    red = g.grietas(g.vec("MULTIPLY", g.vec("ADD", sitio, corre), (1.0, 0.75, 1.0)), 2.7)
+    # Los huecos crecen hacia la roca, donde la ola ya se retira; el frente va macizo.
+    hueco = corte(g.mat("SUBTRACT", red, g.mat("MULTIPLY_ADD", fuera, -0.22, 0.27)), 30.0)
+    color = g.mezcla(corte(fuera), color, g.mezcla(hueco, rgb(PAPEL), claro))
+    return g.mezcla(corte(g.mat("SUBTRACT", 0.05, orilla), 40.0), color, hondo)
+
+
 def _mar():
     """Trazos largos y finos; `segundos` los hace cambiar despacio. Espuma en anillos junto a las rocas; al pie de los pilotes, rota."""
     g = Nodos("mar")
@@ -326,6 +375,9 @@ def _mar():
     anillo = g.onda(g.mat("ADD", g.mat("MULTIPLY", espuma, 4.2), g.mat("MULTIPLY", rota, 3.4)))
     anillo = g.mat("MULTIPLY", g.mat("SUBTRACT", hasta, anillo), 9.0, tope=True)
     agua = g.mezcla(g.mat("MAXIMUM", llena, anillo), g.mezcla(linea, oscura, clara), rgb(PAPEL))
+
+    # De noche queda solo el dibujo de arriba, tal cual.
+    agua = g.mezcla(g.mat("MULTIPLY_ADD", noche, 2.2, -0.2, tope=True), _mar_de_dia(g, sitio, segundos), agua)
 
     # Bajo el muelle, su sombra; y delante de cada pilote, su reflejo, roto en trazos.
     roto = g.ruido(sitio, 1.0, 2, 0.5, (0.7, 5.0, 1), g.mat("MULTIPLY", segundos, 0.25))

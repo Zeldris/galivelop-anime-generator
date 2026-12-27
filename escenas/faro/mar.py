@@ -4,9 +4,11 @@ import math
 import bpy
 import numpy as np
 
+import dia
 import muelle
 import optica
 import tinta
+import torre
 from optica import DISTANCIA, FOCAL, OJO
 from torre import ROCAS
 
@@ -15,9 +17,12 @@ MARGEN = 90  # px de más a cada lado del cuadro
 CALMA = 0.5  # las olas, a la mitad de su velocidad real
 HACIA_EL_FONDO = 0.5  # cuánto se estira, al fondo, la espuma de los pilotes
 AL_PIE = 0.75  # hasta dónde llega
+HASTA_EL_PIE = optica.ALTO - optica.horizonte("cierre")  # px de agua, del horizonte al borde del cuadro
+ESTIRA = 2.6  # cuánto alargan las olas un reflejo hacia la cámara
+EMPINADA = 0.045  # la pendiente de cara al sol que ya cuenta como plena luz
 ADELANTO = 0.8  # segundos que lleva ya andando el mar en el fotograma 0
 
-_datos = _sitios = _senos = _cosenos = _ritmos = _roca = _junto = _palo = _al_pie = None
+_datos = _dx = _dy = _sitios = _senos = _cosenos = _ritmos = _roca = _junto = _palo = _al_pie = None
 
 
 def _distancias(toma):
@@ -59,6 +64,42 @@ def _a_la_sombra(x, y, pilotes):
     return sombra
 
 
+def reflejado(x, y, fondo, camara):
+    """(x, altura) de lo que se ve reflejado en ese punto del agua, de algo que está a la distancia `fondo` de la torre."""
+    veces = (fondo + DISTANCIA) / (y + DISTANCIA)
+    return camara + (x - camara) * veces, OJO * (veces - 1) * ESTIRA
+
+
+def perfil_de_la_torre(toma):
+    """[(altura, izquierda, derecha)], de abajo arriba: la plataforma y el cuerpo, con la vuelta de la toma."""
+    filas = []
+    for z, a, d in (*torre.PLATAFORMA, *torre.CUERPO[1:]):
+        equis = [torre.girado(toma, p)[0] for p in torre.anillo(z, a, d)]
+        filas.append((z, min(equis), max(equis)))
+    return filas
+
+
+def al_sol(por_x, por_y):
+    """De -1, de espaldas al sol, a 1, de cara, según lo que sube el agua hacia +x y hacia +y."""
+    x, y, _ = dia.SOL
+    return (por_x * x + por_y * y) / math.hypot(*dia.SOL) / EMPINADA
+
+
+def _reflejos(x, y, toma):
+    """(torre, rocas): de 0 a 1, cuánto se reflejan en cada punto; hacia los lados se deshacen."""
+    camara = sum(optica.PASEO[toma]) / 2
+    alturas, izquierda, derecha = map(np.array, zip(*perfil_de_la_torre(toma)))
+    ex, z = reflejado(x, y, 0.0, camara)
+    dentro = np.minimum(ex - np.interp(z, alturas, izquierda), np.interp(z, alturas, derecha) - ex)
+    de_torre = np.clip(0.55 + dentro / 0.7, 0, 1) * (z > 0)
+    de_roca = np.zeros_like(x)
+    for rx, ry, rz, sx, sy, sz in ROCAS:
+        ex, z = reflejado(x, y, ry, camara)
+        ancho = sx * np.sqrt(np.clip(1 - ((z - rz) / sz) ** 2, 0, 1))
+        de_roca = np.maximum(de_roca, np.clip(0.5 + (ancho - np.abs(ex - rx)) / 0.5, 0, 1) * (z > 0) * (z < rz + sz))
+    return de_torre, de_roca
+
+
 def _malla(material, coleccion):
     datos = bpy.data.meshes.new("mar")
     i = np.arange(FILAS * COLUMNAS, dtype=np.int32).reshape(FILAS, COLUMNAS)
@@ -72,7 +113,7 @@ def _malla(material, coleccion):
     datos.update(calc_edges=True)
     datos.shade_smooth()
     datos.materials.append(material)
-    for nombre in ("espuma", "pie", "sombra", "cresta", "cerca"):
+    for nombre in ("espuma", "pie", "sombra", "cresta", "cerca", "sol", "lejos", "orilla", "torre", "rocas"):
         datos.attributes.new(nombre, "FLOAT", "POINT")
     objeto = bpy.data.objects.new("mar", datos)
     objeto.visible_shadow = False
@@ -82,7 +123,7 @@ def _malla(material, coleccion):
 
 def construir(m, coleccion, toma, lados, semilla, pilotes=()):
     """`lados(d)`: de dónde a dónde se ve el agua a la distancia `d`, contando todo el paseo de la cámara."""
-    global _datos, _sitios, _senos, _cosenos, _ritmos, _roca, _junto, _palo, _al_pie
+    global _datos, _sitios, _senos, _cosenos, _ritmos, _roca, _junto, _palo, _al_pie, _dx, _dy
     d = _distancias(toma)
     izquierda, derecha = lados(d, MARGEN)
     x = izquierda[:, None] + (derecha - izquierda)[:, None] * np.linspace(0, 1, COLUMNAS)
@@ -103,6 +144,7 @@ def construir(m, coleccion, toma, lados, semilla, pilotes=()):
         alto = np.clip(largo / (4 * celda) - 0.5, 0, 1) * 0.0052 * largo ** 0.8 * min(1, (largo / 2) ** 2)
         _senos[i], _cosenos[i] = (alto * np.sin(fase)).ravel(), (alto * np.cos(fase)).ravel()
 
+    _dx, _dy = np.gradient(x, axis=1).astype(np.float32), np.gradient(d).astype(np.float32)[:, None]
     roca = _a_la_roca(x, y).ravel()
     _junto = np.flatnonzero(roca < 1.5)
     _roca = roca[_junto]
@@ -112,12 +154,22 @@ def construir(m, coleccion, toma, lados, semilla, pilotes=()):
     _datos = _malla(m["mar"], coleccion)
     cerca = np.repeat(np.clip(1.4 - d / 90, 0, 1), COLUMNAS).astype(np.float32)
     _datos.attributes["cerca"].data.foreach_set("value", cerca)
-    _datos.attributes["sombra"].data.foreach_set("value", _a_la_sombra(x, y, pilotes).ravel().astype(np.float32))
+    de_torre, de_roca = _reflejos(x, y, toma)
+    for nombre, valor in (("sombra", _a_la_sombra(x, y, pilotes)), ("lejos", np.repeat(lejania(d), COLUMNAS)),
+                          ("orilla", np.clip(roca, 0, 9)), ("torre", de_torre), ("rocas", de_roca)):
+        _datos.attributes[nombre].data.foreach_set("value", valor.ravel().astype(np.float32))
+
+
+def lejania(d):
+    """De 0, al pie del cuadro, a 1, en el horizonte: como se ve en la lámina, no en metros."""
+    return 1 - FOCAL * OJO / d / HASTA_EL_PIE
 
 
 def mover(m, segundos):
     alto = np.cos(_ritmos * segundos).astype(np.float32) @ _senos - np.sin(_ritmos * segundos).astype(np.float32) @ _cosenos
     cresta = np.clip(alto / 0.12, -1, 1)
+    plano = alto.reshape(FILAS, COLUMNAS)
+    sol = np.clip(al_sol(np.gradient(plano, axis=1) / _dx, np.gradient(plano, axis=0) / _dy), -2, 2)
     # La espuma avanza y se retira despacio, cada tramo de orilla a su tiempo.
     x, y = _sitios[_junto, 0], _sitios[_junto, 1]
     vaiven = 0.10 * np.sin(1.9 * (segundos - 2) + 1.1 * x + 0.7 * y) - 0.10 * np.sin(1.1 * x + 0.7 * y)
@@ -134,5 +186,6 @@ def mover(m, segundos):
     _datos.attributes["espuma"].data.foreach_set("value", espuma)
     _datos.attributes["pie"].data.foreach_set("value", pie)
     _datos.attributes["cresta"].data.foreach_set("value", cresta)
+    _datos.attributes["sol"].data.foreach_set("value", sol.ravel().astype(np.float32))
     _datos.update()
     tinta.poner(m["mar"], "segundos", segundos)

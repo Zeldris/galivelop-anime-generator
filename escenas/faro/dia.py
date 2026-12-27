@@ -19,9 +19,17 @@ TONOS = {
     "carcasa": ((0, "#4d555b"), (0.35, "#38444c"), (1, "#2c3a44")),  # la de la consola, casi negra
     "carcasa_sombra": ((0, "#1d2328"), (1, "#0f1a21")),
     "linea": ((0, "#98a4ab"), (0.35, "#9db4c0"), (1, "#a9bac4")),  # la que separa sus piezas, clara también de día
-    "agua_sombra": ((0, "#2b7ba3"), (0.3, "#145f83"), (0.6, "#072e42"), (1, "#060d12")),  # bajo el muelle
+    "agua_sombra": ((0, "#1a6690"), (0.3, "#145f83"), (0.6, "#072e42"), (1, "#060d12")),  # bajo el muelle
     "agua": ((0, "#7cc8e8"), (0.3, "#2f9ccb"), (0.6, "#0d4c6b"), (1, "#0b151b")),
     "raya": ((0, HONDO), (0.3, "#035a86"), (0.6, "#2f86ad"), (1, "#2f86ad")),  # los trazos del agua
+    # El agua de día, de lo hondo al horizonte; cada tono es también el valle del siguiente y la cresta del anterior.
+    "agua_0": ((0, HONDO), (0.3, "#035a86"), (0.6, "#072e42"), (1, "#060d12")),
+    "agua_1": ((0, "#2595c8"), (0.3, "#1878a6"), (0.6, "#0a3e58"), (1, "#0b151b")),
+    "agua_2": ((0, "#58b5de"), (0.3, "#2f9ccb"), (0.6, "#0d4c6b"), (1, "#0b151b")),
+    "agua_3": ((0, "#8fd0ea"), (0.3, "#4aaed6"), (0.6, "#125a7d"), (1, "#0b151b")),
+    "agua_4": ((0, "#bfe4f3"), (0.3, "#63bbdd"), (0.6, "#176a91"), (1, "#0b151b")),
+    "reflejo_torre": ((0, "#8b9688"), (0.3, "#54797f"), (0.6, "#133f55"), (1, "#0b151b")),  # su ocre, apagado por el agua
+    "reflejo_rocas": ((0, "#9ab6c5"), (0.3, "#5d9ab6"), (0.6, "#14506e"), (1, "#0b151b")),
     "pantalla": ((0, "#3fb3e6"), (0.3, "#3aa9dc"), (1, "#2f86ad")),  # la de la consola, encendida
     "pluma": ((0, "#e4ebef"), (0.5, "#a9bac4"), (1, "#5f7582")),  # las gaviotas
 }
