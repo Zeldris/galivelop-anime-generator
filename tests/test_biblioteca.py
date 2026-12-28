@@ -1,6 +1,5 @@
 """`gvag biblioteca`: cada regla, con su motivo."""
 import contextlib
-import hashlib
 import io
 import json
 import os
@@ -177,7 +176,7 @@ class Archivos(Base):
 
 class SinFicha(Base):
     def test_cada_extension_pide_ficha(self):
-        extensiones = ("blend glb gltf fbx obj stl usd usda usdc usdz bvh png jpg jpeg exr hdr tif tiff svg ttf otf"
+        extensiones = ("blend glb gltf fbx obj stl usd usda usdc usdz bvh png jpg jpeg exr hdr tif tiff svg ttf otf ply dae abc vdb webp gif bmp tga psd woff woff2 zip"
                        .split() + ["PNG"])
         for e in extensiones:
             self.archivo(f"recursos/a.{e}")
@@ -198,6 +197,11 @@ class SinFicha(Base):
         self.archivo("a.png")
         self.pieza(licencia="CC0-1.0", archivos=[{"ruta": "a.png"}])
         self.assertNotIn("no está en ninguna", self.mal("el origen «propio»"))
+
+    def test_una_ficha_que_git_no_sigue_no_cubre(self):
+        self.archivo("a.png")
+        self.archivo("biblioteca/faro.json", {**PIEZA, "archivos": [{"ruta": "a.png"}]}, seguido=False)
+        self.mal("git no sigue la ficha «biblioteca/faro.json»", "«a.png» no está en ninguna ficha")
 
     def test_sin_git_no_se_calla(self):
         shutil.rmtree(self.repo / ".git")

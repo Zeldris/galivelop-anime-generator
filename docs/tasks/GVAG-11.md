@@ -29,7 +29,8 @@
 4. Las rutas son relativas, no salen del repo; las de git existen y git las sigue, con 1 MB de tope por archivo.
 5. Las de release llevan `url` `https://` y `sha256`, y no están en git.
 6. **Ningún archivo de Modelo, textura o movimiento sin ficha:** cada archivo seguido por git con extensión de recurso (`.blend`, `.glb`, `.gltf`, `.fbx`,
-   `.obj`, `.stl`, `.usd*`, `.bvh`, `.png`, `.jpg`, `.jpeg`, `.exr`, `.hdr`, `.tif`, `.tiff`, `.svg`, `.ttf`, `.otf`) tiene que estar en alguna ficha.
+   `.obj`, `.stl`, `.usd*`, `.bvh`, `.png`, `.jpg`, `.jpeg`, `.exr`, `.hdr`, `.tif`, `.tiff`, `.svg`, `.ttf`, `.otf`,
+   `.ply`, `.dae`, `.abc`, `.vdb`, `.webp`, `.gif`, `.bmp`, `.tga`, `.psd`, `.woff`, `.woff2`, `.zip`) tiene que estar en alguna ficha.
 
 Las fichas de partida son los Modelos propios del faro: la Torre de Hércules, las gaviotas, el muelle con la consola, el mar y la ola.
 

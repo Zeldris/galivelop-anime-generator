@@ -10,7 +10,7 @@ REPO = Path(__file__).resolve().parent.parent
 CARPETA = "biblioteca"
 TOPE = 1_000_000  # bytes por archivo en git
 # Lo que es un Modelo, una textura o un movimiento (o una letra) por su nombre.
-RECURSO = re.compile(r"\.(blend|glb|gltf|fbx|obj|stl|usd[a-z]*|bvh|png|jpe?g|exr|hdr|tiff?|svg|ttf|otf)$", re.I)
+RECURSO = re.compile(r"\.(blend|glb|gltf|fbx|obj|stl|usd[a-z]*|bvh|png|jpe?g|exr|hdr|tiff?|svg|ttf|otf|ply|dae|abc|vdb|webp|gif|bmp|tga|psd|woff2?|zip)$", re.I)
 HTTPS = re.compile(r"https://[^\s/]\S*")
 
 
@@ -96,6 +96,9 @@ def mirar(repo):
         return lineas, e.lineas
     for ficha in sorted((Path(repo) / CARPETA).glob("*.json")):
         donde = f"{CARPETA}/{ficha.name}"
+        if donde not in seguidos:
+            fallos.append(f"git no sigue la ficha «{donde}»")
+            continue
         try:
             dato, suyos = contrato._leer(str(ficha))
         except contrato.Fallos as e:

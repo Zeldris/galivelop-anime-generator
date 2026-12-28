@@ -38,3 +38,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVAG-10, leve de la revisión: un Plano `transparent` sin ningún píxel transparente pasa las Medidas.
 - GVAG-10, leve de la revisión: `gvag/esquemas/entrega.1.schema.json` (línea 78) y `docs/tasks/GVAG-9.md` (línea 46) aún remiten a GVAG-10 para las Medidas en la Ficha.
 - La Ficha de la Entrega no nombra las piezas de la Biblioteca en `origen` (GVAG-11).
+- GVAG-11, leve de la revisión: `gvag biblioteca` ignora sin aviso las fichas en subcarpetas de `biblioteca/` o acabadas en `.JSON`.
+- GVAG-11, leve de la revisión: una ruta de ficha con un sustituto suelto (`\ud800`) rompe `gvag biblioteca` con traza.
+- GVAG-11, leve de la revisión: `gvag biblioteca` imprime `nombre` sin limpiar saltos de línea ni escapes.
