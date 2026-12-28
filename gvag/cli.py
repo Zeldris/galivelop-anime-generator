@@ -8,6 +8,7 @@ from . import capas
 from . import contrato
 from . import hoja
 from . import limpieza
+from . import marcador
 from . import medidas
 from . import plano as p
 from . import tandas
@@ -213,6 +214,14 @@ def o_biblioteca(a):
     print("\n".join(biblioteca.biblioteca()))
 
 
+def o_marcador(a):
+    marcador.marcador()
+
+
+def o_apuntar(cfg, plano, a):
+    marcador.apuntar(cfg, plano, a.nivel, a.tipo, a.trabajo, a.vueltas, a.nota)
+
+
 def _segundos(texto):
     valor = float(texto)
     if not 0 <= valor <= 86400:
@@ -266,6 +275,16 @@ def argumentos(argv):
     s.set_defaults(funcion=o_entrega, sin_config=True)
     s = sub.add_parser("biblioteca", help="lista las piezas de biblioteca/ y comprueba sus licencias")
     s.set_defaults(funcion=o_biblioteca, sin_config=True)
+    s = sub.add_parser("marcador", help="comprueba e imprime el Marcador; `marcador apuntar` escribe en él")
+    s.set_defaults(funcion=o_marcador, sin_config=True, plano=None)
+    s = s.add_subparsers(metavar="apuntar").add_parser("apuntar", help="añade o actualiza la fila de un Plano aprobado")
+    s.add_argument("plano", help="<escena>/<plano>")
+    s.add_argument("--tipo", required=True, help="tipo de pieza: entrada, cierre, bucle…")
+    s.add_argument("--nivel", choices=list(p.niveles()), required=True)
+    s.add_argument("--trabajo", metavar="horas")
+    s.add_argument("--vueltas", metavar="n", help="Visionados hasta el sí")
+    s.add_argument("--nota", metavar="1-5", help="solo la pone la persona")
+    s.set_defaults(funcion=o_apuntar, sin_config=False)
     a, sueltos = ap.parse_known_args(argv)
     # Hasta Python 3.12, argparse no recoge los números puestos después de las opciones.
     if sueltos:

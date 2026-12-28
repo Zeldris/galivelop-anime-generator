@@ -4,7 +4,7 @@
 
 **Objetivo:** ver en una tabla qué costó cada Plano y qué nota tuvo, para saber en qué es fuerte el estudio.
 
-**Estado:** en marcha (2026-12-28). **Presupuesto de compactaciones: 0.**
+**Estado:** implementada (2026-12-28); falta la revisión del diff. **Presupuesto de compactaciones: 0.**
 
 ## Formato
 
@@ -36,7 +36,7 @@ Lo que no se sabe es `—`: no se estima ni se inventa.
 
 ## Aceptación
 
-- [ ] Cada regla tiene un test que falla por su motivo.
-- [ ] `bin/gvag marcador` corre sobre el repo en el check.
-- [ ] La tabla tiene `faro/entrada` y `faro/cierre` en `estable`, con los segundos medidos; la nota la pone la persona.
-- [ ] `docs/ddd.md` y `README.md` dicen cómo se apunta y se mira.
+- [x] Cada regla tiene un test que falla por su motivo.
+- [x] `bin/gvag marcador` corre sobre el repo en el check.
+- [x] La tabla tiene `faro/entrada` y `faro/cierre` en `estable`, con los segundos medidos; la nota la pone la persona.
+- [x] `docs/ddd.md` y `README.md` dicen cómo se apunta y se mira.
