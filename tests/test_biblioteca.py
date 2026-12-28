@@ -172,6 +172,16 @@ class Archivos(Base):
         self.rutas({**EN_RELEASE, "sha256": "abc"})
         self.mal("sha256:", "no tiene la forma")
 
+    def test_la_ruta_de_release_repetida_con_otra_suma(self):
+        otra = {**EN_RELEASE, "sha256": "b" * 64}
+        motivo = "«pesado/faro.glb» va en una release con dos sumas distintas"
+        self.rutas(EN_RELEASE, otra)
+        self.mal(f"{motivo}: biblioteca/faro.json y biblioteca/faro.json")
+        self.rutas(EN_RELEASE, EN_RELEASE)
+        self.bien()
+        self.pieza("otra", archivos=[otra])
+        self.mal(f"{motivo}: biblioteca/faro.json y biblioteca/otra.json")
+
     def test_la_de_release_no_va_en_git(self):
         self.archivo("pesado/faro.glb")
         self.rutas(EN_RELEASE)
@@ -370,6 +380,26 @@ class Bajar(Base):
         self.web["http://otro.org/f"] = (200, self.DATOS)
         self.falla("la redirección a «http://otro.org/f» no es https://")
         self.assertEqual((self.pedidas, self.descargado()), ([self.URL], []))
+
+    def test_si_se_desmonta_a_mitad_no_sigue(self):
+        self.suelta("otra", "pesado/otra.glb", "https://ejemplo.org/otra.glb")
+        self.web["https://ejemplo.org/otra.glb"] = (200, self.DATOS)
+        self.salida = self.tmp / "salida"
+        (self.tmp / "config.json").write_text(json.dumps({**self.config, "montaje": str(self.tmp)}))
+        with mock.patch.object(os.path, "ismount", lambda _: not self.pedidas):
+            self.falla("no está montado: no se escribe nada")
+        self.assertEqual((self.pedidas, self.descargado()), ([self.URL], [f"descargas/{self.RUTA}"]))
+
+    def test_la_salida_cerrada_no_es_un_fallo_de_bajada(self):
+        class Cerrada(io.StringIO):
+            def write(self, _):
+                raise BrokenPipeError(32, "Broken pipe")
+
+        error = io.StringIO()
+        with contextlib.redirect_stdout(Cerrada()), contextlib.redirect_stderr(error):
+            self.assertEqual(cli.main(["biblioteca", "bajar"]), 1)
+        self.assertIn("Broken pipe", error.getvalue())
+        self.assertNotIn("no se ha podido bajar", error.getvalue())
 
     def test_sin_archivos_en_release(self):
         self.pieza("propia")

@@ -10,6 +10,7 @@ import urllib.request
 from pathlib import Path
 
 from . import contrato
+from .config import comprobar_montaje
 
 REPO = Path(__file__).resolve().parent.parent
 CARPETA = "biblioteca"
@@ -93,9 +94,21 @@ def _nombradas(dato):
     return {a["ruta"] for a in archivos if isinstance(a, dict) and isinstance(a.get("ruta"), str)}
 
 
+def _sumas_distintas(dato, donde, sumas):
+    """Dos archivos de release con la misma ruta se pisarían al bajarlos. `sumas`: ruta -> (suma, ficha)."""
+    fallos = []
+    for archivo in dato["archivos"]:
+        if "url" not in archivo or "sha256" not in archivo:
+            continue
+        suma, otra = sumas.setdefault(archivo["ruta"], (archivo["sha256"], donde))
+        if suma != archivo["sha256"]:
+            fallos.append(f"«{archivo['ruta']}» va en una release con dos sumas distintas: {otra} y {donde}")
+    return fallos
+
+
 def mirar(repo):
     """(una línea por pieza buena, todos los fallos)."""
-    lineas, fallos, nombradas = [], [], set()
+    lineas, fallos, nombradas, sumas = [], [], set(), {}
     try:
         seguidos = _seguidos(repo)
     except contrato.Fallos as e:
@@ -113,6 +126,8 @@ def mirar(repo):
         nombradas |= _nombradas(dato)
         del_esquema = contrato._segun_esquema("pieza", donde, dato)
         suyos += del_esquema or [f"{donde}: {f}" for f in _pieza(repo, ficha.stem, dato, seguidos)]
+        if not del_esquema:
+            suyos += _sumas_distintas(dato, donde, sumas)
         fallos += suyos
         if not suyos:
             lineas.append(f"{dato['id']}: {dato['tipo']}, {dato['licencia']}, {dato['nombre']}")
@@ -193,10 +208,13 @@ def bajar(cfg, cual=None):
             raise contrato.Fallos([f"la pieza «{cual}» no tiene archivos en una release"])
         print("no hay archivos en una release que bajar")
     for archivo in archivos:
+        comprobar_montaje(cfg)  # la SD puede desmontarse a mitad
         try:
-            print(_bajar_archivo(cfg["salida"], archivo), flush=True)
+            hecho = _bajar_archivo(cfg["salida"], archivo)
         except (OSError, ValueError, http.client.HTTPException) as e:
             fallos.append(f"«{archivo['ruta']}»: no se ha podido bajar: {getattr(e, 'reason', e)}")
+        else:
+            print(hecho, flush=True)
     if fallos:
         raise contrato.Fallos(fallos)
 
