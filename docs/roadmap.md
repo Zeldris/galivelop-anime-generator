@@ -47,7 +47,7 @@
 |---|---|---|
 | GVAG-9 | Encargo y Entrega con esquema versionado y comprobador; sirve para vídeo, Tarkor y webs | hecha |
 | GVAG-10 | Medidas completas: parpadeo, saltos de luz, ruido, bordes de transparencia y bucle cerrado | hecha |
-| GVAG-11 | Biblioteca con licencia y origen por Modelo, textura y movimiento, con comprobador | pendiente |
+| GVAG-11 | Biblioteca con licencia y origen por Modelo, textura y movimiento, con comprobador | hecha |
 | GVAG-12 | Marcador: tiempo, Nivel, vueltas y nota de cada Plano | pendiente |
 | GVAG-13 | El faro en vertical y cuadrado, y el cierre de 8 s, sin rehacer la Escena | pendiente |
 | GVAG-14 | Taller: reunir Modelos y movimientos CC0 (Quaternius, KayKit, Poly Haven, ambientCG) y evaluarlos | pendiente |

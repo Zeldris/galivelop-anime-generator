@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "gvag.pieza/1",
+  "title": "Ficha de una pieza de la Biblioteca (docs/tasks/GVAG-11.md)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "nombre", "descripcion", "tipo", "origen", "licencia", "archivos"],
+  "properties": {
+    "schema": {"const": "gvag.pieza/1"},
+    "id": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+    "nombre": {"$ref": "#/$defs/texto"},
+    "descripcion": {"$ref": "#/$defs/texto"},
+    "tipo": {"enum": ["modelo", "personaje", "textura", "movimiento"]},
+    "origen": {"$ref": "#/$defs/texto"},
+    "autor": {"$ref": "#/$defs/texto"},
+    "licencia": {"enum": ["propio", "CC0-1.0", "CC-BY-4.0"]},
+    "archivos": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/archivo"}}
+  },
+  "$defs": {
+    "texto": {"type": "string", "pattern": "\\S"},
+    "archivo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ruta"],
+      "properties": {
+        "ruta": {"$ref": "#/$defs/texto"},
+        "url": {"$ref": "#/$defs/texto"},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    }
+  }
+}

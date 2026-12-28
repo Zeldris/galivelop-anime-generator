@@ -1,4 +1,4 @@
-"""Comprueba un Encargo y una Entrega (docs/contrato.md). No usa la configuración, Blender ni la tarjeta SD."""
+"""Comprueba un Encargo y una Entrega (docs/contrato.md), y lee las fichas de la Biblioteca. No usa la configuración, Blender ni la tarjeta SD."""
 import datetime
 import hashlib
 import json
@@ -18,8 +18,10 @@ from .zona import rangos
 
 ESQUEMAS = Path(__file__).resolve().parent / "esquemas"
 FORMATOS = {"encargo": {"gvag.encargo/1": "encargo.1.schema.json"},
-            "entrega": {"gvag.entrega/1": "entrega.1.schema.json"}}
-NOMBRE = {"encargo": "un Encargo", "entrega": "una Entrega"}
+            "entrega": {"gvag.entrega/1": "entrega.1.schema.json"},
+            "pieza": {"gvag.pieza/1": "pieza.1.schema.json"}}
+NOMBRE = {"encargo": "un Encargo", "entrega": "una Entrega", "pieza": "una ficha de la Biblioteca"}
+ORDEN = {"pieza": "biblioteca"}  # la que no se llama como su formato
 COLOR = {"gris": 0, "RGB": 2, "RGBA": 6}  # el «color type» del PNG
 VALLA = re.compile(r"\s*(`{3,}|~{3,})\s*([^\s`]*)")
 SUMA = re.compile(r"([0-9a-f]{64})  (.+)")
@@ -127,7 +129,7 @@ def _segun_esquema(tipo, donde, dato):
     if not (isinstance(formato, str) and formato in admitidos):
         for otro, formatos in FORMATOS.items():
             if isinstance(formato, str) and formato in formatos:
-                return [f"{donde}: es {NOMBRE[otro]} y aquí va {NOMBRE[tipo]}: usa bin/gvag {otro}"]
+                return [f"{donde}: es {NOMBRE[otro]} y aquí va {NOMBRE[tipo]}: usa bin/gvag {ORDEN.get(otro, otro)}"]
         return [f"{donde}: formato desconocido o sin «schema»; se admite: {', '.join(admitidos)}"]
     reglas = json.loads((ESQUEMAS / admitidos[formato]).read_text(encoding="utf-8"))
     return [f"{donde}: {f}" for f in esquema.validar(reglas, dato)]
