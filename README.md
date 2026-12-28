@@ -46,6 +46,8 @@ bin/gvag limpiar                             # lo que sobra; borra solo con el c
 bin/gvag encargo encargo.json                # comprueba un Encargo (sin configuración ni Blender)
 bin/gvag entrega uno.json --carpeta <dir>    # comprueba una Entrega; --encargo compara con lo pedido
 bin/gvag biblioteca                          # lista las piezas y comprueba sus licencias (sin configuración ni Blender)
+bin/gvag marcador                            # comprueba e imprime el Marcador (sin configuración ni Blender)
+bin/gvag marcador apuntar faro/entrada --tipo entrada --nivel estable [--trabajo 2] [--vueltas 1] [--nota 8]
 ```
 
 Los Niveles están en [`gvag/niveles.json`](gvag/niveles.json); sin `--nivel` es `alto`. Si una orden se corta, repetirla saca
@@ -54,6 +56,10 @@ solo lo que falta. El contrato entero: [`docs/tasks/GVAG-3.md`](docs/tasks/GVAG-
 Antes de hacer un Modelo, textura o movimiento, se mira la [Biblioteca](biblioteca/) con `bin/gvag biblioteca`. Para añadir una pieza se escribe
 `biblioteca/<id>.json` con la forma de [`gvag/esquemas/pieza.1.schema.json`](gvag/esquemas/pieza.1.schema.json) y se repite la orden
 (reglas en [`docs/tasks/GVAG-11.md`](docs/tasks/GVAG-11.md)).
+
+El [Marcador](docs/records/marcador.md) dice qué costó cada Plano y qué nota tuvo. `marcador apuntar` pide el sí del fotograma válido en ese
+Nivel y saca los segundos de la Serie; repetirlo actualiza la fila y conserva lo que no se pasa. La nota solo la pone la persona, y lo que no se
+sabe queda `—` (reglas en [`docs/tasks/GVAG-12.md`](docs/tasks/GVAG-12.md)).
 
 Para pedir un Plano desde otro repo y comprobar lo que llega: [`docs/contrato.md`](docs/contrato.md).
 
