@@ -63,6 +63,7 @@
 | GVAG-17 | Cámara de cine: recorridos, enfoque y ritmo, con recetas reutilizables | pendiente |
 | GVAG-18 | Planos de un tráiler de Tarkor, si `galivelop-video-generator` lo encarga | pendiente |
 | GVAG-19 | Taller: bajar el tiempo de Render (animar a 12 fps, capas, escalar, interpolar), con cifras | pendiente |
+| GVAG-43 | Método de luces: cómo entra la luz (sol que baja, contorno, sombras) y su física, sobre fijas; parte de `gorhorn-sol` | pendiente |
 
 ## 0.4.0 «Tres maneras de actuar»
 
