@@ -2,7 +2,9 @@
 
 Cada pieza es un recorte en su capa con el hueco rellenado; se deforma por mapeo inverso. Contornos a mano.
 
-    python gorhorn_piezas.py IMAGEN SALIDA [--fotogramas 0,105]
+    python gorhorn_piezas.py IMAGEN SALIDA [--fotogramas 0,105] [--sol]
+
+Con --sol: manos y pie quietos, una ráfaga que entra por la izquierda y respiración leve.
 """
 import os
 import sys
@@ -156,13 +158,34 @@ def rafaga(t):
     return env * (.62 + .30 * np.sin(2 * np.pi * t / 2.9 - 1.2) + .14 * np.sin(2 * np.pi * t / 1.27 + .6))
 
 
+def viento_sol(t, x):
+    """Brisa mansa, una ráfaga que llega antes a lo de la izquierda, y calma."""
+    r = t - (x - 1000) / 1400
+    golpe = suave((r - 2.8) / 1.3) * (1 - suave((r - 5.6) / 1.9))
+    brisa = suave(t / 1.6) * (1 - .6 * suave((t - 7.4) / 1.6))
+    return (brisa * (.24 + .12 * np.sin(2 * np.pi * r / 2.9 - 1.2))
+            + golpe * (.82 + .20 * np.sin(2 * np.pi * r / 1.05) + .08 * np.sin(2 * np.pi * r / .47 + 1)))
+
+
+def respira(img, t):
+    """Pecho y hombros suben unos píxeles y vuelven; campo ancho y suave, sin recortes."""
+    y0, y1, x0, x1 = 240, 1150, 900, 2050
+    y, x = np.mgrid[y0:y1, x0:x1].astype(F32)
+    w = np.exp(-(((x - 1460) / 340) ** 4 + ((y - 660) / 260) ** 4))
+    aire = .5 - .5 * np.cos(2 * np.pi * max(t - .4, 0) / 4.2)
+    sx = x - x0 - (x - 1460) / 340 * 5.0 * aire * w
+    sy = y - y0 + 6.5 * aire * w
+    img[y0:y1, x0:x1] = muestra(img[y0:y1, x0:x1].copy(), sx, sy)
+
+
 def pulso(t, entra, sube, quieto, baja):
     return float(suave((t - entra) / sube) * (1 - suave((t - entra - sube - quieto) / baja)))
 
 
 class Escena:
-    def __init__(self, a):
+    def __init__(self, a, sol=False):
         self.a = a
+        self.sol = sol
         self.telas = [Grupo(a, [c[0]], umbral=10 if i < 2 else None) for i, c in enumerate(TELAS)]
         self.dedos = Grupo(a, [m(d[0]) for d in DEDOS], crece=11)
         self.pie = Grupo(a, [PIE], crece=11, difumina=1.0)
@@ -173,8 +196,15 @@ class Escena:
             ux, uy = punta[0] - sujecion[0], punta[1] - sujecion[1]
             s = np.clip(((g.x - sujecion[0]) * ux + (g.y - sujecion[1]) * uy) / (ux * ux + uy * uy), 0, 1.15)
             # La punta va con retraso respecto a la sujeción.
-            f = rafaga(t - retraso - .55 * s) * s ** 1.5
+            if self.sol:
+                f = viento_sol(t - .55 * s, sujecion[0] + .4 * (g.x - sujecion[0])) * s ** 1.5
+            else:
+                f = rafaga(t - retraso - .55 * s) * s ** 1.5
             g.pinta(out, [(g.x - ex * f, g.y - ey * f, 1 + .10 * np.clip(f, -1, 1))])
+
+        if self.sol:
+            respira(out, t)
+            return np.rint(np.clip(out, 0, 255)).astype(np.uint8)
 
         g = self.dedos
         campos = []
@@ -210,7 +240,7 @@ def main():
     imagen, salida = sys.argv[1], sys.argv[2]
     os.makedirs(salida, exist_ok=True)
     lista = [int(x) for x in sys.argv[4].split(',')] if '--fotogramas' in sys.argv else range(N)
-    escena = Escena(np.asarray(Image.open(imagen).convert('RGB'), F32))
+    escena = Escena(np.asarray(Image.open(imagen).convert('RGB'), F32), '--sol' in sys.argv)
     for n in lista:
         Image.fromarray(escena.fotograma(n / FPS)).save(os.path.join(salida, f'{n:03d}.png'), compress_level=1)
         if n % 30 == 0:

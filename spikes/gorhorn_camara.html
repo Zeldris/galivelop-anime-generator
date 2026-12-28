@@ -36,6 +36,27 @@ function mascara(img) {
   return m;
 }
 
+// Contorno de Gorhorn que mira al sol: su silueta menos ella misma corrida a la derecha.
+// Puntos sobre la vista de 2548 de ancho (los de spikes/animar_fija.py).
+const SOL = location.search === '?sol';
+const ORCO = [[1320,86],[1380,100],[1425,145],[1452,160],[1432,195],[1398,240],[1450,248],[1515,262],[1560,240],[1610,258],
+  [1668,268],[1698,322],[1762,342],[1802,405],[1832,486],[1780,492],[1712,500],[1668,505],[1720,550],[1762,575],[1840,615],
+  [1874,665],[1868,720],[1822,755],[1790,780],[1782,800],[1798,860],[1808,905],[1812,995],[1852,1012],[1874,1070],[1866,1110],
+  [1812,1135],[1786,1190],[1768,1260],[1762,1340],[1790,1420],[1806,1456],[1600,1456],[1586,1380],[1580,1335],[1500,1350],
+  [1400,1345],[1300,1350],[1190,1330],[1105,1280],[1095,1300],[1105,1380],[1110,1405],[1050,1440],[960,1456],[800,1456],
+  [790,1425],[850,1375],[925,1315],[922,1210],[905,1180],[850,1165],[830,1090],[838,1045],[878,1025],[868,990],[828,965],
+  [802,900],[806,850],[820,800],[822,765],[860,725],[915,672],[975,610],[1008,560],[968,522],[972,480],[1012,455],[1040,395],
+  [1085,355],[1135,358],[1170,358],[1180,340],[1150,325],[1126,275],[1150,280],[1192,305],[1200,262],[1192,195],[1208,140],
+  [1245,100]];
+function contorno() {
+  const c = new OffscreenCanvas(W, H), x = c.getContext('2d');
+  const traza = (dx, dy) => { x.beginPath(); ORCO.forEach(([a, b]) => x.lineTo(a * W / 2548 + dx, b * W / 2548 + dy)); x.fill(); };
+  x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
+  x.filter = 'blur(5px)'; x.fillStyle = '#fff'; traza(0, 0);
+  x.fillStyle = '#000'; traza(22, 9);
+  return c;
+}
+
 function textura(unidad, tex, src) {
   gl.activeTexture(gl.TEXTURE0 + unidad); gl.bindTexture(gl.TEXTURE_2D, tex);
   for (const [k, v] of [['WRAP_S','CLAMP_TO_EDGE'],['WRAP_T','CLAMP_TO_EDGE'],['MIN_FILTER','LINEAR'],['MAG_FILTER','LINEAR']])
@@ -49,7 +70,7 @@ function prepara(img) {
   const prog = gl.createProgram();
   gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));
   gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `precision highp float;
-    uniform sampler2D img, mas; uniform float p, t, m;   // m: píxeles que el fondo se queda atrás en la panorámica
+    uniform sampler2D img, mas, rim; uniform float sol; uniform float p, t, m;   // m: píxeles que el fondo se queda atrás en la panorámica
      uniform vec3 cam;
     // Catmull-Rom: en los primeros planos se amplía, y el filtro lineal solo se ve blando
     vec3 nitido(sampler2D s, vec2 u){
@@ -102,6 +123,32 @@ function prepara(img) {
       return mix(c, luz*.9, g*.20*franja(u.y, 520., 800., 980., 1200.));
     }
     const vec2 T = vec2(2688.,1536.);
+    // --- versión «sol»: el sol se pone, la sombra trepa, el contorno se enciende y una ráfaga cruza por delante
+    vec3 quitaSol(vec3 c, vec2 u){
+      float d = length(u - vec2(389.,866.));
+      float w = (1.-smoothstep(38.,75.,d))*(1.-smoothstep(872.,882.,u.y));
+      vec3 lados = .5*(dibujo((u+vec2(-95.,0.))/T) + dibujo((u+vec2(95.,0.))/T));
+      return mix(c, lados, w);
+    }
+    vec3 discoSol(vec3 c, vec2 u, float k){
+      vec2 o = vec2(389., 848. + 34.*k);
+      float sobre = 1.-smoothstep(872.,880.,u.y);                  // se esconde tras el horizonte
+      float d = length(u-o);
+      c = mix(c, mix(vec3(1.,.97,.76), vec3(1.,.66,.32), k), (1.-smoothstep(22.,41.,d))*sobre*.95);
+      return c + mix(vec3(.16,.11,.04), vec3(.20,.08,.01), k)*exp(-pow(length((u-o)/vec2(260.,120.)),2.))*(1.-.35*k);
+    }
+    vec3 rafagaDelante(vec3 c, vec2 s){
+      float xc = -650. + 560.*(t-2.3);                             // frente de la nube, px de pantalla
+      float env = exp(-pow((s.x - xc + .45*(s.y-700.))/560., 2.))*smoothstep(2.3,3.2,t)*(1.-smoothstep(7.2,8.6,t));
+      if (env < .002) return c;
+      vec2 v = s + vec2(0., .10*s.x);
+      float nube = smoothstep(.34,.78, banco(v, vec2(380.,190.), 620., 71.3));
+      float hilo = smoothstep(.55,.80, banco(v, vec2(170.,14.), 1150., 83.9));
+      float alto = .28 + .72*smoothstep(250.,1000.,s.y);
+      float cara = 1. - .75*exp(-pow(length((s-vec2(930.,190.))/vec2(170.,160.)),2.));
+      float a = env*alto*cara*clamp(.50*nube + .30*hilo, 0., .62);
+      return mix(c, mix(vec3(.74,.52,.34), vec3(.86,.54,.30), t/9.), a);
+    }
     void main(){
       vec2 s = vec2(gl_FragCoord.x, 1080.-gl_FragCoord.y);
       // cam: centro y ancho del encuadre, en píxeles del dibujo
@@ -114,10 +161,25 @@ function prepara(img) {
       // el sol baja: el cielo y el desierto pierden luz y se calientan; el primer término, apenas
       b *= mix(vec3(1.), vec3(.91,.83,.75), p);
       f *= mix(vec3(1.), vec3(.97,.93,.89), p);
+      if (sol > .5) {
+        float k = smoothstep(0., 1., t/9.);
+        b = dibujo(ub/T); b = quitaSol(b, ub);
+        b *= mix(vec3(1.), vec3(.92,.70,.55), k*(.55+.45*smoothstep(900.,100.,ub.y)));
+        f = dibujo(uf/T);
+        float borde = texture2D(rim, uf/T).r, luz = dot(f, vec3(.3,.59,.11));
+        f *= mix(vec3(1.), vec3(1.10,.88,.70), k);
+        // la sombra trepa desde abajo a la derecha
+        float linea = mix(2300., 850., k);
+        float sombra = smoothstep(linea-170., linea+170., uf.y + .75*(uf.x-1500.) + 90.*(fbm(uf/230.)-.5));
+        f *= mix(vec3(1.), vec3(.50,.46,.55), sombra);
+        f += vec3(1.,.55,.20)*borde*(.07+.85*luz)*smoothstep(.05,.85,k)*(1.-.6*sombra);
+      }
       b = viento(b, ub);
+      if (sol > .5) b = discoSol(b, ub, smoothstep(0., 1., t/9.));
       vec3 c = mix(b, f, a);
-      float sol = exp(-pow(length((ub - vec2(365.,862.+26.*p))/vec2(430.,230.)),2.));
-      c += vec3(.10,.055,.015)*sol*(1.-a)*(.5+.5*p);
+      float resol = exp(-pow(length((ub - vec2(365.,862.+(26.+20.*sol)*p))/vec2(430.,230.)),2.));
+      c += vec3(.10,.055,.015)*resol*(1.-a)*(.5+.5*p);
+      if (sol > .5) c = rafagaDelante(c, s);
       vec2 v = s/vec2(1920.,1080.)-.5;
       c *= 1. - (.10+.10*p)*smoothstep(.35,.75,length(v));
       gl_FragColor = vec4(c,1.);
@@ -130,6 +192,10 @@ function prepara(img) {
   textura(1, gl.createTexture(), mascara(img));
   textura(0, prepara.textura, img);
   gl.uniform1i(gl.getUniformLocation(prog, 'mas'), 1);
+  textura(2, gl.createTexture(), contorno());
+  gl.activeTexture(gl.TEXTURE0);
+  gl.uniform1i(gl.getUniformLocation(prog, 'rim'), 2);
+  gl.uniform1f(gl.getUniformLocation(prog, 'sol'), SOL ? 1 : 0);
   prepara.t = gl.getUniformLocation(prog, 't');
   for (const n of ['p', 'm', 'cam']) prepara[n] = gl.getUniformLocation(prog, n);
 }
@@ -174,6 +240,19 @@ function polvo(t) {
   }
 }
 
+// Granos gruesos que trae la ráfaga por delante de todo.
+function granos(t) {
+  const xc = -650 + 560 * (t - 2.3);
+  const fuerza = Math.max(0, Math.min(1, t - 2.3, 8.4 - t));
+  for (let i = 0; i < 170; i++) {
+    const x = xc + (azar(i, 21) - .6) * 1100 + (t - 4.5) * 420 * azar(i, 22);
+    const y = 1100 - 950 * azar(i, 23) ** 2 + 22 * Math.sin(5 * t + i) - .08 * (x - 960);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(-.08); ctx.scale(4.5, 1);
+    mancha(0, 0, 1.5 + 2.6 * azar(i, 24), fuerza * (.20 + .30 * azar(i, 25)), '238,188,132');
+    ctx.restore();
+  }
+}
+
 function dibuja(t) {
   const c = encuadre(t);
   gl.uniform3f(prepara.cam, c.x, c.y, c.w);
@@ -191,6 +270,7 @@ window.video = {
     dibuja(t);
     ctx.clearRect(0, 0, 1920, 1080);
     polvo(t);
+    if (SOL) granos(t);
   },
 };
 // El render entrega cada fotograma animado como data URL (desde file:// la textura quedaría marcada).
