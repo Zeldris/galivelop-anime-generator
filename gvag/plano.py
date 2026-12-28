@@ -38,7 +38,7 @@ def _entero(v, minimo, maximo):
 def validar(donde, e):
     if not isinstance(e, dict):
         raise Fallo(f"{donde}: tiene que ser un objeto")
-    sobran = set(e) - {"frames", "fps", "size", "background", "semilla", "tiempos", "bucle"}
+    sobran = set(e) - {"frames", "fps", "size", "background", "semilla", "tiempos"}
     if sobran:
         raise Fallo(f"{donde}: claves desconocidas: {', '.join(sorted(sobran))}")
     if not _entero(e.get("frames"), 1, 100000):
@@ -54,8 +54,6 @@ def validar(donde, e):
         raise Fallo(f"{donde}: «semilla» tiene que ser un entero entre 0 y 2^32-1")
     if not isinstance(e.get("tiempos", {}), dict):
         raise Fallo(f"{donde}: «tiempos» tiene que ser un objeto")
-    if type(e.get("bucle", False)) is not bool:
-        raise Fallo(f"{donde}: «bucle» tiene que ser true o false")
 
 
 class Plano:

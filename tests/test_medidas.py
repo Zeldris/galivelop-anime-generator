@@ -7,7 +7,7 @@ import sys
 import unittest
 import zlib
 
-from dobles import ENTRADA, REPO, Arbol
+from dobles import ENTRADA, ESCENA, REPO, Arbol
 
 sys.path.insert(0, str(REPO))
 from gvag import plano as p  # noqa: E402
@@ -137,8 +137,8 @@ class DeVerdad(Base):
         self.no_pasa("restos", f"restos: máximo {1 / (ANCHO * ALTO):.4f} (límite 0), peor el 4: MAL", plano="velo")
 
     def test_bucle_que_cierra_y_que_no(self):
-        self.planos({"uno": dict(ENTRADA, bucle=True)})
         serie = self.serie_con(grises(100, 101, 102, 103, 102, 101))
+        self.medidas_json({"uno": {"bucle": True}})
         self.assertIn("bucle: del 5 al 0 cambian 1.00 (límite 1.20", self.pasa())
         for n, datos in enumerate(grises(*BUENOS)):
             (serie / f"{n:04d}.png").write_bytes(datos)
@@ -146,8 +146,46 @@ class DeVerdad(Base):
         (serie / "0005.png").write_bytes(grises(100)[0])
         self.no_pasa("fotogramas", "iguales al anterior: 0: MAL")
 
+    def test_un_pico_de_un_solo_fotograma(self):
+        self.serie_con(grises(100, 101, 102, 131, 102, 101))
+        self.no_pasa("pico", "pico: máximo 29.00 (límite 10), peor el 3: MAL")
+        self.medidas_json({"uno": {"excluidos": {"pico": [[3, 3]]}}})
+        self.assertIn("pico: máximo 0.00", self.pasa())
+
+    def test_el_primer_o_el_ultimo_fotograma_en_negro(self):
+        self.serie_con(grises(0, 3, 4, 5, 6, 0))
+        self.no_pasa("vacios", "vacios: 2 (límite 0), negros o sin nada: 0, 5: MAL")
+        self.medidas_json({"uno": {"excluidos": {"vacios": [[0, 0], [5, 5]]}}})
+        self.assertIn("vacios: 0 (límite 0); excluidos, 0, 5: bien", self.pasa())
+
+    def test_un_transparente_sin_nada_que_ver(self):
+        def con(alfa, n):
+            return png(lambda x, y: (100 + n, 100, 100, alfa if x < 4 else 0))
+
+        self.serie_con([con(0 if n == 2 else 255, n) for n in range(6)], plano="velo")
+        self.no_pasa("vacios", "negros o sin nada: 2: MAL", plano="velo")
+
 
 class SinFfmpeg(Base):
+    def test_limpiar_borra_una_serie_medida(self):
+        self.bien("previo", "demo/uno")
+        serie, = self.series()
+        self.falla("fallo de ffmpeg de prueba", "medidas", "demo/uno", "--nivel", "previo", GVAG_FFMPEG="falla")
+        self.assertTrue((serie / "medidas.log").is_file())
+        (serie / "medidas-luz.parcial.txt").write_text("a medias")  # lo que deja un corte a lo bruto
+        (self.escena / "escena.py").write_text(ESCENA.replace("'1'", "'2'"))
+        salida = self.bien("limpiar")
+        self.assertNotIn("que gvag no escribe", salida)
+        self.assertIn(f"{serie}: versión vieja", salida)
+
+    def test_bucle_no_cambia_la_huella(self):
+        self.bien("previo", "demo/uno")
+        self.medidas_json({"uno": {"bucle": True}})
+        self.bien("previo", "demo/uno")
+        self.assertEqual(len(self.series()), 1)
+        self.planos({"uno": dict(ENTRADA, bucle=True)})
+        self.falla("planos.json, «uno»: claves desconocidas: bucle", "medidas", "demo/uno")
+
     def test_faltar_un_fotograma_es_fallo(self):
         self.bien("previo", "demo/uno")
         serie, = self.series()
@@ -176,7 +214,7 @@ class SinFfmpeg(Base):
                 self.falla(motivo, "medidas", "demo/uno", "--nivel", "previo")
 
     def test_bucle_tiene_que_ser_true_o_false(self):
-        self.planos({"uno": dict(ENTRADA, bucle=1)})
+        self.medidas_json({"uno": {"bucle": 1}})
         self.falla("«bucle» tiene que ser true o false", "medidas", "demo/uno")
 
     def test_medidas_json_no_entra_en_la_huella(self):

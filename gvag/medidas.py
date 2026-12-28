@@ -11,14 +11,16 @@ from .config import Fallo, comprobar_montaje
 # Con qué se comparan los dos Renders aprobados del faro está en docs/ddd.md §8.
 LIMITES = {
     "saltos": 30.0,  # niveles de luz media (0-255) entre dos fotogramas seguidos
+    "pico": 10.0,  # niveles que un solo fotograma se aparta de sus dos vecinos
     "parpadeo": 0.5,  # niveles que sube y baja tres veces seguidas
     "ruido": 3.0,  # sigma de Immerkaer (0-255)
     "restos": 0.01,  # fracción de píxeles con alfa entre 1 y 7
     "bucle": 1.2,  # veces el mayor cambio de píxeles entre dos fotogramas seguidos
 }
-CLAVES = {"limites", "excluidos"}
-EXCLUIBLES = ("repetidos", "saltos")  # las medidas que admiten tramos excluidos
+CLAVES = {"bucle", "limites", "excluidos"}
+EXCLUIBLES = ("repetidos", "vacios", "saltos", "pico")  # las medidas que admiten tramos excluidos
 HILOS = "2"
+NEGRO = 2  # hasta aquí llega el píxel más claro de un fotograma negro liso
 
 
 def _validar(donde, d, entrada):
@@ -27,6 +29,8 @@ def _validar(donde, d, entrada):
     sobran = set(d) - CLAVES
     if sobran:
         raise Fallo(f"{donde}: claves desconocidas: {', '.join(sorted(sobran))}")
+    if type(d.get("bucle", False)) is not bool:
+        raise Fallo(f"{donde}: «bucle» tiene que ser true o false")
     limites = d.get("limites", {})
     if not isinstance(limites, dict):
         raise Fallo(f"{donde}: «limites» tiene que ser un objeto")
@@ -41,7 +45,7 @@ def _validar(donde, d, entrada):
         raise Fallo(f"{donde}: «excluidos» tiene que ser un objeto, con los tramos de cada medida")
     sobran = set(excluidos) - set(EXCLUIBLES)
     if sobran:
-        raise Fallo(f"{donde}: «excluidos» no admite {', '.join(sorted(sobran))}; solo {' y '.join(EXCLUIBLES)}")
+        raise Fallo(f"{donde}: «excluidos» no admite {', '.join(sorted(sobran))}; solo {', '.join(EXCLUIBLES)}")
     ultimo = entrada["frames"] - 1
     for medida, tramos in excluidos.items():
         if not (isinstance(tramos, list) and all(
@@ -52,10 +56,10 @@ def _validar(donde, d, entrada):
 
 
 def apuntado(plano):
-    """(límites, tramos excluidos) del Plano: los de `medidas.json` sobre los de aquí; valida el archivo entero."""
+    """(límites, tramos excluidos, si es un bucle) del Plano: los de `medidas.json` sobre los de aquí; valida el archivo entero."""
     ruta = plano.carpeta / "medidas.json"
     if not ruta.exists():
-        return dict(LIMITES), {m: set() for m in EXCLUIBLES}
+        return dict(LIMITES), {m: set() for m in EXCLUIBLES}, False
     datos = p.leer_json(ruta)
     if not isinstance(datos, dict):
         raise Fallo(f"{ruta}: tiene que ser un objeto")
@@ -67,7 +71,7 @@ def apuntado(plano):
         _validar(f"{ruta}, «{nombre}»", d, planos[nombre])
     propio = datos.get(plano.nombre, {})
     fuera = {m: {n for a, b in propio.get("excluidos", {}).get(m, []) for n in range(a, b + 1)} for m in EXCLUIBLES}
-    return {**LIMITES, **propio.get("limites", {})}, fuera
+    return {**LIMITES, **propio.get("limites", {})}, fuera, propio.get("bucle", False)
 
 
 def _tamano_png(ruta):
@@ -84,8 +88,11 @@ def _ruta_en_grafo(ruta):
     return re.sub(r"([\\'\[\],;])", r"\\\1", valor)
 
 
-def _media(salida):
-    return f"signalstats,metadata=mode=print:key=lavfi.signalstats.YAVG:file={_ruta_en_grafo(salida)}"
+def _media(salida, maximo=None):
+    """El filtro que apunta en `salida` la media de cada fotograma y, con `maximo`, ahí su píxel más claro."""
+    cifras = [("YAVG", salida)] + ([("YMAX", maximo)] if maximo else [])
+    return ",".join(["signalstats"] + [f"metadata=mode=print:key=lavfi.signalstats.{clave}:file={_ruta_en_grafo(a)}"
+                                       for clave, a in cifras])
 
 
 def _orden(serie, bucle, salidas):
@@ -105,15 +112,16 @@ def _orden(serie, bucle, salidas):
     cadenas.append(vista("[v]", "gris"))
     partes = ["luz", "mas", "menos"] + (["cambio"] if "cambio" in salidas else [])
     cadenas.append(f"[gris]split={len(partes)}" + "".join(f"[g_{x}]" for x in partes))
-    cadenas.append(f"[g_luz]{_media(salidas['luz'])},nullsink")
+    cadenas.append(f"[g_luz]{_media(salidas['luz'], salidas['claro'])},nullsink")
     # Immerkaer: el valor absoluto es lo positivo de la convolución más lo positivo de la contraria.
     for nombre, matriz in (("mas", "1 -2 1 -2 4 -2 1 -2 1"), ("menos", "-1 2 -1 2 -4 2 -1 2 -1")):
         cadenas.append(f"[g_{nombre}]convolution=0m='{matriz}':0rdiv=1:0bias=0,{_media(salidas[nombre])},nullsink")
     if "cambio" in salidas:
         cadenas.append(f"[g_cambio]tblend=all_mode=difference,{_media(salidas['cambio'])},nullsink")
     if transparente:
-        cadenas.append(f"[alfa]format=rgba,alphaextract,lut=y='if(gt(val,0)*lt(val,8),255,0)',"
-                       f"{_media(salidas['alfa'])},nullsink")
+        cadenas.append("[alfa]format=rgba,alphaextract,split[a_restos][a_tope]")
+        cadenas.append(f"[a_restos]lut=y='if(gt(val,0)*lt(val,8),255,0)',{_media(salidas['alfa'])},nullsink")
+        cadenas.append(f"[a_tope]{_media(salidas['media'], salidas['opaco'])},nullsink")
     mapas = ["-map", "[crudo]", "-fps_mode", "passthrough", "-frames:v", str(frames), "-f", "framemd5",
              str(salidas["md5"])]
     if bucle:
@@ -126,7 +134,7 @@ def _orden(serie, bucle, salidas):
 
 
 def _cifras(ruta, cuantas):
-    valores = [float(v) for v in re.findall(r"lavfi\.signalstats\.YAVG=([0-9.eE+-]+)", ruta.read_text())]
+    valores = [float(v) for v in re.findall(r"lavfi\.signalstats\.Y(?:AVG|MAX)=([0-9.eE+-]+)", ruta.read_text())]
     if len(valores) != cuantas:
         raise Fallo(f"ffmpeg dio {len(valores)} cifras en {ruta.name} y se esperaban {cuantas}")
     return valores
@@ -145,6 +153,16 @@ def parpadeo(deltas):
     for i in range(1, len(deltas) - 1):
         a, b, c = deltas[i - 1:i + 2]
         salida.append((i + 1, min(abs(a), abs(b), abs(c)) if a * b < 0 and b * c < 0 else 0.0))
+    return salida
+
+
+def picos(luz, bucle):
+    """[(fotograma, amplitud)]: lo que un fotograma suelto se aparta, hacia el mismo lado, de sus dos vecinos."""
+    cuantos = len(luz)
+    salida = []
+    for n in range(cuantos) if bucle else range(1, cuantos - 1):
+        a, b = luz[n] - luz[n - 1], luz[(n + 1) % cuantos] - luz[n]
+        salida.append((n, min(abs(a), abs(b)) if a * b < 0 else 0.0))
     return salida
 
 
@@ -172,7 +190,7 @@ class _Informe:
 
 def medir(serie):
     """Imprime una línea por medida; falla si alguna se pasa o si falta algún fotograma."""
-    limites, excluidos = apuntado(serie.plano)
+    limites, excluidos, en_bucle = apuntado(serie.plano)
     frames = serie.plano.frames
     faltan = sorted(set(range(frames)) - serie.hechos())
     if faltan:
@@ -192,8 +210,8 @@ def medir(serie):
         informe.cerrar()
 
     transparente = serie.plano.entrada["background"] == "transparent"
-    bucle = serie.plano.entrada.get("bucle", False) and frames > 1
-    nombres = ["md5", "luz", "mas", "menos"] + (["alfa"] if transparente else []) + (["cambio", "vuelta"] if bucle else [])
+    bucle = en_bucle and frames > 1
+    nombres = ["md5", "luz", "claro", "mas", "menos"] + (["alfa", "media", "opaco"] if transparente else []) + (["cambio", "vuelta"] if bucle else [])
     salidas = {x: serie.ruta / f"medidas-{x}.parcial.txt" for x in nombres}
     comprobar_montaje(serie.cfg)
     serie.hay_sitio(1000 * frames * len(salidas))
@@ -205,6 +223,8 @@ def medir(serie):
                               list(salidas.values()))
             md5 = _md5(salidas["md5"], frames)
             luz = _cifras(salidas["luz"], frames)
+            claro = _cifras(salidas["claro"], frames)
+            opaco = _cifras(salidas["opaco"], frames) if transparente else [255] * frames
             ruido = [math.sqrt(math.pi / 2) / 6 * (a + b)
                      for a, b in zip(_cifras(salidas["mas"], frames), _cifras(salidas["menos"], frames))]
             alfa = [v / 255 for v in _cifras(salidas["alfa"], frames)] if transparente else []
@@ -228,9 +248,20 @@ def medir(serie):
         texto += f"; excluidos, {zona.rangos(excusados)}"
     informe.linea("fotogramas", texto, not repetidos)
 
+    vacios = [n for n in range(frames) if claro[n] <= NEGRO or opaco[n] == 0]
+    excusados = [n for n in vacios if n in excluidos["vacios"]]
+    vacios = [n for n in vacios if n not in excluidos["vacios"]]
+    texto = f"{len(vacios)} (límite 0)"
+    if vacios:
+        texto += f", negros o sin nada: {zona.rangos(vacios)}"
+    if excusados:
+        texto += f"; excluidos, {zona.rangos(excusados)}"
+    informe.linea("vacios", texto, not vacios)
+
     fuera = excluidos["saltos"]
     deltas = [b - a for a, b in zip(luz, luz[1:])]
     informe.peor("saltos", [(n, abs(d)) for n, d in enumerate(deltas, 1) if n not in fuera], limites["saltos"])
+    informe.peor("pico", [(n, v) for n, v in picos(luz, bucle) if n not in excluidos["pico"]], limites["pico"])
     informe.peor("parpadeo", parpadeo(deltas), limites["parpadeo"])
     informe.peor("ruido", list(enumerate(ruido)), limites["ruido"])
     if transparente:
