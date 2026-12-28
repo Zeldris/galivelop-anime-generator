@@ -283,7 +283,7 @@ def argumentos(argv):
     s.add_argument("--nivel", choices=list(p.niveles()), required=True)
     s.add_argument("--trabajo", metavar="horas")
     s.add_argument("--vueltas", metavar="n", help="Visionados hasta el sí")
-    s.add_argument("--nota", metavar="1-5", help="solo la pone la persona")
+    s.add_argument("--nota", metavar="1-10", help="solo la pone la persona")
     s.set_defaults(funcion=o_apuntar, sin_config=False)
     a, sueltos = ap.parse_known_args(argv)
     # Hasta Python 3.12, argparse no recoge los números puestos después de las opciones.

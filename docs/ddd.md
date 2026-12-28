@@ -134,10 +134,10 @@ de un Plano y excluye tramos por medida: `saltos` (un salto cuenta en el fotogra
 `repetidos`, `vacios` y `pico`. Ejemplo: `{"entrada": {"limites": {"saltos": 40}, "excluidos": {"saltos": [[114, 149]]}}}`.
 
 **Marcador:** una tabla en `docs/records/` con cada Plano hecho: tipo de pieza, Nivel, segundos por fotograma, vueltas hasta el sí y nota de la persona
-(1 a 5). Es lo que dirá en qué es fuerte el estudio y en qué no, y cuál es el **mínimo estable**: el Nivel más barato que la persona aprueba.
+(1 a 10). Es lo que dirá en qué es fuerte el estudio y en qué no, y cuál es el **mínimo estable**: el Nivel más barato que la persona aprueba.
 
 Está en [`docs/records/marcador.md`](records/marcador.md). Se mira con `bin/gvag marcador`, que además la comprueba, y se apunta con
-`bin/gvag marcador apuntar <plano> --tipo T --nivel estable|alto [--trabajo H] [--vueltas V] [--nota 1-5]` (ver
+`bin/gvag marcador apuntar <plano> --tipo T --nivel estable|alto [--trabajo H] [--vueltas V] [--nota 1-10]` (ver
 [`GVAG-12`](tasks/GVAG-12.md)). La nota la pone solo la persona; lo que no se sabe es `—`.
 
 ## 9. Lo que hace falta

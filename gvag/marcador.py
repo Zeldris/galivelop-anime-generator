@@ -17,7 +17,7 @@ TIPO_MAXIMO = 30
 CABECERA = """# Marcador
 
 Una fila por Plano y Nivel aprobado. Se apunta y se comprueba con `bin/gvag marcador` (docs/tasks/GVAG-12.md).
-Trabajo, en horas; Vueltas, Visionados hasta el sí; Nota, de 1 a 5 y solo de la persona. `—` es que no se sabe.
+Trabajo, en horas; Vueltas, Visionados hasta el sí; Nota, de 1 a 10 y solo de la persona. `—` es que no se sabe.
 
 """
 
@@ -55,7 +55,7 @@ def _fallos_de_fila(fila):
         ("s/fotograma", re.fullmatch(r"[0-9]+\.[0-9]{2}", fila["s/fotograma"]), "son segundos con dos decimales"),
         ("Trabajo", re.fullmatch(rf"[0-9]+(\.[0-9]+)?|{SIN_DATO}", fila["Trabajo"]), f"son horas (2 o 1.5) o {SIN_DATO}"),
         ("Vueltas", re.fullmatch(f"[1-9][0-9]*|{SIN_DATO}", fila["Vueltas"]), f"es un entero de 1 o más, o {SIN_DATO}"),
-        ("Nota", re.fullmatch(f"[1-5]|{SIN_DATO}", fila["Nota"]), f"es de 1 a 5, o {SIN_DATO}"),
+        ("Nota", re.fullmatch(f"10|[1-9]|{SIN_DATO}", fila["Nota"]), f"es de 1 a 10, o {SIN_DATO}"),
         ("Fecha", _es_fecha(fila["Fecha"]), "es AAAA-MM-DD"),
     )
     return [f"{columna} «{fila[columna]}»: {regla}" for columna, vale, regla in reglas if not vale]

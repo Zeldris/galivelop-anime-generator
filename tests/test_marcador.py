@@ -51,7 +51,7 @@ class Mirar(Base):
             (4, "dos", "Trabajo «dos»: son horas"),
             (4, "", "Trabajo «»: son horas"),
             (5, "0", "Vueltas «0»: es un entero de 1 o más"),
-            (6, "6", "Nota «6»: es de 1 a 5"),
+            (6, "11", "Nota «11»: es de 1 a 10"),
             (7, "28-12-2026", "Fecha «28-12-2026»: es AAAA-MM-DD"),
             (7, "2026-02-30", "Fecha «2026-02-30»: es AAAA-MM-DD"),
         )
@@ -139,8 +139,8 @@ class Apuntar(Base):
 
     def test_lo_dado_cumple_la_regla_y_se_dicen_todos(self):
         self.medir(self.aprobar(), 1)
-        self.no("Nota «0»: es de 1 a 5", "--nota", "0")
-        self.no("Vueltas «1.5»", "--vueltas", "1.5", "--nota", "9")
+        self.no("Nota «0»: es de 1 a 10", "--nota", "0")
+        self.no("Vueltas «1.5»", "--vueltas", "1.5", "--nota", "11")
         self.no("Trabajo «1,5»", "--trabajo", "1,5")
         self.no("sin «|»", tipo="a|b")
         self.no("sin «|»", tipo="a\nb")

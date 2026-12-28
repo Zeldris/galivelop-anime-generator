@@ -47,7 +47,7 @@ bin/gvag encargo encargo.json                # comprueba un Encargo (sin configu
 bin/gvag entrega uno.json --carpeta <dir>    # comprueba una Entrega; --encargo compara con lo pedido
 bin/gvag biblioteca                          # lista las piezas y comprueba sus licencias (sin configuración ni Blender)
 bin/gvag marcador                            # comprueba e imprime el Marcador (sin configuración ni Blender)
-bin/gvag marcador apuntar faro/entrada --tipo entrada --nivel estable [--trabajo 2] [--vueltas 1] [--nota 4]
+bin/gvag marcador apuntar faro/entrada --tipo entrada --nivel estable [--trabajo 2] [--vueltas 1] [--nota 8]
 ```
 
 Los Niveles están en [`gvag/niveles.json`](gvag/niveles.json); sin `--nivel` es `alto`. Si una orden se corta, repetirla saca
