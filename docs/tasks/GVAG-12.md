@@ -4,7 +4,7 @@
 
 **Objetivo:** ver en una tabla qué costó cada Plano y qué nota tuvo, para saber en qué es fuerte el estudio.
 
-**Estado:** implementada (2026-12-28); falta la revisión del diff. **Presupuesto de compactaciones: 0.**
+**Estado:** implementada y revisada (2026-12-28; dos hallazgos leves, en `docs/records/pending.md`); falta la nota de la persona. **Presupuesto de compactaciones: 0.**
 
 ## Formato
 

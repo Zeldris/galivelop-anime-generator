@@ -41,3 +41,5 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVAG-11, leve de la revisión: `gvag biblioteca` ignora sin aviso las fichas en subcarpetas de `biblioteca/` o acabadas en `.JSON`.
 - GVAG-11, leve de la revisión: una ruta de ficha con un sustituto suelto (`\ud800`) rompe `gvag biblioteca` con traza.
 - GVAG-11, leve de la revisión: `gvag biblioteca` imprime `nombre` sin limpiar saltos de línea ni escapes.
+- GVAG-12, revisión (leve): al volver a apuntar un Plano tras cambiar la Escena, `marcador apuntar` conserva `Nota` y `Vueltas` de la versión anterior (la especificación dice «lo que no se pasa se conserva»). Decidir si la fila guarda la huella y las pone en `—` cuando cambie.
+- GVAG-12, revisión (leve): dos `marcador apuntar` a la vez pueden perder una fila sin error (sin cerrojo y con el mismo `.parcial`). Arreglo: `flock` al leer y escribir en `gvag/marcador.py`.
