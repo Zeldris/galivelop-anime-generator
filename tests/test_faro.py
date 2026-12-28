@@ -14,6 +14,7 @@ FARO = Path(__file__).resolve().parent.parent / "escenas" / "faro"
 sys.path.insert(0, str(FARO))
 import borde  # noqa: E402
 import dia  # noqa: E402
+import encuadre  # noqa: E402
 import optica  # noqa: E402
 import tiempos  # noqa: E402
 import vuelo  # noqa: E402
@@ -1235,6 +1236,137 @@ class Datos(unittest.TestCase):
         self.falla(r"gaviotas es \[12, 180\] y tiene que ser", plano=CIERRE, gaviotas=[12, 180])
         self.falla("necesita 60 fotogramas", plano=CIERRE, gaviotas=[12, 40])
         self.falla("solo las hay en cierre", gaviotas=[10, 85])
+
+
+class Encuadres(unittest.TestCase):
+    """Cada formato, en sus composiciones: el faro, la consola y las gaviotas caen dentro del cuadro y dejan el texto."""
+
+    VERTICAL, CUADRADO = (1080, 1920), (1080, 1080)
+    FORMATOS = [(s, c) for s in (VERTICAL, CUADRADO) for c in "ab"]
+
+    @classmethod
+    def setUpClass(cls):
+        cls.torre = importa_torre()
+        with mock.patch.dict(sys.modules, {**{n: mock.MagicMock() for n in ("bpy", "bmesh", "mathutils")},
+                                           "torre": cls.torre}):
+            import muelle
+        cls.muelle = muelle
+
+    def tearDown(self):
+        optica.encuadrar()
+
+    def camaras(self, toma):
+        desde, hasta = optica.PASEO[toma]
+        return desde, (desde + hasta) / 2, hasta
+
+    def faro(self, toma):
+        """Los píxeles de la torre, su muro y lo alto de las rocas."""
+        t = self.torre
+        puntos = [t.girado(toma, p) for p in t.silueta() + [p for nivel in t.PLATAFORMA for p in t.anillo(*nivel)]]
+        return [proyecta(toma, x, p) for x in self.camaras(toma) for p in puntos]
+
+    def rocas(self, toma):
+        """La fila más baja en que las rocas tocan el agua; a lo ancho pueden salirse del cuadro."""
+        return max(proyecta(toma, x, (rx, y - sy, 0.0))[1]
+                   for x in self.camaras(toma) for rx, y, _, _, sy, _ in self.torre.ROCAS)
+
+    def dentro(self, puntos, caja, quien):
+        x0, y0, x1, y1 = caja
+        for px, py in puntos:
+            self.assertTrue(x0 <= px <= x1 and y0 <= py <= y1, f"{quien}: ({px:.0f}, {py:.0f}) fuera de {caja}")
+
+    def test_en_16_9_nada_cambia(self):
+        optica.encuadrar((1920, 1080))
+        self.assertEqual((optica.ANCHO, optica.ALTO, optica.PX, optica.FOCAL), (1920, 1080, 84.0, 84.0 * 31.8))
+        self.assertEqual(optica.LINTERNA, tiempos.LINTERNA)
+        self.assertEqual((optica.horizonte("entrada"), optica.horizonte("cierre")), (880, 846))
+        self.assertEqual((optica.ENCUADRE.muelle, optica.ENCUADRE.gaviotas), ((0, 0), None))
+
+    def test_un_formato_o_una_composicion_que_no_hay_se_dicen(self):
+        with self.assertRaisesRegex(ValueError, "no hay encuadre para 640"):
+            optica.encuadrar((640, 480))
+        with self.assertRaisesRegex(ValueError, "composición 'b'"):
+            optica.encuadrar((1920, 1080), "b")
+        plano = copy.deepcopy(ENTRADA)
+        for composicion in "ab":
+            plano["tiempos"]["composicion"] = composicion
+            tiempos.comprobar(plano)
+        plano["tiempos"]["composicion"] = "c"
+        with self.assertRaisesRegex(ValueError, "composicion es 'c'"):
+            tiempos.comprobar(plano)
+
+    def test_los_planos_nuevos_solo_cambian_el_tamano(self):
+        for toma in ("entrada", "cierre"):
+            for nombre, size in (("vertical", self.VERTICAL), ("cuadrado", self.CUADRADO)):
+                self.assertEqual(DATOS[f"{toma}-{nombre}"], {**DATOS[toma], "size": list(size)})
+
+    def test_la_linterna_cae_en_su_pixel_en_todo_el_paseo(self):
+        for size, composicion in self.FORMATOS:
+            optica.encuadrar(size, composicion)
+            for toma in ("entrada", "cierre"):
+                for x in self.camaras(toma):
+                    for real, fijo in zip(proyecta(toma, x, optica.LAMPARA), optica.LINTERNA[toma]):
+                        self.assertAlmostEqual(real, fijo, delta=1e-6, msg=f"{size} {composicion} {toma}")
+
+    def test_el_texto_va_arriba_y_el_faro_debajo_sin_salirse(self):
+        for size, composicion in self.FORMATOS:
+            optica.encuadrar(size, composicion)
+            ancho, alto = size
+            suelo = alto - (encuadre.FRANJA if size == self.VERTICAL else 0)
+            for toma in ("entrada", "cierre"):
+                x0, y0, x1, y1 = optica.ENCUADRE.texto[toma]
+                self.assertTrue(0 <= x0 < x1 <= ancho and 0 <= y0 < y1 < suelo and y1 - y0 >= alto * 0.2)
+                self.dentro(self.faro(toma), (0, y1, ancho, suelo), f"faro, {size} {composicion} {toma}")
+                self.assertLess(self.rocas(toma), suelo, f"rocas, {size} {composicion} {toma}")
+
+    def test_el_muelle_y_la_consola_se_ven_bajo_el_texto(self):
+        m = self.muelle
+        for size, composicion in self.FORMATOS:
+            optica.encuadrar(size, composicion)
+            ancho, alto = size
+            suelo = alto - (encuadre.FRANJA if size == self.VERTICAL else 0)
+            puntos = [proyecta("cierre", x, p) for x in self.camaras("cierre") for p in m.esquinas()]
+            self.dentro(puntos, (20, optica.ENCUADRE.texto["cierre"][3], ancho, suelo), f"consola, {size} {composicion}")
+            for x in self.camaras("cierre"):  # entra por la izquierda: no se le ve el cabo
+                dx, dy = optica.ENCUADRE.muelle
+                self.assertLess(proyecta("cierre", x, (m.IZQUIERDA + dx, m.DELANTE + dy, m.TABLERO))[0], 0)
+
+    def test_las_gaviotas_caben_no_se_tocan_y_no_pisan_la_torre(self):
+        for size, composicion in self.FORMATOS:
+            optica.encuadrar(size, composicion)
+            ancho, alto = size
+            tramo = CIERRE["tiempos"]["gaviotas"]
+            torre = [proyecta("cierre", x, self.torre.girado("cierre", p)) for x in self.camaras("cierre")
+                     for p in self.torre.silueta()]
+            izquierda, arriba = min(p[0] for p in torre), min(p[1] for p in torre)
+            for n in range(tramo[0], tramo[1] + 1):
+                tres = vuelo.gaviotas(tramo, n, 30)
+                for a, b in itertools.combinations(tres, 2):
+                    self.assertGreater(math.hypot(a.x - b.x, a.y - b.y), 0.5 * (a.envergadura + b.envergadura),
+                                       f"{size} {composicion}, {n}")
+                for g in tres:
+                    medio = g.envergadura / 2
+                    self.assertFalse(g.x + medio > izquierda and g.y + medio * 0.6 > arriba, f"{size} {composicion}, {n}: {g}")
+            for n in tramo:
+                for g in vuelo.gaviotas(tramo, n, 30):
+                    self.assertTrue(g.x < -g.envergadura / 2 or g.y < -g.envergadura / 2, f"{size} {composicion}, {n}: {g}")
+            for g in vuelo.gaviotas(tramo, 70, 30):
+                medio = g.envergadura / 2
+                self.assertTrue(medio < g.x < ancho - medio and medio < g.y < alto - medio, f"{size} {composicion}: {g}")
+
+    def test_en_cuadrado_los_pilotes_de_delante_no_se_cortan_por_abajo(self):
+        for composicion in "ab":
+            optica.encuadrar((1080, 1080), composicion)
+            pies = [proyecta("cierre", x, (px, py, 0.0))[1]
+                    for x in self.camaras("cierre") for px, py, _ in self.muelle.hincados("cierre")]
+            self.assertLess(max(pies), optica.ALTO - 5, composicion)
+
+    def test_en_vertical_el_mar_sigue_por_debajo_del_cuadro_aunque_suban_las_olas(self):
+        for composicion in "ab":
+            optica.encuadrar((1080, 1920), composicion)
+            for toma in ("entrada", "cierre"):
+                agua = optica.ALTO - optica.horizonte(toma)  # una ola sube lo que mide esto por 0,07
+                self.assertGreater(optica.pie_del_agua(toma) - agua, 0.09 * agua, f"{composicion} {toma}")
 
 
 if __name__ == "__main__":

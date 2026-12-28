@@ -11,9 +11,9 @@ import bmesh
 import bpy
 from mathutils import Euler, Matrix, Vector
 
+import optica
 import torre
 import vuelo
-from optica import FOCAL
 
 # El muelle, en unidades de la Escena: entra por la izquierda y acaba mucho antes de las rocas.
 IZQUIERDA, DERECHA = -17.0, -8.3
@@ -176,7 +176,8 @@ def hincados(toma):
     """(x, y, radio) de cada pilote a ras de agua, para su espuma; el muelle solo está en `cierre`."""
     if toma != "cierre":
         return []
-    return [(x, p.y, radio) for p in pilotes() for x, radio in (eje(p, 0.0),)]
+    dx, dy = optica.ENCUADRE.muelle
+    return [(x + dx, p.y + dy, radio) for p in pilotes() for x, radio in (eje(p, 0.0),)]
 
 
 def _pieza(nombre, bm, materiales, coleccion, sitio=(0, 0, 0), giro=(0, 0, 0), suave=30):
@@ -387,7 +388,9 @@ def esquinas():
               *(p for boton in VOLUMEN for p in forma(boton))]
     x, z = zip(*puntos)
     sale = (-FONDO, max(capa[1] for capa in STICK))  # del fondo del cuerpo a lo alto de los sticks
-    return [en_la_escena(i, j, k) for i in (min(x), max(x)) for j in sale for k in (min(z), max(z))]
+    dx, dy = optica.ENCUADRE.muelle
+    return [(px + dx, py + dy, pz) for i in (min(x), max(x)) for j in sale for k in (min(z), max(z))
+            for px, py, pz in (en_la_escena(i, j, k),)]
 
 
 def _consola(m, coleccion):
@@ -527,8 +530,14 @@ def _gaviota(m, camara, coleccion):
 
 
 def construir(m, coleccion, camara):
+    antes = set(coleccion.objects)
     _muelle(m, coleccion)
     _consola(m, coleccion)
+    dx, dy = optica.ENCUADRE.muelle
+    if dx or dy:
+        for objeto in set(coleccion.objects) - antes:
+            objeto.location.x += dx
+            objeto.location.y += dy
     _bandada[:] = [_gaviota(m, camara, coleccion) for _ in vuelo.BANDADA]
 
 
@@ -542,7 +551,7 @@ def mover(tramo, n, fps, en_camara):
         g = estado[i]
         raiz.location = en_camara(g.x, g.y, LEJOS)
         # De lado a lado se ve su parte `cos(RUMBO)`: se agranda para que en pantalla mida lo que dice.
-        raiz.scale = (g.envergadura * LEJOS / FOCAL / math.cos(RUMBO),) * 3
+        raiz.scale = (g.envergadura * LEJOS / optica.FOCAL / math.cos(RUMBO),) * 3
         for brazo, punta, lado in alas:
             brazo.rotation_euler = (0, 0, math.radians(g.hombro) * lado)
             punta.rotation_euler = (0, 0, math.radians(g.codo) * lado)
