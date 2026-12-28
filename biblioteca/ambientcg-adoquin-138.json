@@ -1,0 +1,17 @@
+{
+  "schema": "gvag.pieza/1",
+  "id": "ambientcg-adoquin-138",
+  "nombre": "ambientCG: PavingStones138",
+  "descripcion": "Material de adoquín a 1k, en un zip.",
+  "tipo": "textura",
+  "origen": "https://ambientcg.com/view?id=PavingStones138",
+  "autor": "ambientCG",
+  "licencia": "CC0-1.0",
+  "archivos": [
+    {
+      "ruta": "taller/ambientcg-adoquin-138/PavingStones138_1K-JPG.zip",
+      "url": "https://ambientcg.com/get?file=PavingStones138_1K-JPG.zip",
+      "sha256": "5e2aee8fde52a9f2799ff2f5036522d2d25673d235e1c42f86144bc5a8d83fdd"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "schema": "gvag.pieza/1",
+  "id": "kaykit-esqueleto-guerrero",
+  "nombre": "KayKit: esqueleto guerrero",
+  "descripcion": "Personaje con Esqueleto y movimientos, del paquete Skeletons 1.0.",
+  "tipo": "personaje",
+  "origen": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0",
+  "autor": "Kay Lousberg",
+  "licencia": "CC0-1.0",
+  "archivos": [
+    {
+      "ruta": "taller/kaykit-esqueleto-guerrero/Skeleton_Warrior.glb",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0/15b62b9bad122f72926c10fb14d622c73819fa54/addons/kaykit_character_pack_skeletons/Characters/gltf/Skeleton_Warrior.glb",
+      "sha256": "178b6fda810b814c250d8a2010c24dfd9b458b9006dd323353e620b7ff118bbe"
+    }
+  ]
+}

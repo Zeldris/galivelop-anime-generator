@@ -50,3 +50,4 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVAG-14, leve de la revisión: `biblioteca bajar` no tiene tope de tamaño ni comprueba que haya sitio antes de bajar.
 - GVAG-14, leve de la revisión: tras un SIGKILL quedan `.bajando-*` huérfanos en `descargas/`.
 - GVAG-14, leve de la revisión: los archivos que baja `biblioteca bajar` quedan con permisos 0600.
+- GVAG-14: Quaternius queda fuera de la muestra (Google Drive responde «Quota exceeded» a la descarga por url; algunos paquetes son QAL, no CC0). Si interesa, la persona baja el paquete a mano (`docs/research/taller-cc0.md`).
