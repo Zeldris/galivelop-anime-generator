@@ -54,6 +54,281 @@
       "huella": "034f4e5993e0"
     }
   },
+  "cierre-8s": {
+    "fotograma": {
+      "estable": {
+        "fecha": "2026-12-28",
+        "huella": "ec5a6ed003aa",
+        "n": 140
+      }
+    },
+    "previo": {
+      "entrada": {
+        "background": "opaque",
+        "fps": 30,
+        "frames": 240,
+        "semilla": 7,
+        "size": [
+          1920,
+          1080
+        ],
+        "tiempos": {
+          "anochece": [
+            78,
+            110
+          ],
+          "apaga": [
+            147,
+            168
+          ],
+          "barrido": [
+            87,
+            128
+          ],
+          "gaviotas": [
+            12,
+            85
+          ],
+          "haz": {
+            "desde": 205,
+            "hasta": 124,
+            "medio": 6
+          },
+          "linterna": [
+            78,
+            96
+          ],
+          "ola": [
+            0,
+            23
+          ],
+          "toma": "cierre"
+        }
+      },
+      "fecha": "2026-12-28",
+      "huella": "8b942e634485"
+    }
+  },
+  "cierre-8s-cuadrado": {
+    "fotograma": {
+      "estable": {
+        "fecha": "2026-12-28",
+        "huella": "8b27512db6bb",
+        "n": 140
+      }
+    },
+    "previo": {
+      "entrada": {
+        "background": "opaque",
+        "fps": 30,
+        "frames": 240,
+        "semilla": 7,
+        "size": [
+          1080,
+          1080
+        ],
+        "tiempos": {
+          "anochece": [
+            78,
+            110
+          ],
+          "apaga": [
+            147,
+            168
+          ],
+          "barrido": [
+            87,
+            128
+          ],
+          "gaviotas": [
+            12,
+            85
+          ],
+          "haz": {
+            "desde": 205,
+            "hasta": 124,
+            "medio": 6
+          },
+          "linterna": [
+            78,
+            96
+          ],
+          "ola": [
+            0,
+            23
+          ],
+          "toma": "cierre"
+        }
+      },
+      "fecha": "2026-12-28",
+      "huella": "0f658594f095"
+    }
+  },
+  "cierre-8s-vertical": {
+    "fotograma": {
+      "estable": {
+        "fecha": "2026-12-28",
+        "huella": "8dd68e8b4be1",
+        "n": 140
+      }
+    },
+    "previo": {
+      "entrada": {
+        "background": "opaque",
+        "fps": 30,
+        "frames": 240,
+        "semilla": 7,
+        "size": [
+          1080,
+          1920
+        ],
+        "tiempos": {
+          "anochece": [
+            78,
+            110
+          ],
+          "apaga": [
+            147,
+            168
+          ],
+          "barrido": [
+            87,
+            128
+          ],
+          "gaviotas": [
+            12,
+            85
+          ],
+          "haz": {
+            "desde": 205,
+            "hasta": 124,
+            "medio": 6
+          },
+          "linterna": [
+            78,
+            96
+          ],
+          "ola": [
+            0,
+            23
+          ],
+          "toma": "cierre"
+        }
+      },
+      "fecha": "2026-12-28",
+      "huella": "c7d3698bece4"
+    }
+  },
+  "cierre-cuadrado": {
+    "fotograma": {
+      "estable": {
+        "fecha": "2026-12-28",
+        "huella": "005af81c424d",
+        "n": 140
+      }
+    },
+    "previo": {
+      "entrada": {
+        "background": "opaque",
+        "fps": 30,
+        "frames": 180,
+        "semilla": 7,
+        "size": [
+          1080,
+          1080
+        ],
+        "tiempos": {
+          "anochece": [
+            78,
+            110
+          ],
+          "apaga": [
+            147,
+            168
+          ],
+          "barrido": [
+            87,
+            128
+          ],
+          "gaviotas": [
+            12,
+            85
+          ],
+          "haz": {
+            "desde": 205,
+            "hasta": 124,
+            "medio": 6
+          },
+          "linterna": [
+            78,
+            96
+          ],
+          "ola": [
+            0,
+            23
+          ],
+          "toma": "cierre"
+        }
+      },
+      "fecha": "2026-12-28",
+      "huella": "e8dea0cb37f0"
+    }
+  },
+  "cierre-vertical": {
+    "fotograma": {
+      "estable": {
+        "fecha": "2026-12-28",
+        "huella": "56284f309ca9",
+        "n": 140
+      }
+    },
+    "previo": {
+      "entrada": {
+        "background": "opaque",
+        "fps": 30,
+        "frames": 180,
+        "semilla": 7,
+        "size": [
+          1080,
+          1920
+        ],
+        "tiempos": {
+          "anochece": [
+            78,
+            110
+          ],
+          "apaga": [
+            147,
+            168
+          ],
+          "barrido": [
+            87,
+            128
+          ],
+          "gaviotas": [
+            12,
+            85
+          ],
+          "haz": {
+            "desde": 205,
+            "hasta": 124,
+            "medio": 6
+          },
+          "linterna": [
+            78,
+            96
+          ],
+          "ola": [
+            0,
+            23
+          ],
+          "toma": "cierre"
+        }
+      },
+      "fecha": "2026-12-28",
+      "huella": "cd1eb52e0502"
+    }
+  },
   "entrada": {
     "fotograma": {
       "estable": {
@@ -100,6 +375,102 @@
       },
       "fecha": "2026-12-27",
       "huella": "2a2d1f266050"
+    }
+  },
+  "entrada-cuadrado": {
+    "fotograma": {
+      "estable": {
+        "fecha": "2026-12-28",
+        "huella": "71c010ddba5c",
+        "n": 60
+      }
+    },
+    "previo": {
+      "entrada": {
+        "background": "opaque",
+        "fps": 30,
+        "frames": 150,
+        "semilla": 7,
+        "size": [
+          1080,
+          1080
+        ],
+        "tiempos": {
+          "apaga": [
+            84,
+            98
+          ],
+          "barrido": [
+            12,
+            84
+          ],
+          "haz": {
+            "baja": 10,
+            "desde": -60,
+            "hasta": 108,
+            "medio": 3.5
+          },
+          "linterna": [
+            0,
+            14
+          ],
+          "ola": [
+            114,
+            149
+          ],
+          "toma": "entrada"
+        }
+      },
+      "fecha": "2026-12-28",
+      "huella": "f542a2760e17"
+    }
+  },
+  "entrada-vertical": {
+    "fotograma": {
+      "estable": {
+        "fecha": "2026-12-28",
+        "huella": "9f1e5d0ebe41",
+        "n": 60
+      }
+    },
+    "previo": {
+      "entrada": {
+        "background": "opaque",
+        "fps": 30,
+        "frames": 150,
+        "semilla": 7,
+        "size": [
+          1080,
+          1920
+        ],
+        "tiempos": {
+          "apaga": [
+            84,
+            98
+          ],
+          "barrido": [
+            12,
+            84
+          ],
+          "haz": {
+            "baja": 10,
+            "desde": -60,
+            "hasta": 108,
+            "medio": 3.5
+          },
+          "linterna": [
+            0,
+            14
+          ],
+          "ola": [
+            114,
+            149
+          ],
+          "toma": "entrada"
+        }
+      },
+      "fecha": "2026-12-28",
+      "huella": "3aa9dda526ad"
     }
   }
 }
