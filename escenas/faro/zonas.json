@@ -4,5 +4,26 @@
   ],
   "cierre": [
     {"nombre": "enlace", "caja": [80, 160, 1200, 520], "tramo": [117, 179], "maximo": 40}
+  ],
+  "entrada-vertical": [
+    {"nombre": "nombre", "caja": [90, 200, 990, 890], "tramo": [85, 113], "maximo": 40}
+  ],
+  "entrada-cuadrado": [
+    {"nombre": "nombre", "caja": [60, 60, 1020, 500], "tramo": [85, 113], "maximo": 40}
+  ],
+  "cierre-vertical": [
+    {"nombre": "enlace", "caja": [90, 200, 990, 820], "tramo": [117, 179], "maximo": 40}
+  ],
+  "cierre-cuadrado": [
+    {"nombre": "enlace", "caja": [60, 60, 1020, 480], "tramo": [117, 179], "maximo": 40}
+  ],
+  "cierre-8s": [
+    {"nombre": "enlace", "caja": [80, 160, 1200, 520], "tramo": [117, 239], "maximo": 40}
+  ],
+  "cierre-8s-vertical": [
+    {"nombre": "enlace", "caja": [90, 200, 990, 820], "tramo": [117, 239], "maximo": 40}
+  ],
+  "cierre-8s-cuadrado": [
+    {"nombre": "enlace", "caja": [60, 60, 1020, 480], "tramo": [117, 239], "maximo": 40}
   ]
 }

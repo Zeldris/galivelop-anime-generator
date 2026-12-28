@@ -1,23 +1,40 @@
-"""Las cuentas de la cámara del faro, sobre la lámina de 1920×1080. Solo biblioteca estándar.
+"""Las cuentas de la cámara del faro, sobre el encuadre del Plano. Solo biblioteca estándar.
+
+`encuadrar` pone el tamaño del cuadro, la escala y la linterna de `encuadre.py`; sin llamarla, la lámina de 1920×1080.
 
 La lente va desplazada: en vertical, según la toma, y de lado, según por dónde vaya la cámara, para que la linterna
 quede fija en su píxel. La cámara mira a +y; las ternas son (x, y, z) de la Escena.
 """
 import math
 
-from tiempos import LINTERNA
+import encuadre
 
-ANCHO, ALTO = 1920, 1080  # la lámina en la que están medidos los píxeles
-PX, HORIZONTE, OJO = 84.0, 880, 1.8  # px por unidad, y la fila del horizonte y la altura del ojo con que se midió
-FILA_LAMPARA = 270  # la de la linterna en la lámina de la torre
+# La lámina en la que está medida la torre: px por unidad, la fila del horizonte y la altura del ojo.
+PX_LAMINA, HORIZONTE, OJO = 84.0, 880, 1.8
+FILA_LAMPARA = 270  # la de la linterna en esa lámina
 DISTANCIA = 31.8
-FOCAL = PX * DISTANCIA  # en px
-PASEO = {"entrada": (5.7, 8.7), "cierre": (-5.7, -8.7)}  # de dónde a dónde va la cámara, de lado
+
+# Lo que pone `encuadrar`: el cuadro en px, px por unidad, la focal en px, el píxel de la linterna y el paseo.
+ENCUADRE = None
+ANCHO = ALTO = PX = FOCAL = 0
+LINTERNA, PASEO = {}, {}
+
+
+def encuadrar(size=encuadre.LAMINA):
+    global ENCUADRE, ANCHO, ALTO, PX, FOCAL
+    ENCUADRE = encuadre.elegir(size)
+    ANCHO, ALTO, PX = ENCUADRE.ancho, ENCUADRE.alto, ENCUADRE.px
+    FOCAL = PX * DISTANCIA
+    LINTERNA.update(ENCUADRE.linterna)
+    PASEO.update(ENCUADRE.paseo)
+
+
+encuadrar()
 
 
 def altura(y):
     """Altura en la Escena de una fila de la lámina."""
-    return OJO + (HORIZONTE - y) / PX
+    return OJO + (HORIZONTE - y) / PX_LAMINA
 
 
 LAMPARA = (0.0, 0.0, altura(FILA_LAMPARA))
@@ -37,12 +54,13 @@ def desvio(toma, x):
 
 def horizonte(toma):
     """Fila del horizonte en el cuadro: la que deja la linterna a la altura que pide la toma."""
-    return HORIZONTE + LINTERNA[toma][1] - FILA_LAMPARA
+    return LINTERNA[toma][1] + (HORIZONTE - FILA_LAMPARA) * PX / PX_LAMINA
 
 
 def pie_del_agua(toma):
     """Px por debajo del horizonte en que empieza el mar: hasta el borde del cuadro y algo más."""
-    return ALTO - horizonte(toma) + 35
+    agua = ALTO - horizonte(toma)
+    return agua + max(35, 0.1 * agua)  # cuanto más agua, más suben sus olas en px
 
 
 def rayo(toma, x, px, py):

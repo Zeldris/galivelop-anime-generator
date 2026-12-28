@@ -407,3 +407,48 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: sí: es la propuesta de docs/ddd.md
 - Answer: ok
 - Answered: 2026-12-28
+
+## Q-46
+- Refs: GVAG-13
+- Status: answered
+- Asked: 2026-12-28
+- Question: GVAG-13: ¿los tamaños son vertical 1080x1920 y cuadrado 1080x1080, a 30 fps?
+- Recommendation: 1080x1920 y 1080x1080, a 30 fps
+- Answer: ok
+- Answered: 2026-12-28
+
+## Q-47
+- Refs: GVAG-13
+- Status: answered
+- Asked: 2026-12-28
+- Question: GVAG-13: nadie ha pedido aún estos formatos. ¿Llegamos solo hasta fotograma a tamaño completo y Previo con tu sí, y dejamos el Render entero y la Entrega para cuando lleguen en un Encargo?
+- Recommendation: Hasta fotograma a 1080p y Previo con tu sí; Render y Entrega cuando otro repo los pida
+- Answer: ok
+- Answered: 2026-12-28
+
+## Q-48
+- Refs: GVAG-13
+- Status: answered
+- Asked: 2026-12-28
+- Question: GVAG-13: ¿el texto va arriba y el faro abajo en vertical y cuadrado (en vertical, sin nada importante en la franja inferior que tapan los botones de Shorts y Reels), y lo confirmas sobre dos fijas por formato?
+- Recommendation: Texto arriba y faro abajo en los dos formatos, dejando libre la franja inferior en vertical; se prueba con dos fijas por formato antes de decidir
+- Answer: ok
+- Answered: 2026-12-28
+
+## Q-49
+- Refs: GVAG-13
+- Status: answered
+- Asked: 2026-12-28
+- Question: GVAG-13: en el cierre vertical y cuadrado, ¿se mantienen el muelle con la consola y las tres gaviotas, recolocados?
+- Recommendation: Sí, se conservan consola y gaviotas, recolocadas
+- Answer: ok
+- Answered: 2026-12-28
+
+## Q-50
+- Refs: GVAG-13
+- Status: answered
+- Asked: 2026-12-28
+- Question: GVAG-13: en el cierre de 8 s (240 fotogramas), ¿los 2 s de más van al final, quietos para leer (el resto de tiempos igual que en el de 6 s), en los tres formatos?
+- Recommendation: Los 2 s de más van al final, quietos para leer; lo demás no cambia; y vale para los tres formatos
+- Answer: ok
+- Answered: 2026-12-28

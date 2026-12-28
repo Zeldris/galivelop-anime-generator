@@ -15,15 +15,14 @@ import optica
 import tiempos
 import tinta
 import torre
-from optica import ALTO, ANCHO, DISTANCIA, FOCAL, OJO, PASEO
 
 _plano = _materiales = _camara = _sol = None
 
 
 def _agua_a_la_vista(d, margen):
     toma = _plano["tiempos"]["toma"]
-    vistas = [x + (px - ANCHO / 2 + optica.desvio(toma, x)) * d / FOCAL
-              for x in PASEO[toma] for px in (-margen, ANCHO + margen)]
+    vistas = [x + (px - optica.ANCHO / 2 + optica.desvio(toma, x)) * d / optica.FOCAL
+              for x in optica.PASEO[toma] for px in (-margen, optica.ANCHO + margen)]
     return np.min(vistas, 0), np.max(vistas, 0)
 
 
@@ -38,8 +37,9 @@ def _nuevo_sol(coleccion):
 
 def _nueva_camara(coleccion, toma):
     lente = bpy.data.cameras.new("camara")
-    lente.sensor_width, lente.lens = 36, FOCAL * 36 / ANCHO
-    lente.shift_y = (optica.horizonte(toma) - ALTO / 2) / ANCHO
+    lente.sensor_fit = "HORIZONTAL"  # en vertical, Blender mediría la lente sobre el alto
+    lente.sensor_width, lente.lens = 36, optica.FOCAL * 36 / optica.ANCHO
+    lente.shift_y = (optica.horizonte(toma) - optica.ALTO / 2) / optica.ANCHO
     lente.clip_end = 200000
     camara = bpy.data.objects.new("camara", lente)
     camara.rotation_euler = (math.pi / 2, 0, 0)
@@ -50,6 +50,7 @@ def _nueva_camara(coleccion, toma):
 def montar(plano, nivel):
     global _plano, _materiales, _camara, _sol
     tiempos.comprobar(plano)
+    optica.encuadrar(plano["size"])
     _plano, _materiales = plano, tinta.materiales()
     escena = bpy.context.scene
     capas = {nombre: bpy.data.collections.new(nombre) for nombre in ("fondo", "haz", "ola")}
@@ -73,15 +74,15 @@ def montar(plano, nivel):
 def fotograma(n):
     v = tiempos.valores(_plano, n)
     toma = _plano["tiempos"]["toma"]
-    desde, hasta = PASEO[toma]
+    desde, hasta = optica.PASEO[toma]
     x = desde + (hasta - desde) * v.camara
-    ojo, desvio = (x, -DISTANCIA, OJO), optica.desvio(toma, x)
+    ojo, desvio = (x, -optica.DISTANCIA, optica.OJO), optica.desvio(toma, x)
     horizonte = optica.horizonte(toma)
     _camara.location = ojo
-    _camara.data.shift_x = desvio / ANCHO
+    _camara.data.shift_x = desvio / optica.ANCHO
 
     def en_camara(px, py, lejos):
-        return (px - ANCHO / 2 + desvio) * lejos / FOCAL, (horizonte - py) * lejos / FOCAL, -lejos
+        return (px - optica.ANCHO / 2 + desvio) * lejos / optica.FOCAL, (horizonte - py) * lejos / optica.FOCAL, -lejos
 
     tinta.anochecer([*_materiales.values(), bpy.context.scene.world], v.noche)
     hacia, _sol.data.energy = dia.sol(v.noche)

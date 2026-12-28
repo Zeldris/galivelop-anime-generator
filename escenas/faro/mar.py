@@ -8,7 +8,7 @@ import dia
 import muelle
 import optica
 import tinta
-from optica import DISTANCIA, FOCAL, OJO
+from optica import DISTANCIA, OJO
 from torre import ROCAS
 
 FILAS, COLUMNAS = 520, 760
@@ -16,7 +16,6 @@ MARGEN = 90  # px de más a cada lado del cuadro
 CALMA = 0.5  # las olas, a la mitad de su velocidad real
 HACIA_EL_FONDO = 0.5  # cuánto se estira, al fondo, la espuma de los pilotes
 AL_PIE = 0.75  # hasta dónde llega
-HASTA_EL_PIE = optica.ALTO - optica.horizonte("cierre")  # px de agua, del horizonte al borde del cuadro
 ACORTA = 2.6  # multiplica la altura que se ve reflejada: el reflejo sale más corto que en un espejo quieto
 EMPINADA = 0.045  # la pendiente de cara al sol que ya cuenta como plena luz
 ADELANTO = 0.8  # segundos que lleva ya andando el mar en el fotograma 0
@@ -27,7 +26,7 @@ _datos = _dx = _dy = _sitios = _senos = _cosenos = _ritmos = _roca = _junto = _p
 def _distancias(toma):
     """De la cámara a cada fila: cada medio píxel, y más juntas al llegar al horizonte."""
     filas = np.linspace(optica.pie_del_agua(toma), 1.0, FILAS - 12)
-    return FOCAL * OJO / np.concatenate([filas, np.geomspace(0.9, 0.05, 12)])
+    return optica.FOCAL * OJO / np.concatenate([filas, np.geomspace(0.9, 0.05, 12)])
 
 
 def _a_la_roca(x, y):
@@ -52,7 +51,9 @@ def _a_la_sombra(x, y, pilotes):
     """De 0 a algo más de 1: el agua que tapa el muelle y, desde cada pilote hacia la cámara, su reflejo."""
     if not pilotes:
         return np.zeros_like(x)
-    dentro = np.minimum.reduce([x - muelle.IZQUIERDA, muelle.DERECHA + 0.5 - x, y - muelle.DELANTE, muelle.DETRAS + 1 - y])
+    dx, dy = optica.ENCUADRE.muelle
+    dentro = np.minimum.reduce([x - muelle.IZQUIERDA - dx, muelle.DERECHA + dx + 0.5 - x, y - muelle.DELANTE - dy,
+                                muelle.DETRAS + dy + 1 - y])
     sombra = np.clip(dentro / 0.5, 0, 1) * 0.95
     camara = sum(optica.PASEO["cierre"]) / 2  # se mueve poco para lo corto que es el reflejo
     for px, py, radio in pilotes:
@@ -171,7 +172,7 @@ def alumbrar(luz):
 
 def lejania(d):
     """De 0, al pie del cuadro, a 1, en el horizonte: como se ve en la lámina, no en metros."""
-    return 1 - FOCAL * OJO / d / HASTA_EL_PIE
+    return 1 - optica.FOCAL * OJO / d / (optica.ALTO - optica.horizonte("cierre"))
 
 
 def mover(m, segundos):
