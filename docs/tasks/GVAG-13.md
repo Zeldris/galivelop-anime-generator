@@ -11,7 +11,7 @@ cada cosa en pantalla; Modelos, materiales, día, noche y tiempos son los mismos
 - Se llega hasta un fotograma a tamaño completo y el Previo, con su sí. Render entero y Entrega, cuando otro repo los pida con un Encargo.
 - Texto arriba y faro abajo. En vertical, nada importante en la franja de abajo, que tapan los botones de Shorts y Reels. Se confirma con dos fijas por formato.
 - El `cierre` conserva el muelle con la consola y las tres gaviotas, recolocados.
-- `cierre` de 8 s: 240 fotogramas; los tiempos del de 6 s no cambian y los 2 s de más quedan al final, para leer. En los tres formatos.
+- `cierre` de 8 s: 240 fotogramas; los tiempos del de 6 s no cambian y los 2 s de más quedan al final, para leer. En los tres formatos. La cámara es la excepción: su movimiento lento se reparte entre los 240 fotogramas y sigue hasta el final; la persona lo aceptó al ver los Previos (2026-12-28).
 - Composición **B** en vertical y en cuadrado (2026-12-28): es la única; la A se quitó. En `cierre`, linterna y muelle se corrieron para que las rocas no rocen el borde derecho.
 
 ## Partes, en este orden
