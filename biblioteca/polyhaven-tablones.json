@@ -1,0 +1,27 @@
+{
+  "schema": "gvag.pieza/1",
+  "id": "polyhaven-tablones",
+  "nombre": "Poly Haven: Weathered Planks",
+  "descripcion": "Textura de tablones gastados a 1k: color, normal y rugosidad.",
+  "tipo": "textura",
+  "origen": "https://polyhaven.com/a/weathered_planks",
+  "autor": "Dario Barresi y Dimitrios Savva",
+  "licencia": "CC0-1.0",
+  "archivos": [
+    {
+      "ruta": "taller/polyhaven-tablones/weathered_planks_nor_gl_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/weathered_planks/weathered_planks_nor_gl_1k.jpg",
+      "sha256": "381d298f3194ec4961b04b4912b9b6efea4b2ff7b914dac57e24c8b6b0be6a25"
+    },
+    {
+      "ruta": "taller/polyhaven-tablones/weathered_planks_diff_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/weathered_planks/weathered_planks_diff_1k.jpg",
+      "sha256": "01c9a372cfd7a7bf471b59c2458ed3ccecc93448aebf7ba0cc5b3b5b6ed24349"
+    },
+    {
+      "ruta": "taller/polyhaven-tablones/weathered_planks_rough_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/weathered_planks/weathered_planks_rough_1k.jpg",
+      "sha256": "a017728183597417a350d1846a5a46db9702ee6d472a21c5da2f23015d606aa3"
+    }
+  ]
+}

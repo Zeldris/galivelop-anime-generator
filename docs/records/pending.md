@@ -46,3 +46,8 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVAG-16, idea de la persona (2026-12-28, para más adelante): dar vida al cielo del faro, con sol y nubes de día y luna y estrellas al anochecer. Cambia la Escena (caducan los síes y hay que rehacer los Renders) y no puede estorbar las zonas del texto. Es, con el menor contenido, lo que separa al `cierre` (7) de la `entrada` (8).
 - GVAG-13, revisión (leve): los `cierre-*` nuevos no tienen en `escenas/faro/medidas.json` la excepción del fotograma 1 repetido que sí tiene `cierre`; `gvag medidas` los dará por fallidos en un Render entero. Añadirla antes del primero.
 - GVAG-13, revisión (leve): las cajas del texto están en `encuadre.py` y en `zonas.json`. Quitarlas de `encuadre.py` la próxima vez que cambie la Escena (cambia la huella y caducan los síes).
+- GVAG-14, leve de la revisión: `biblioteca bajar` no tiene prueba contra un `HTTPResponse` real (un HTTPS local); sus tests la sustituyen.
+- GVAG-14, leve de la revisión: `biblioteca bajar` no tiene tope de tamaño ni comprueba que haya sitio antes de bajar.
+- GVAG-14, leve de la revisión: tras un SIGKILL quedan `.bajando-*` huérfanos en `descargas/`.
+- GVAG-14, leve de la revisión: los archivos que baja `biblioteca bajar` quedan con permisos 0600.
+- GVAG-14: Quaternius queda fuera de la muestra (Google Drive responde «Quota exceeded» a la descarga por url; algunos paquetes son QAL, no CC0). Si interesa, la persona baja el paquete a mano (`docs/research/taller-cc0.md`).

@@ -46,6 +46,7 @@ bin/gvag limpiar                             # lo que sobra; borra solo con el c
 bin/gvag encargo encargo.json                # comprueba un Encargo (sin configuración ni Blender)
 bin/gvag entrega uno.json --carpeta <dir>    # comprueba una Entrega; --encargo compara con lo pedido
 bin/gvag biblioteca                          # lista las piezas y comprueba sus licencias (sin configuración ni Blender)
+bin/gvag biblioteca bajar [id]               # baja los archivos de release a <salida>/descargas/ y comprueba su sha256
 bin/gvag marcador                            # comprueba e imprime el Marcador (sin configuración ni Blender)
 bin/gvag marcador apuntar faro/entrada --tipo entrada --nivel estable [--trabajo 2] [--vueltas 1] [--nota 8]
 ```

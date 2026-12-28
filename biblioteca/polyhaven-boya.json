@@ -1,0 +1,42 @@
+{
+  "schema": "gvag.pieza/1",
+  "id": "polyhaven-boya",
+  "nombre": "Poly Haven: Ocean Buoy",
+  "descripcion": "Boya de mar, con texturas a 1k.",
+  "tipo": "modelo",
+  "origen": "https://polyhaven.com/a/ocean_buoy",
+  "autor": "Mateusz Sadek",
+  "licencia": "CC0-1.0",
+  "archivos": [
+    {
+      "ruta": "taller/polyhaven-boya/ocean_buoy_1k.gltf",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/ocean_buoy/ocean_buoy_1k.gltf",
+      "sha256": "7a6e3ba5b2258575464b2af622dbe63b89a74cb9885f8105cfc8fdf30c734d5c"
+    },
+    {
+      "ruta": "taller/polyhaven-boya/textures/ocean_buoy_emission_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/ocean_buoy/ocean_buoy_emission_1k.jpg",
+      "sha256": "c038be2e4074e2a67eee8d5e4cb2d37f0bdcee5c2a569d8bda2b66e1ab35ce53"
+    },
+    {
+      "ruta": "taller/polyhaven-boya/textures/ocean_buoy_nor_gl_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/ocean_buoy/ocean_buoy_nor_gl_1k.jpg",
+      "sha256": "5d02c9df9b5e76b61bf0845839d9ec99f56f994a9095174076c00b560ece4686"
+    },
+    {
+      "ruta": "taller/polyhaven-boya/textures/ocean_buoy_diff_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/ocean_buoy/ocean_buoy_diff_1k.jpg",
+      "sha256": "379e64ed72deca5805df1d5afbd0fdcdd5f8a8d6aa4f156eed9d3643b071b0c2"
+    },
+    {
+      "ruta": "taller/polyhaven-boya/textures/ocean_buoy_arm_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/ocean_buoy/ocean_buoy_arm_1k.jpg",
+      "sha256": "4d0d02c386250ff163fb661e2ff6f3777c01d28bdf902508ae8a7808041b381c"
+    },
+    {
+      "ruta": "taller/polyhaven-boya/ocean_buoy.bin",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/ocean_buoy/ocean_buoy.bin",
+      "sha256": "b3c1f9c8170b9c538f8540f324e4b3707b842d37705dda2dfc95d0548b521e80"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "schema": "gvag.pieza/1",
+  "id": "polyhaven-rocas-de-costa",
+  "nombre": "Poly Haven: Coast Rocks 05",
+  "descripcion": "Rocas de costa escaneadas, con texturas a 1k.",
+  "tipo": "modelo",
+  "origen": "https://polyhaven.com/a/coast_rocks_05",
+  "autor": "Rob Tuytel",
+  "licencia": "CC0-1.0",
+  "archivos": [
+    {
+      "ruta": "taller/polyhaven-rocas-de-costa/coast_rocks_05_1k.gltf",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/coast_rocks_05/coast_rocks_05_1k.gltf",
+      "sha256": "4b5e97d42b4d9e1999ee5961922adc6b5d81f4aad34219915def7975bb2a8eb7"
+    },
+    {
+      "ruta": "taller/polyhaven-rocas-de-costa/textures/coast_rocks_05_arm_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/coast_rocks_05/coast_rocks_05_arm_1k.jpg",
+      "sha256": "26b851f13a6e00500440d964393bee8aa1865660777c05b9082bdb12c43a23b6"
+    },
+    {
+      "ruta": "taller/polyhaven-rocas-de-costa/coast_rocks_05.bin",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/coast_rocks_05/coast_rocks_05.bin",
+      "sha256": "c46b19d62dd5d42d5f03bc7508e22fdc00ec88fa197b4fdf8db8e40929ea13cc"
+    },
+    {
+      "ruta": "taller/polyhaven-rocas-de-costa/textures/coast_rocks_05_nor_gl_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/coast_rocks_05/coast_rocks_05_nor_gl_1k.jpg",
+      "sha256": "5d32e03ea42abc05dd913e7ead4e915d9d60f27c8942f75128a87f84e7baee9d"
+    },
+    {
+      "ruta": "taller/polyhaven-rocas-de-costa/textures/coast_rocks_05_diff_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/coast_rocks_05/coast_rocks_05_diff_1k.jpg",
+      "sha256": "2ec4ec09422a14d55cc890ad902486cf76df8e663688fbc32f78a15684646ee1"
+    }
+  ]
+}

@@ -452,3 +452,12 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Los 2 s de más van al final, quietos para leer; lo demás no cambia; y vale para los tres formatos
 - Answer: ok
 - Answered: 2026-12-28
+
+## Q-51
+- Refs: GVAG-14
+- Status: answered
+- Asked: 2026-12-28
+- Question: GVAG-14: de la hoja de la muestra CC0 (gvag-14/hoja.png en la carpeta de salida), ¿qué piezas se quedan en la Biblioteca?
+- Recommendation: Quedarse 3, 4, 5, 6, 7 y 8 (props, rocas y texturas); quitar 1 y 2 hasta la 0.4.0 y el 9
+- Answer: se quedan las 9: valen para un posible juego de Tarkor u otra variante
+- Answered: 2026-12-28

@@ -214,6 +214,10 @@ def o_biblioteca(a):
     print("\n".join(biblioteca.biblioteca()))
 
 
+def o_bajar(cfg, _plano, a):
+    biblioteca.bajar(cfg, a.id)
+
+
 def o_marcador(a):
     marcador.marcador()
 
@@ -274,7 +278,10 @@ def argumentos(argv):
     s.add_argument("--carpeta", metavar="carpeta", help="la de los PNG y el vídeo")
     s.set_defaults(funcion=o_entrega, sin_config=True)
     s = sub.add_parser("biblioteca", help="lista las piezas de biblioteca/ y comprueba sus licencias")
-    s.set_defaults(funcion=o_biblioteca, sin_config=True)
+    s.set_defaults(funcion=o_biblioteca, sin_config=True, plano=None)
+    s = s.add_subparsers(metavar="bajar").add_parser("bajar", help="baja los archivos de release a <salida>/descargas/")
+    s.add_argument("id", nargs="?", help="una pieza; sin él, todas")
+    s.set_defaults(funcion=o_bajar, sin_config=False)
     s = sub.add_parser("marcador", help="comprueba e imprime el Marcador; `marcador apuntar` escribe en él")
     s.set_defaults(funcion=o_marcador, sin_config=True, plano=None)
     s = s.add_subparsers(metavar="apuntar").add_parser("apuntar", help="añade o actualiza la fila de un Plano aprobado")
@@ -317,6 +324,8 @@ def main(argv=None):
             queda = "no se ha comprobado entero"
         elif a.orden == "limpiar":
             queda = "si una Serie quedó a medio borrar, se termina repitiendo bin/gvag limpiar"
+        elif a.orden == "biblioteca":
+            queda = "los archivos acabados se quedan"
         else:
             queda = "los fotogramas acabados se quedan"
         print(f"gvag: cortado; {queda}", file=sys.stderr)
