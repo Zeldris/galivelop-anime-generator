@@ -50,7 +50,7 @@ def _nueva_camara(coleccion, toma):
 def montar(plano, nivel):
     global _plano, _materiales, _camara, _sol
     tiempos.comprobar(plano)
-    optica.encuadrar(plano["size"], plano["tiempos"].get("composicion", "a"))
+    optica.encuadrar(plano["size"])
     _plano, _materiales = plano, tinta.materiales()
     escena = bpy.context.scene
     capas = {nombre: bpy.data.collections.new(nombre) for nombre in ("fondo", "haz", "ola")}

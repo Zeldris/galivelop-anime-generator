@@ -12,7 +12,7 @@ from collections import namedtuple
 LINTERNA = {"entrada": (321, 270), "cierre": (1446, 236)}
 
 OBLIGATORIAS = {"toma", "linterna", "barrido", "haz", "ola"}
-OPCIONALES = {"apaga", "anochece", "gaviotas", "composicion"}
+OPCIONALES = {"apaga", "anochece", "gaviotas"}
 
 DERIVA = 0.03  # grados por fotograma a los que tiende el haz tras el barrido
 ARRANQUE = 15  # fotogramas que tarda, más o menos, en llegar a esa deriva
@@ -46,9 +46,7 @@ def comprobar(plano):
         raise ValueError(f"tiempos: faltan {sorted(faltan)} y sobran {sorted(sobran)}")
     if tiempos["toma"] not in LINTERNA:
         raise ValueError(f"tiempos: toma {tiempos['toma']!r} no es una de {sorted(LINTERNA)}")
-    if tiempos.get("composicion", "a") not in ("a", "b"):
-        raise ValueError(f"tiempos: composicion es {tiempos['composicion']!r} y es «a» o «b»")
-    for clave in sorted(tiempos.keys() - {"toma", "haz", "composicion"}):
+    for clave in sorted(tiempos.keys() - {"toma", "haz"}):
         tramo = tiempos[clave]
         if not (isinstance(tramo, list) and len(tramo) == 2 and all(type(x) is int for x in tramo)
                 and 0 <= tramo[0] < tramo[1] <= ultimo):

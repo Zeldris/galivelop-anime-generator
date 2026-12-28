@@ -4,10 +4,16 @@ Es una sola ola grande que cruza el cuadro. Se mide en alturas de ola: `c` corre
 viene hacia quien mira. A la derecha, el hombro, aún sin romper; en el centro, el labio que se enrosca; a la izquierda,
 la espuma ya rota. Entra por la izquierda, crece hasta tapar el cuadro y se va por la derecha; `entrada` la usa en
 espejo, para que venga hacia la torre. Por delante tiene lo que había y, por detrás, lo que viene.
+
+La ola se mide en la lámina de 1920×1080 y llena el alto de cualquier cuadro: en uno más estrecho se ve su centro, y al
+entrar y al salir se corre para hacerlo a la vez que en la lámina.
 """
 import math
 
-from optica import ALTO, ANCHO
+import optica
+from encuadre import LAMINA
+
+ANCHO, ALTO = LAMINA
 
 GIRO = math.radians(33)  # se mira desde el lado del hombro, para ver dentro del tubo
 COS, SEN = math.cos(GIRO), math.sin(GIRO)
@@ -27,8 +33,17 @@ def suave(x):
     return x * x * (3 - 2 * x)
 
 
+def ventana():
+    """(escala, margen): los px del cuadro por cada uno de la lámina, y la columna de la lámina que cae en su borde."""
+    escala = optica.ALTO / ALTO
+    return escala, (ANCHO - optica.ANCHO / escala) / 2
+
+
 def paso(ola):
-    """(columna, escala, rotura) cuando el tramo va por `ola`: curva sin tirones por los puntos de `PASO`."""
+    """(columna, escala, rotura) cuando el tramo va por `ola`: curva sin tirones por los puntos de `PASO`.
+
+    La columna y la escala son de la lámina.
+    """
     ola = min(max(ola, 0.0), 1.0)
     i = next(i for i in range(1, len(PASO)) if ola <= PASO[i][0])
     a, b = PASO[i - 1], PASO[i]
@@ -47,13 +62,18 @@ def paso(ola):
         return ((2 * t ** 3 - 3 * t * t + 1) * a[k] + (t ** 3 - 2 * t * t + t) * m
                 + (3 * t * t - 2 * t ** 3) * b[k] + (t ** 3 - t * t) * n)
 
-    return curva(1), curva(2), curva(3)
+    margen = ventana()[1]
+    entra, sale = 1 - suave(ola / LLENA[0]), suave((ola - LLENA[1]) / (1 - LLENA[1]))
+    return curva(1) + margen * (entra - sale), curva(2), curva(3)
 
 
 def proyecta(c, y, z, columna, escala):
-    """(columna, fila, cercanía) de un punto de la ola; `cercanía` vale 1 en la cresta y crece hacia quien mira."""
+    """(columna, fila, cercanía) en el cuadro de un punto de la ola; `cercanía` vale 1 en la cresta y crece hacia quien
+    mira."""
     cerca = LEJOS / (LEJOS - c * SEN - z * COS)
-    return columna + escala * (c * COS - z * SEN) * cerca, BASE - escala * OJO - escala * (y - OJO) * cerca, cerca
+    por, margen = ventana()
+    return ((columna + escala * (c * COS - z * SEN) * cerca - margen) * por,
+            (BASE - escala * OJO - escala * (y - OJO) * cerca) * por, cerca)
 
 
 def alto_pared(c, ola):
@@ -89,13 +109,13 @@ def rotura(c, rota):
 
 
 def frontera(ola):
-    """Columna que separa lo que viene, a la izquierda, de lo que había: cruza el cuadro con la ola tapándolo entero."""
+    """Columna del cuadro que separa lo que viene, a la izquierda, de lo que había: lo cruza con la ola tapándolo entero."""
     a, b = LLENA
-    return -60 + (ANCHO + 120) * min(max((ola - a) / (b - a), 0.0), 1.0)
+    return -60 + (optica.ANCHO + 120) * min(max((ola - a) / (b - a), 0.0), 1.0)
 
 
 def cima(columna, ola):
-    """Fila más alta del agua en esa columna; ALTO o más, si no la hay."""
+    """Fila más alta del agua en esa columna del cuadro; su alto o más, si no la hay."""
     sitio, escala, _ = paso(ola)
     alta, antes = float("inf"), None
     for i in range(121):

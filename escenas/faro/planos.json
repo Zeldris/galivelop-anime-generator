@@ -70,5 +70,44 @@
       "anochece": [78, 110],
       "gaviotas": [12, 85]
     }
+  },
+  "cierre-8s": {
+    "frames": 240, "fps": 30, "size": [1920, 1080], "background": "opaque", "semilla": 7,
+    "tiempos": {
+      "toma": "cierre",
+      "linterna": [78, 96],
+      "barrido": [87, 128],
+      "haz": {"desde": 205, "hasta": 124, "medio": 6},
+      "apaga": [147, 168],
+      "ola": [0, 23],
+      "anochece": [78, 110],
+      "gaviotas": [12, 85]
+    }
+  },
+  "cierre-8s-vertical": {
+    "frames": 240, "fps": 30, "size": [1080, 1920], "background": "opaque", "semilla": 7,
+    "tiempos": {
+      "toma": "cierre",
+      "linterna": [78, 96],
+      "barrido": [87, 128],
+      "haz": {"desde": 205, "hasta": 124, "medio": 6},
+      "apaga": [147, 168],
+      "ola": [0, 23],
+      "anochece": [78, 110],
+      "gaviotas": [12, 85]
+    }
+  },
+  "cierre-8s-cuadrado": {
+    "frames": 240, "fps": 30, "size": [1080, 1080], "background": "opaque", "semilla": 7,
+    "tiempos": {
+      "toma": "cierre",
+      "linterna": [78, 96],
+      "barrido": [87, 128],
+      "haz": {"desde": 205, "hasta": 124, "medio": 6},
+      "apaga": [147, 168],
+      "ola": [0, 23],
+      "anochece": [78, 110],
+      "gaviotas": [12, 85]
+    }
   }
 }

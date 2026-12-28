@@ -9,8 +9,8 @@ import bpy
 import numpy as np
 
 import borde
+import optica
 import tinta
-from optica import ALTO, ANCHO
 
 COLUMNAS, LLANO, SUBIDA = 520, 14, 170  # de la malla de agua: a lo largo, y del agua de delante al filo del labio
 GAJOS, VUELTA = 420, 150  # de la espuma: a lo largo y alrededor
@@ -402,9 +402,10 @@ def mover(m, camara, v, segundos, video_delante):
     if v.ola is None:
         return
     columna, escala, rota = borde.paso(v.ola)
+    mide = escala * borde.ventana()[0]  # px del cuadro por altura de ola
 
     def sitio(px, py, lejos):
-        px = ANCHO - px if _espejo else px
+        px = optica.ANCHO - px if _espejo else px
         return np.stack(np.broadcast_arrays(*camara(px, py, lejos)), -1).astype(np.float32).ravel()
 
     def en_cuadro(c, y, z):
@@ -412,11 +413,11 @@ def mover(m, camara, v, segundos, video_delante):
 
     _agua.mover(v.ola, rota, segundos, en_cuadro, sitio)
     rodillo = _espuma.mover(v.ola, rota, segundos, en_cuadro, sitio)
-    _borbotones.mover(rodillo, segundos, escala, en_cuadro, sitio)
-    _rocio.mover(v.ola, rota, escala, en_cuadro, sitio)
+    _borbotones.mover(rodillo, segundos, mide, en_cuadro, sitio)
+    _rocio.mover(v.ola, rota, mide, en_cuadro, sitio)
     raya = borde.frontera(v.ola)
-    x = np.array((raya, ANCHO + 60) if video_delante else (-60, raya))
-    _hueco.vertices.foreach_set("co", sitio(np.stack([x, x]), np.array([[-40.0], [ALTO + 40]]), 2 * CERCA + 0.6))
+    x = np.array((raya, optica.ANCHO + 60) if video_delante else (-60, raya))
+    _hueco.vertices.foreach_set("co", sitio(np.stack([x, x]), np.array([[-40.0], [optica.ALTO + 40]]), 2 * CERCA + 0.6))
     _hueco.update()
     for nombre in ("agua", "agua_canto"):
         tinta.poner(m[nombre], "segundos", segundos)

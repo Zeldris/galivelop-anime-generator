@@ -12,6 +12,7 @@ cada cosa en pantalla; Modelos, materiales, día, noche y tiempos son los mismos
 - Texto arriba y faro abajo. En vertical, nada importante en la franja de abajo, que tapan los botones de Shorts y Reels. Se confirma con dos fijas por formato.
 - El `cierre` conserva el muelle con la consola y las tres gaviotas, recolocados.
 - `cierre` de 8 s: 240 fotogramas; los tiempos del de 6 s no cambian y los 2 s de más quedan al final, para leer. En los tres formatos.
+- Composición **B** en vertical y en cuadrado (2026-12-28): es la única; la A se quitó. En `cierre`, linterna y muelle se corrieron para que las rocas no rocen el borde derecho.
 
 ## Partes, en este orden
 

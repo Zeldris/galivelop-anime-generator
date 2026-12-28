@@ -20,9 +20,9 @@ ANCHO = ALTO = PX = FOCAL = 0
 LINTERNA, PASEO = {}, {}
 
 
-def encuadrar(size=encuadre.LAMINA, composicion="a"):
+def encuadrar(size=encuadre.LAMINA):
     global ENCUADRE, ANCHO, ALTO, PX, FOCAL
-    ENCUADRE = encuadre.elegir(size, composicion)
+    ENCUADRE = encuadre.elegir(size)
     ANCHO, ALTO, PX = ENCUADRE.ancho, ENCUADRE.alto, ENCUADRE.px
     FOCAL = PX * DISTANCIA
     LINTERNA.update(ENCUADRE.linterna)
