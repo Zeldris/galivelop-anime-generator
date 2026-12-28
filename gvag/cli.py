@@ -3,6 +3,7 @@ import argparse
 import re
 import sys
 
+from . import biblioteca
 from . import capas
 from . import contrato
 from . import hoja
@@ -208,6 +209,10 @@ def o_entrega(a):
     print("\n".join(contrato.entrega(a.ficha, a.encargo, a.carpeta)))
 
 
+def o_biblioteca(a):
+    print("\n".join(biblioteca.biblioteca()))
+
+
 def _segundos(texto):
     valor = float(texto)
     if not 0 <= valor <= 86400:
@@ -259,6 +264,8 @@ def argumentos(argv):
     s.add_argument("--encargo", metavar="archivo", help="el Encargo que tiene que cumplir")
     s.add_argument("--carpeta", metavar="carpeta", help="la de los PNG y el vídeo")
     s.set_defaults(funcion=o_entrega, sin_config=True)
+    s = sub.add_parser("biblioteca", help="lista las piezas de biblioteca/ y comprueba sus licencias")
+    s.set_defaults(funcion=o_biblioteca, sin_config=True)
     a, sueltos = ap.parse_known_args(argv)
     # Hasta Python 3.12, argparse no recoge los números puestos después de las opciones.
     if sueltos:

@@ -1,0 +1,17 @@
+{
+  "schema": "gvag.pieza/1",
+  "id": "ola",
+  "nombre": "Ola de la transición",
+  "descripcion": "Ola grande con labio y tubo, el rodillo de espuma que deja y el rocío; su forma y su paso los dice borde.py.",
+  "tipo": "modelo",
+  "origen": "propio",
+  "licencia": "propio",
+  "archivos": [
+    {
+      "ruta": "escenas/faro/ola.py"
+    },
+    {
+      "ruta": "escenas/faro/borde.py"
+    }
+  ]
+}

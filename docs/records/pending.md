@@ -37,3 +37,4 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVAG-10: los límites de `restos` (0.01) y `bucle` (1.2) están sin calibrar: no hay ninguna Serie aprobada transparente ni en bucle.
 - GVAG-10, leve de la revisión: un Plano `transparent` sin ningún píxel transparente pasa las Medidas.
 - GVAG-10, leve de la revisión: `gvag/esquemas/entrega.1.schema.json` (línea 78) y `docs/tasks/GVAG-9.md` (línea 46) aún remiten a GVAG-10 para las Medidas en la Ficha.
+- La Ficha de la Entrega no nombra las piezas de la Biblioteca en `origen` (GVAG-11).

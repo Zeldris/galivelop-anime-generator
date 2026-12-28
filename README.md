@@ -45,10 +45,15 @@ bin/gvag estado                              # hechos, pendientes, tiempos y sí
 bin/gvag limpiar                             # lo que sobra; borra solo con el código que enseña
 bin/gvag encargo encargo.json                # comprueba un Encargo (sin configuración ni Blender)
 bin/gvag entrega uno.json --carpeta <dir>    # comprueba una Entrega; --encargo compara con lo pedido
+bin/gvag biblioteca                          # lista las piezas y comprueba sus licencias (sin configuración ni Blender)
 ```
 
 Los Niveles están en [`gvag/niveles.json`](gvag/niveles.json); sin `--nivel` es `alto`. Si una orden se corta, repetirla saca
 solo lo que falta. El contrato entero: [`docs/tasks/GVAG-3.md`](docs/tasks/GVAG-3.md).
+
+Antes de hacer un Modelo, textura o movimiento, se mira la [Biblioteca](biblioteca/) con `bin/gvag biblioteca`. Para añadir una pieza se escribe
+`biblioteca/<id>.json` con la forma de [`gvag/esquemas/pieza.1.schema.json`](gvag/esquemas/pieza.1.schema.json) y se repite la orden
+(reglas en [`docs/tasks/GVAG-11.md`](docs/tasks/GVAG-11.md)).
 
 Para pedir un Plano desde otro repo y comprobar lo que llega: [`docs/contrato.md`](docs/contrato.md).
 
