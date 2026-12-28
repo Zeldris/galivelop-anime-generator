@@ -33,3 +33,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVAG-9, observación de la revisión: `montaje.orden` puede nombrar capas que no existen y `gvag entrega` no lo dice.
 - GVAG-9, de la revisión de cierre: `gvag capas` sale con 0 y `gvag entrega` rechaza lo escrito en tres casos provocados: un archivo ajeno en la raíz de la entrega, un `video.mp4` del Render vacío y un `NaN` en `tiempos` de `planos.json`.
 - GVAG-9, de la revisión de cierre: sin `--encargo`, `gvag entrega` acepta una Ficha con la capa `plano` más corta que el Plano, y con fondo opaco, `haz` u `ola` en `RGB`; `gvag capas` nunca las escribe. Tampoco repite los `medidas.repetidos` de la Ficha.
+- GVAG-10: las Medidas no comprueban que repetir un fotograma suelto dé el mismo resultado (`docs/ddd.md` §8); pide Blender.
+- GVAG-10: las Medidas no van en la Ficha, que `docs/tasks/GVAG-9.md` dejaba para esta tarea.
+- GVAG-10: los límites de `restos` (0.01) y `bucle` (1.2) están sin calibrar: no hay ninguna Serie aprobada transparente ni en bucle.

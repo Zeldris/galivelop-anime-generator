@@ -113,7 +113,7 @@ fotogramas seguidos; ruido por debajo de un umbral; bordes limpios en los transp
 
 | Medida | Qué cifra | Límite | faro/entrada | faro/cierre |
 |---|---|---|---|---|
-| fotogramas | PNG entero, del tamaño del Nivel, ninguno con los píxeles del anterior | 0 repetidos | 0 | **1** (el 1) |
+| fotogramas | PNG entero, del tamaño del Nivel, ninguno con los píxeles del anterior | 0 repetidos | 0 | 0, con el 1 excluido |
 | saltos | cambio de luz media (0-255) entre seguidos | 30 | 14.17 (el 136, la ola) | 22.03 (el 8, la ola) |
 | parpadeo | lo que la luz sube y baja en tres saltos seguidos de signo alterno | 0.5 | 0.00 | 0.00 |
 | ruido | sigma de Immerkaer (0-255); el valor absoluto se recorta en 255 | 3 | 0.88 (el 138) | 0.97 (el 106) |
@@ -121,9 +121,9 @@ fotogramas seguidos; ruido por debajo de un umbral; bordes limpios en los transp
 | bucle (`"bucle": true` en `planos.json`) | cambio de píxeles del último al 0, en veces el mayor entre seguidos | 1.2 | sin calibrar | sin calibrar |
 
 Cifras de los dos Renders aprobados en `estable` (2026-12-28). El `cierre` empieza con la pantalla tapada por un color liso y sus fotogramas 0 y 1
-son iguales: hoy no pasa, y lo decide la persona. Un `medidas.json` en la carpeta de la Escena cambia los límites de un Plano y excluye tramos de
-saltos y del bucle (un salto cuenta en el fotograma al que llega):
-`{"entrada": {"limites": {"saltos": 40}, "excluidos": [[114, 149]]}}`.
+son iguales, a propósito: `escenas/faro/medidas.json` excluye el 1 de los repetidos. Un `medidas.json` en la carpeta de la Escena cambia los límites
+de un Plano y excluye tramos por medida: `saltos` (un salto cuenta en el fotograma al que llega; también quedan fuera de la referencia del bucle) y
+`repetidos`. Ejemplo: `{"entrada": {"limites": {"saltos": 40}, "excluidos": {"saltos": [[114, 149]]}}}`.
 
 **Marcador:** una tabla en `docs/records/` con cada Plano hecho: tipo de pieza, Nivel, segundos por fotograma, vueltas hasta el sí y nota de la persona
 (1 a 5). Es lo que dirá en qué es fuerte el estudio y en qué no, y cuál es el **mínimo estable**: el Nivel más barato que la persona aprueba.

@@ -17,6 +17,7 @@ LIMITES = {
     "bucle": 1.2,  # veces el mayor cambio de píxeles entre dos fotogramas seguidos
 }
 CLAVES = {"limites", "excluidos"}
+EXCLUIBLES = ("repetidos", "saltos")  # las medidas que admiten tramos excluidos
 HILOS = "2"
 
 
@@ -35,19 +36,26 @@ def _validar(donde, d, entrada):
     for nombre, v in limites.items():
         if not (type(v) in (int, float) and math.isfinite(v) and v >= 0):
             raise Fallo(f"{donde}: el límite «{nombre}» tiene que ser un número de 0 en adelante")
-    tramos, ultimo = d.get("excluidos", []), entrada["frames"] - 1
-    if not (isinstance(tramos, list) and all(
-            isinstance(t, list) and len(t) == 2 and all(type(n) is int for n in t) and 0 <= t[0] <= t[1] <= ultimo
-            for t in tramos)):
-        raise Fallo(f"{donde}: «excluidos» tiene que ser una lista de [primero, último], enteros entre 0 y {ultimo}, "
-                    f"en ese orden")
+    excluidos = d.get("excluidos", {})
+    if not isinstance(excluidos, dict):
+        raise Fallo(f"{donde}: «excluidos» tiene que ser un objeto, con los tramos de cada medida")
+    sobran = set(excluidos) - set(EXCLUIBLES)
+    if sobran:
+        raise Fallo(f"{donde}: «excluidos» no admite {', '.join(sorted(sobran))}; solo {' y '.join(EXCLUIBLES)}")
+    ultimo = entrada["frames"] - 1
+    for medida, tramos in excluidos.items():
+        if not (isinstance(tramos, list) and all(
+                isinstance(t, list) and len(t) == 2 and all(type(n) is int for n in t) and 0 <= t[0] <= t[1] <= ultimo
+                for t in tramos)):
+            raise Fallo(f"{donde}: «excluidos», «{medida}»: tiene que ser una lista de [primero, último], enteros "
+                        f"entre 0 y {ultimo}, en ese orden")
 
 
 def apuntado(plano):
     """(límites, tramos excluidos) del Plano: los de `medidas.json` sobre los de aquí; valida el archivo entero."""
     ruta = plano.carpeta / "medidas.json"
     if not ruta.exists():
-        return dict(LIMITES), []
+        return dict(LIMITES), {m: set() for m in EXCLUIBLES}
     datos = p.leer_json(ruta)
     if not isinstance(datos, dict):
         raise Fallo(f"{ruta}: tiene que ser un objeto")
@@ -58,7 +66,8 @@ def apuntado(plano):
         p.validar(f"{plano.carpeta / 'planos.json'}, «{nombre}»", planos[nombre])
         _validar(f"{ruta}, «{nombre}»", d, planos[nombre])
     propio = datos.get(plano.nombre, {})
-    return {**LIMITES, **propio.get("limites", {})}, propio.get("excluidos", [])
+    fuera = {m: {n for a, b in propio.get("excluidos", {}).get(m, []) for n in range(a, b + 1)} for m in EXCLUIBLES}
+    return {**LIMITES, **propio.get("limites", {})}, fuera
 
 
 def _tamano_png(ruta):
@@ -210,12 +219,16 @@ def medir(serie):
     repetidos = [n for n in range(1, frames) if md5[n] == md5[n - 1]]
     if bucle and md5[0] == md5[-1]:
         repetidos.insert(0, 0)  # tras el último va el 0
+    excusados = [n for n in repetidos if n in excluidos["repetidos"]]
+    repetidos = [n for n in repetidos if n not in excluidos["repetidos"]]
     texto = f"{frames} a {tamano[0]}x{tamano[1]}, {len(repetidos)} repetidos (límite 0)"
     if repetidos:
         texto += f", iguales al anterior: {zona.rangos(repetidos)}"
+    if excusados:
+        texto += f"; excluidos, {zona.rangos(excusados)}"
     informe.linea("fotogramas", texto, not repetidos)
 
-    fuera = {n for a, b in excluidos for n in range(a, b + 1)}
+    fuera = excluidos["saltos"]
     deltas = [b - a for a, b in zip(luz, luz[1:])]
     informe.peor("saltos", [(n, abs(d)) for n, d in enumerate(deltas, 1) if n not in fuera], limites["saltos"])
     informe.peor("parpadeo", parpadeo(deltas), limites["parpadeo"])

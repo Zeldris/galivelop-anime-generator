@@ -87,6 +87,15 @@ class DeVerdad(Base):
         (serie / "0003.png").write_bytes(png((0, 0, 0), ANCHO * 2, ALTO))
         self.no_pasa("fotogramas", f"1 de otro tamaño, 3 (el 3 es {ANCHO * 2}x{ALTO} y se esperaba {ANCHO}x{ALTO})")
 
+    def test_un_repetido_excluido_pasa_y_solo_ese(self):
+        serie = self.serie_con(grises(100, 100, 101, 102, 103, 104))
+        self.medidas_json({"uno": {"excluidos": {"saltos": [[1, 1]]}}})  # lo de otra medida no lo excusa
+        self.no_pasa("fotogramas", "1 repetidos (límite 0), iguales al anterior: 1: MAL")
+        self.medidas_json({"uno": {"excluidos": {"repetidos": [[1, 1]]}}})
+        self.assertIn("0 repetidos (límite 0); excluidos, 1: bien", self.pasa())
+        (serie / "0004.png").write_bytes(grises(102)[0])
+        self.no_pasa("fotogramas", "iguales al anterior: 4; excluidos, 1: MAL")
+
     def test_un_png_roto_por_dentro_falla(self):
         serie = self.serie_con(grises(*BUENOS))
         b = bytearray((serie / "0002.png").read_bytes())
@@ -99,7 +108,7 @@ class DeVerdad(Base):
     def test_un_salto_de_luz_y_el_tramo_que_lo_excusa(self):
         self.serie_con(grises(100, 101, 102, 140, 141, 142))
         self.no_pasa("saltos", "saltos: máximo 38.00 (límite 30), peor el 3: MAL")
-        self.medidas_json({"uno": {"excluidos": [[3, 3]]}})
+        self.medidas_json({"uno": {"excluidos": {"saltos": [[3, 3]]}}})
         self.assertIn("saltos: máximo 1.00", self.pasa())
 
     def test_parpadeo(self):
@@ -158,7 +167,9 @@ class SinFfmpeg(Base):
                  ({"uno": {"sobra": 1}}, "claves desconocidas: sobra"),
                  ({"uno": {"limites": {"brillo": 1}}}, "límites desconocidos: brillo"),
                  ({"uno": {"limites": {"ruido": -1}}}, "el límite «ruido»"),
-                 ({"uno": {"excluidos": [[3, 6]]}}, "«excluidos»"))
+                 ({"uno": {"excluidos": [[3, 3]]}}, "«excluidos» tiene que ser un objeto"),
+                 ({"uno": {"excluidos": {"ruido": [[1, 1]]}}}, "no admite ruido"),
+                 ({"uno": {"excluidos": {"repetidos": [[3, 6]]}}}, "«repetidos»: tiene que ser una lista"))
         for datos, motivo in casos:
             with self.subTest(motivo=motivo):
                 self.medidas_json(datos)
