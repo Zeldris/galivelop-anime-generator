@@ -4,7 +4,7 @@
 
 **Objetivo:** tener en la Biblioteca una muestra de Modelos, movimientos y texturas CC0 de fuera, probada en el Motor, y saber para qué sirve cada fuente.
 
-**Estado:** hecha, falta la fusión. **Presupuesto de compactaciones: 1.**
+**Estado:** hecha (PR #10). **Presupuesto de compactaciones: 1.**
 
 ## Partes, en este orden
 
