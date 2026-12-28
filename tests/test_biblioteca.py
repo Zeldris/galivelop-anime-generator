@@ -1,5 +1,7 @@
 """`gvag biblioteca`: cada regla, con su motivo."""
 import contextlib
+import hashlib
+import http.client
 import io
 import json
 import os
@@ -8,6 +10,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import urllib.request
+import urllib.response
 from pathlib import Path
 from unittest import mock
 
@@ -234,6 +238,181 @@ class Orden(Base):
         self.assertEqual((hecho.returncode, hecho.stderr), (0, ""))
         for nombre in ("torre-de-hercules", "gaviotas", "muelle", "mar", "ola"):
             self.assertIn(f"{nombre}: modelo, propio, ", hecho.stdout)
+
+
+class Cortada(io.BytesIO):
+    """Da un trozo y se corta con `error`."""
+
+    def __init__(self, error):
+        super().__init__(b"medio")
+        self.error = error
+
+    def read(self, n=-1):
+        trozo = super().read(n)
+        if not trozo:
+            raise self.error
+        return trozo
+
+
+class Bajar(Base):
+    DATOS = b"una torre de verdad"
+    URL = "https://ejemplo.org/faro.glb"
+    RUTA = "pesado/faro.glb"
+
+    def setUp(self):
+        super().setUp()
+        self.salida = self.tmp / "salida"
+        self.destino = self.salida / "descargas" / self.RUTA
+        self.pedidas, self.web = [], {self.URL: (200, self.DATOS)}
+        self.suelta()
+        config = self.tmp / "config.json"
+        self.config = {"salida": str(self.salida), "blender": "/no/hay", "usuario_blender": "/no/hay"}
+        config.write_text(json.dumps(self.config))
+        for parche in (mock.patch.dict(os.environ, {"GVAG_CONFIG": str(config)}),
+                       mock.patch.object(biblioteca, "REPO", self.repo),
+                       # La red entera: nada sale de aquí, y las redirecciones son las de urllib.
+                       mock.patch.object(urllib.request.HTTPSHandler, "https_open", self.responder),
+                       mock.patch.object(urllib.request.HTTPHandler, "http_open", self.responder)):
+            parche.start()
+            self.addCleanup(parche.stop)
+
+    def responder(self, peticion):
+        url = peticion.full_url
+        self.pedidas.append(url)
+        codigo, cuerpo, *resto = self.web[url]
+        cabeceras = http.client.HTTPMessage()
+        for clave, valor in (resto[0] if resto else {}).items():
+            cabeceras[clave] = valor
+        r = urllib.response.addinfourl(cuerpo if hasattr(cuerpo, "read") else io.BytesIO(cuerpo), cabeceras, url, codigo)
+        r.msg = "respuesta"
+        return r
+
+    def suelta(self, fid="faro", ruta=RUTA, url=URL, datos=DATOS):
+        self.pieza(fid, archivos=[{"ruta": ruta, "url": url, "sha256": hashlib.sha256(datos).hexdigest()}])
+
+    def correr(self, *args):
+        salida, error = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(salida), contextlib.redirect_stderr(error):
+            codigo = cli.main(["biblioteca", "bajar", *args])
+        return codigo, salida.getvalue(), error.getvalue()
+
+    def falla(self, motivo, *args):
+        codigo, _, error = self.correr(*args)
+        self.assertEqual(codigo, 1, error)
+        self.assertIn(motivo, error)
+
+    def descargado(self):
+        """Lo que hay en la carpeta de salida, sobras incluidas."""
+        return sorted(r.relative_to(self.salida).as_posix() for r in self.salida.rglob("*") if not r.is_dir())
+
+    def test_baja_y_lo_que_ya_esta_se_salta(self):
+        self.assertEqual(self.correr(), (0, f"bajado {self.destino}\n", ""))
+        self.assertEqual(self.destino.read_bytes(), self.DATOS)
+        self.assertEqual(self.correr(), (0, f"ya estaba {self.destino}\n", ""))
+        self.assertEqual((self.pedidas, self.descargado()), ([self.URL], [f"descargas/{self.RUTA}"]))
+
+    def test_una_sola_pieza(self):
+        self.suelta("otra", "pesado/otra.glb", "https://ejemplo.org/otra.glb")
+        self.assertEqual(self.correr("faro")[0], 0)
+        self.assertEqual(self.pedidas, [self.URL])
+
+    def test_un_fallo_no_para_las_demas(self):
+        self.suelta("antes", "pesado/antes.glb", "https://ejemplo.org/antes.glb")
+        self.web["https://ejemplo.org/antes.glb"] = (404, b"")
+        self.falla("«pesado/antes.glb»: no se ha podido bajar")
+        self.assertEqual(self.descargado(), [f"descargas/{self.RUTA}"])
+
+    def test_suma_distinta(self):
+        self.web[self.URL] = (200, b"otra cosa")
+        self.falla(f"«{self.RUTA}»: no se ha podido bajar: la suma no es la de la ficha")
+        self.assertEqual(self.descargado(), [])
+
+    def test_el_que_esta_mal_se_vuelve_a_bajar(self):
+        self.destino.parent.mkdir(parents=True)
+        self.destino.write_bytes(b"roto")
+        self.assertEqual(self.correr()[0], 0)
+        self.assertEqual(self.destino.read_bytes(), self.DATOS)
+
+    def test_el_que_esta_mal_no_se_queda_si_no_se_puede_bajar(self):
+        self.destino.parent.mkdir(parents=True)
+        self.destino.write_bytes(b"roto")
+        self.web[self.URL] = (404, b"")
+        self.falla("no se ha podido bajar")
+        self.assertEqual(self.descargado(), [])
+
+    def test_la_descarga_cortada(self):
+        for error, motivo in ((ConnectionResetError("se cayó la línea"), "se cayó la línea"),
+                              (http.client.IncompleteRead(b""), "IncompleteRead")):
+            self.web[self.URL] = (200, Cortada(error))
+            self.falla(f"no se ha podido bajar: {motivo}")
+            self.assertEqual(self.descargado(), [])
+
+    def test_la_que_llega_corta_sin_error(self):
+        self.web[self.URL] = (200, self.DATOS[:4], {"Content-Length": str(len(self.DATOS))})
+        self.falla(f"se cortó: han llegado 4 bytes de {len(self.DATOS)}")
+        self.assertEqual(self.descargado(), [])
+
+    def test_cortada_por_una_senal(self):
+        self.web[self.URL] = (200, Cortada(cli.tandas.Cortado(15)))
+        codigo, _, error = self.correr()
+        self.assertEqual(codigo, 143)
+        self.assertIn("cortado; los archivos acabados se quedan", error)
+        self.assertEqual(self.descargado(), [])
+
+    def test_la_redireccion_https_se_sigue(self):
+        self.web[self.URL] = (302, b"", {"Location": "https://otro.org/f"})
+        self.web["https://otro.org/f"] = (200, self.DATOS)
+        self.assertEqual(self.correr()[0], 0)
+        self.assertEqual(self.destino.read_bytes(), self.DATOS)
+
+    def test_la_redireccion_fuera_de_https_no(self):
+        self.web[self.URL] = (302, b"", {"Location": "http://otro.org/f"})
+        self.web["http://otro.org/f"] = (200, self.DATOS)
+        self.falla("la redirección a «http://otro.org/f» no es https://")
+        self.assertEqual((self.pedidas, self.descargado()), ([self.URL], []))
+
+    def test_sin_archivos_en_release(self):
+        self.pieza("propia")
+        self.falla("la pieza «propia» no tiene archivos en una release", "propia")
+        self.assertEqual(self.pedidas, [])
+
+    def test_sin_nada_que_bajar(self):
+        self.pieza()
+        self.assertEqual(self.correr(), (0, "no hay archivos en una release que bajar\n", ""))
+
+    def test_id_desconocido(self):
+        for fid in ("nada", "../faro"):
+            self.falla(f"no hay ninguna pieza «{fid}» en biblioteca/", fid)
+        self.assertEqual(self.pedidas, [])
+
+    def test_con_la_biblioteca_mal_no_baja(self):
+        self.pieza("mala", licencia="CC0-1.0")
+        self.falla("el origen «propio» va con la licencia «propio»", "faro")
+        self.assertEqual(self.pedidas, [])
+
+    def test_salida_sin_montar(self):
+        (self.tmp / "config.json").write_text(json.dumps({**self.config, "montaje": str(self.tmp)}))
+        self.falla("no está montado: no se escribe nada")
+        self.assertEqual((self.pedidas, self.salida.exists()), ([], False))
+
+    def test_la_ruta_no_sale_con_puntos(self):
+        self.suelta(ruta="../../fuera.glb")
+        self.falla("tiene que ser relativa al repo, sin «.» ni «..»")
+        self.assertEqual((self.pedidas, (self.tmp / "fuera.glb").exists()), ([], False))
+
+    def test_un_enlace_no_saca_de_descargas(self):
+        fuera = self.tmp / "fuera"
+        fuera.mkdir()
+        (fuera / "faro.glb").write_bytes(b"de otro")
+        descargas = self.salida / "descargas"
+        for enlace, hacia in ((descargas, fuera), (descargas / "pesado", fuera), (self.destino, fuera / "faro.glb")):
+            enlace.parent.mkdir(parents=True, exist_ok=True)
+            os.symlink(hacia, enlace)
+            self.falla("sale de la carpeta de descargas por un enlace simbólico")
+            self.assertEqual(sorted(f.name for f in fuera.rglob("*")), ["faro.glb"])
+            self.assertEqual((fuera / "faro.glb").read_bytes(), b"de otro")
+            enlace.unlink()
+        self.assertEqual(self.pedidas, [])
 
 
 if __name__ == "__main__":

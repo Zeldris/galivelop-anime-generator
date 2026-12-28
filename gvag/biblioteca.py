@@ -1,13 +1,19 @@
-"""Las piezas de la Biblioteca y sus licencias (docs/tasks/GVAG-11.md). Sin configuración, Blender ni `gvrun`."""
+"""Las piezas de la Biblioteca y sus licencias (docs/tasks/GVAG-11.md). Sin Blender ni `gvrun`; solo `bajar` usa la configuración y la red."""
+import hashlib
+import http.client
 import os
 import re
 import subprocess
+import tempfile
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 from . import contrato
 
 REPO = Path(__file__).resolve().parent.parent
 CARPETA = "biblioteca"
+DESCARGAS = "descargas"  # dentro de la carpeta de salida
 TOPE = 1_000_000  # bytes por archivo en git
 # Lo que es un Modelo, una textura o un movimiento (o una letra) por su nombre.
 RECURSO = re.compile(r"\.(blend|glb|gltf|fbx|obj|stl|usd[a-z]*|bvh|png|jpe?g|exr|hdr|tiff?|svg|ttf|otf|ply|dae|abc|vdb|webp|gif|bmp|tga|psd|woff2?|zip)$", re.I)
@@ -115,6 +121,84 @@ def mirar(repo):
     if not (lineas or fallos):
         lineas.append(f"no hay piezas en {CARPETA}/")
     return lineas, fallos
+
+
+class _SoloHttps(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not newurl.lower().startswith("https://"):
+            raise urllib.error.URLError(f"la redirección a «{newurl}» no es https://")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _suma(ruta):
+    suma = hashlib.sha256()
+    with open(ruta, "rb") as f:
+        for trozo in iter(lambda: f.read(1 << 20), b""):
+            suma.update(trozo)
+    return suma.hexdigest()
+
+
+def _traer(url, salida):
+    """Escribe en `salida` lo que hay en `url` y devuelve su sha256."""
+    suma, llegados = hashlib.sha256(), 0
+    peticion = urllib.request.Request(url, headers={"User-Agent": "gvag/1"})
+    with urllib.request.build_opener(_SoloHttps).open(peticion, timeout=60) as respuesta:
+        for trozo in iter(lambda: respuesta.read(1 << 20), b""):
+            salida.write(trozo)
+            suma.update(trozo)
+            llegados += len(trozo)
+        total = respuesta.headers.get("Content-Length")
+    # Leída a trozos, una respuesta truncada acaba sin error.
+    if total is not None and llegados < int(total):
+        raise OSError(f"se cortó: han llegado {llegados} bytes de {total}")
+    return suma.hexdigest()
+
+
+def _bajar_archivo(salida, archivo):
+    """Deja en `<salida>/descargas/<ruta>` el archivo de la suma; bajo ese nombre nunca queda otro."""
+    carpeta = salida / DESCARGAS
+    destino = carpeta / archivo["ruta"]
+    raiz = Path(os.path.realpath(salida)) / DESCARGAS
+    if not Path(os.path.realpath(destino)).is_relative_to(raiz):
+        raise OSError("sale de la carpeta de descargas por un enlace simbólico")
+    if destino.is_file():
+        if _suma(destino) == archivo["sha256"]:
+            return f"ya estaba {destino}"
+        destino.unlink()
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    fd, parte = tempfile.mkstemp(prefix=".bajando-", dir=destino.parent)
+    try:
+        with os.fdopen(fd, "wb") as f:
+            suma = _traer(archivo["url"], f)
+        if suma != archivo["sha256"]:
+            raise OSError(f"la suma no es la de la ficha: ha llegado {suma}")
+        os.replace(parte, destino)
+    finally:
+        Path(parte).unlink(missing_ok=True)
+    return f"bajado {destino}"
+
+
+def bajar(cfg, cual=None):
+    """Baja los archivos de release de todas las piezas, o de `cual`. Con la Biblioteca mal no baja nada."""
+    fallos = mirar(REPO)[1]
+    if fallos:
+        raise contrato.Fallos(fallos)
+    fichas = {f.stem: f for f in sorted((REPO / CARPETA).glob("*.json"))}
+    if cual is not None and cual not in fichas:
+        raise contrato.Fallos([f"no hay ninguna pieza «{cual}» en {CARPETA}/"])
+    archivos = [a for fid, f in fichas.items() if cual in (None, fid)
+                for a in contrato._leer(str(f))[0]["archivos"] if "url" in a]
+    if not archivos:
+        if cual is not None:
+            raise contrato.Fallos([f"la pieza «{cual}» no tiene archivos en una release"])
+        print("no hay archivos en una release que bajar")
+    for archivo in archivos:
+        try:
+            print(_bajar_archivo(cfg["salida"], archivo), flush=True)
+        except (OSError, ValueError, http.client.HTTPException) as e:
+            fallos.append(f"«{archivo['ruta']}»: no se ha podido bajar: {getattr(e, 'reason', e)}")
+    if fallos:
+        raise contrato.Fallos(fallos)
 
 
 def biblioteca():

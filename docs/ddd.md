@@ -37,7 +37,8 @@ La Biblioteca está en [`biblioteca/`](../biblioteca/), una ficha `<id>.json` po
 licencia y sus archivos; el formato lo fija [`pieza.1.schema.json`](../gvag/esquemas/pieza.1.schema.json). `bin/gvag biblioteca` las lista y falla
 si algo no tiene licencia apuntada. Para añadir una se escribe su ficha: origen `propio` con licencia `propio`, o la dirección `https://` de donde
 sale con `CC0-1.0` o `CC-BY-4.0` (esta, con `autor`). Lo pequeño y propio va en git (solo `ruta`, 1 MB de tope por archivo); lo pesado, en una
-release (`ruta`, `url` y `sha256`).
+release (`ruta`, `url` y `sha256`; la `url`, por `https://`, puede ser la de la fuente), y `bin/gvag biblioteca bajar [id]` lo deja en
+`<salida>/descargas/<ruta>`, con la suma comprobada.
 
 **Montaje**, **rótulo**, **guion gráfico** y **entrega del vídeo** son palabras de `galivelop-video-generator`: aquí no se usan para otra cosa.
 
