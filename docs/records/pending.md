@@ -4,7 +4,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 
 ## Pendiente
 
-- Decidir si los Modelos van en git (pregunta 3 de `docs/ddd.md`); toca con la Biblioteca, GVAG-11.
 - Rellenar «Reglas del proyecto» de `REVIEW.md`: licencias, planos sin texto y nada pesado en git; antes de revisar el código de la 0.1.0.
 - Las skills `gvsd-*` van por la 0.5.0 y ya hay una 0.7.0: actualizarlas con `gvsd`.
 - Petición P-z3bfyc a `galivelop-image-generator` (aprender a hacer fijas en 3D con aspecto de grabado): contestar dudas en su hilo y, cuando entreguen, comprobarlo y cerrarla con `gvsd close`.
@@ -33,3 +32,8 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVAG-9, observación de la revisión: `montaje.orden` puede nombrar capas que no existen y `gvag entrega` no lo dice.
 - GVAG-9, de la revisión de cierre: `gvag capas` sale con 0 y `gvag entrega` rechaza lo escrito en tres casos provocados: un archivo ajeno en la raíz de la entrega, un `video.mp4` del Render vacío y un `NaN` en `tiempos` de `planos.json`.
 - GVAG-9, de la revisión de cierre: sin `--encargo`, `gvag entrega` acepta una Ficha con la capa `plano` más corta que el Plano, y con fondo opaco, `haz` u `ola` en `RGB`; `gvag capas` nunca las escribe. Tampoco repite los `medidas.repetidos` de la Ficha.
+- GVAG-10: las Medidas no comprueban que repetir un fotograma suelto dé el mismo resultado (`docs/ddd.md` §8); pide Blender.
+- GVAG-10: las Medidas no van en la Ficha, que `docs/tasks/GVAG-9.md` dejaba para esta tarea.
+- GVAG-10: los límites de `restos` (0.01) y `bucle` (1.2) están sin calibrar: no hay ninguna Serie aprobada transparente ni en bucle.
+- GVAG-10, leve de la revisión: un Plano `transparent` sin ningún píxel transparente pasa las Medidas.
+- GVAG-10, leve de la revisión: `gvag/esquemas/entrega.1.schema.json` (línea 78) y `docs/tasks/GVAG-9.md` (línea 46) aún remiten a GVAG-10 para las Medidas en la Ficha.

@@ -109,6 +109,24 @@ Quien pide manda la duración cerrada **después** de tener la voz y la música:
 **Medidas** (las hace un script): número de fotogramas y tamaño exactos; ninguno vacío, repetido por error o a medias; sin saltos bruscos de luz entre
 fotogramas seguidos; ruido por debajo de un umbral; bordes limpios en los transparentes; mismo resultado al repetir un fotograma suelto.
 
+`bin/gvag medidas <plano> [--nivel]` mira una Serie entera y sale en rojo si algo se pasa (lo de repetir un fotograma suelto no lo mira):
+
+| Medida | Qué cifra | Límite | faro/entrada | faro/cierre |
+|---|---|---|---|---|
+| fotogramas | PNG entero, del tamaño del Nivel, ninguno con los píxeles del anterior | 0 repetidos | 0 | 0, con el 1 excluido |
+| vacios | negro liso (píxel más claro hasta 2) o, en transparentes, alfa todo a 0 | 0 | 0 | 0 |
+| pico | lo que un solo fotograma se aparta en luz media de sus dos vecinos | 10 | 2.48 (el 130) | 5.47 (el 20) |
+| saltos | cambio de luz media (0-255) entre seguidos | 30 | 14.17 (el 136, la ola) | 22.03 (el 8, la ola) |
+| parpadeo | lo que la luz sube y baja en tres saltos seguidos de signo alterno | 0.5 | 0.00 | 0.00 |
+| ruido | sigma de Immerkaer (0-255); el valor absoluto se recorta en 255 | 3 | 0.88 (el 138) | 0.97 (el 106) |
+| restos (transparentes) | fracción de píxeles con 0 < alfa < 8 | 0.01 | sin calibrar | sin calibrar |
+| bucle (`"bucle": true` en `medidas.json`) | cambio de píxeles del último al 0, en veces el mayor entre seguidos | 1.2 | sin calibrar | sin calibrar |
+
+Cifras de los dos Renders aprobados en `estable` (2026-12-28). El `cierre` empieza con la pantalla tapada por un color liso y sus fotogramas 0 y 1
+son iguales, a propósito: `escenas/faro/medidas.json` excluye el 1 de los repetidos. Un `medidas.json` en la carpeta de la Escena cambia los límites
+de un Plano y excluye tramos por medida: `saltos` (un salto cuenta en el fotograma al que llega; también quedan fuera de la referencia del bucle),
+`repetidos`, `vacios` y `pico`. Ejemplo: `{"entrada": {"limites": {"saltos": 40}, "excluidos": {"saltos": [[114, 149]]}}}`.
+
 **Marcador:** una tabla en `docs/records/` con cada Plano hecho: tipo de pieza, Nivel, segundos por fotograma, vueltas hasta el sí y nota de la persona
 (1 a 5). Es lo que dirá en qué es fuerte el estudio y en qué no, y cuál es el **mínimo estable**: el Nivel más barato que la persona aprueba.
 
@@ -149,7 +167,7 @@ versión que compara las tres vías de Personaje, y la 5 está contestada (D-11)
 
 1. **¿Cabe el 3D en la marca?** Contestada (D-19): sí, en vídeo y con reglas.
 2. **¿Qué aspecto tiene la casa?** Contestada para Galivelop (D-18): grabado. Cada marca tiene el suyo (D-8).
-3. **¿Los archivos de Modelo van en git?** Propuesta: en git, las Escenas como código y los Modelos propios pequeños; lo pesado, en una release.
+3. **¿Los archivos de Modelo van en git?** Contestada (Q-45): en git, las Escenas como código y los Modelos propios pequeños; lo pesado, en una release.
 4. **¿Quién es el primer Personaje?** Propuesta: ninguno hasta la 0.4.0, y que nazca de un encargo.
 5. **¿El nombre se queda?** «Anime» se entiende como animación japonesa, y aquí cabe toda la animación. Propuesta: dejarlo si gusta; cambiarlo cuesta poco
    ahora y más cuando lo pidan otros repos.
