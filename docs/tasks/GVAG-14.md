@@ -4,7 +4,7 @@
 
 **Objetivo:** tener en la Biblioteca una muestra de Modelos, movimientos y texturas CC0 de fuera, probada en el Motor, y saber para qué sirve cada fuente.
 
-**Estado:** en marcha. **Presupuesto de compactaciones: 1.**
+**Estado:** hecha, falta la fusión. **Presupuesto de compactaciones: 1.**
 
 ## Partes, en este orden
 
@@ -22,4 +22,4 @@
 
 - [x] `bajar` tiene tests que fallan por su motivo (suma distinta, sin `url`, id desconocido, salida sin montar), sin red.
 - [x] `bin/gvag biblioteca` pasa con las fichas nuevas, y `bajar` recupera todas en una carpeta vacía.
-- [ ] La persona ha visto la hoja y dicho qué piezas se quedan.
+- [x] La persona ha visto la hoja y dicho qué piezas se quedan.

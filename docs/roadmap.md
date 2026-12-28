@@ -50,7 +50,7 @@
 | GVAG-11 | Biblioteca con licencia y origen por Modelo, textura y movimiento, con comprobador | hecha |
 | GVAG-12 | Marcador: tiempo, Nivel, vueltas y nota de cada Plano | hecha |
 | GVAG-13 | El faro en vertical y cuadrado, y el cierre de 8 s, sin rehacer la Escena | hecha |
-| GVAG-14 | Taller: reunir Modelos y movimientos CC0 (Quaternius, KayKit, Poly Haven, ambientCG) y evaluarlos | en marcha |
+| GVAG-14 | Taller: reunir Modelos y movimientos CC0 (Quaternius, KayKit, Poly Haven, ambientCG) y evaluarlos | hecha |
 
 ## 0.3.0 «Ambiente»
 

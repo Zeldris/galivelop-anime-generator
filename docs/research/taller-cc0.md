@@ -52,3 +52,7 @@ fuera de esta tarea.
 - **Poly Haven:** la mejor para objetos y rocas realistas en primer plano; pesan más.
 - **ambientCG:** materiales PBR en un zip, con url sencilla.
 - **Quaternius:** mucho catálogo con esqueleto, pero sin descarga que se pueda repetir desde un script.
+
+## Veredicto de la persona (2026-12-28, Q-51)
+
+Se quedan las 9 piezas, para un posible juego de Tarkor u otra variante. No dan la calidad de las imágenes de Tarkor de `galivelop-image-generator`: no son para sus vídeos.
