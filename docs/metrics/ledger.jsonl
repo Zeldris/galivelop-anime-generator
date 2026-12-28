@@ -616,3 +616,6 @@
 {"agent":"general-purpose","branch":"gvag-10-medidas","cacheRead":339374,"cacheWrite":73746,"date":"2026-12-28","input":8,"model":"claude-opus-5-6","output":7245,"recorded":"2026-12-28T07:22:22Z","refs":[],"session":"2ee81b4f"}
 {"agent":"gw-reviewer","branch":"gvag-10-medidas","cacheRead":169083,"cacheWrite":7547,"date":"2026-12-28","input":4,"model":"claude-opus-5-6","output":2675,"recorded":"2026-12-28T07:22:22Z","refs":[],"session":"2ee81b4f"}
 {"agent":"main","branch":"gvag-10-medidas","cacheRead":429178,"cacheWrite":4578,"date":"2026-12-28","input":6,"model":"claude-sonnet-5-6","output":876,"recorded":"2026-12-28T07:22:22Z","refs":[],"session":"2ee81b4f"}
+{"agent":"gw-worker","branch":"gvag-10-medidas","cacheRead":729279,"cacheWrite":20925,"date":"2026-12-28","input":14,"model":"claude-sonnet-5-6","output":10900,"recorded":"2026-12-28T07:33:25Z","refs":[],"session":"2ee81b4f"}
+{"agent":"main","branch":"gvag-10-medidas","cacheRead":294379,"cacheWrite":3091,"date":"2026-12-28","input":4,"model":"claude-sonnet-5-6","output":883,"recorded":"2026-12-28T07:33:25Z","refs":[],"session":"2ee81b4f"}
+{"agent":"main","branch":"gvag-10-medidas","cacheRead":149619,"cacheWrite":675,"date":"2026-12-28","input":2,"model":"claude-sonnet-5-6","output":290,"recorded":"2026-12-28T07:33:27Z","refs":[],"session":"2ee81b4f"}

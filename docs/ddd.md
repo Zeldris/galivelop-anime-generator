@@ -167,7 +167,7 @@ versión que compara las tres vías de Personaje, y la 5 está contestada (D-11)
 
 1. **¿Cabe el 3D en la marca?** Contestada (D-19): sí, en vídeo y con reglas.
 2. **¿Qué aspecto tiene la casa?** Contestada para Galivelop (D-18): grabado. Cada marca tiene el suyo (D-8).
-3. **¿Los archivos de Modelo van en git?** Propuesta: en git, las Escenas como código y los Modelos propios pequeños; lo pesado, en una release.
+3. **¿Los archivos de Modelo van en git?** Contestada (Q-45): en git, las Escenas como código y los Modelos propios pequeños; lo pesado, en una release.
 4. **¿Quién es el primer Personaje?** Propuesta: ninguno hasta la 0.4.0, y que nazca de un encargo.
 5. **¿El nombre se queda?** «Anime» se entiende como animación japonesa, y aquí cabe toda la animación. Propuesta: dejarlo si gusta; cambiarlo cuesta poco
    ahora y más cuando lo pidan otros repos.

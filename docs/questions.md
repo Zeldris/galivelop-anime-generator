@@ -401,7 +401,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-45
 - Refs: GVAG-11
-- Status: open
+- Status: answered
 - Asked: 2026-12-28
 - Question: Para GVAG-11 (biblioteca con licencias): ¿los archivos de Modelo van en git? Propuesta: en git las Escenas como código y los Modelos propios pequeños; lo pesado, en una release de GitHub.
 - Recommendation: sí: es la propuesta de docs/ddd.md
+- Answer: ok
+- Answered: 2026-12-28
