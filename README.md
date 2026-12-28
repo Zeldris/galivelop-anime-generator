@@ -40,6 +40,7 @@ bin/gvag render prueba/cubo                  # todos y un vídeo (--nivel establ
 bin/gvag capas faro/entrada --nivel estable  # capas, Ficha y sumas de un Render aprobado (docs/tasks/GVAG-7.md)
 bin/gvag hoja faro/entrada [n...] --zona     # una imagen con los fotogramas ya hechos (hoja.png en la Serie)
 bin/gvag zona faro/entrada                   # luz de las zonas del texto (zonas.json); falla si se pasan
+bin/gvag medidas faro/entrada                # Medidas de la Serie entera (medidas.json cambia límites); falla si alguna se pasa
 bin/gvag estado                              # hechos, pendientes, tiempos y síes
 bin/gvag limpiar                             # lo que sobra; borra solo con el código que enseña
 bin/gvag encargo encargo.json                # comprueba un Encargo (sin configuración ni Blender)

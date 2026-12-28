@@ -11,7 +11,7 @@ from .config import Fallo
 PAQUETE = Path(__file__).resolve().parent
 ESCENAS = PAQUETE.parent / "escenas"
 NOMBRE = re.compile(r"[a-z0-9][a-z0-9_-]*")
-FUERA_DE_LA_ESCENA = ("planos.json", "aprobado.json", "zonas.json")
+FUERA_DE_LA_ESCENA = ("planos.json", "aprobado.json", "zonas.json", "medidas.json")
 # Ocultos, copias de Blender y del editor, y escrituras a medias.
 RESTOS = re.compile(r"\..*|.*\.blend([1-9]|[12][0-9]|3[0-2])|.*~|.*\.parcial", re.DOTALL)
 
@@ -38,7 +38,7 @@ def _entero(v, minimo, maximo):
 def validar(donde, e):
     if not isinstance(e, dict):
         raise Fallo(f"{donde}: tiene que ser un objeto")
-    sobran = set(e) - {"frames", "fps", "size", "background", "semilla", "tiempos"}
+    sobran = set(e) - {"frames", "fps", "size", "background", "semilla", "tiempos", "bucle"}
     if sobran:
         raise Fallo(f"{donde}: claves desconocidas: {', '.join(sorted(sobran))}")
     if not _entero(e.get("frames"), 1, 100000):
@@ -54,6 +54,8 @@ def validar(donde, e):
         raise Fallo(f"{donde}: «semilla» tiene que ser un entero entre 0 y 2^32-1")
     if not isinstance(e.get("tiempos", {}), dict):
         raise Fallo(f"{donde}: «tiempos» tiene que ser un objeto")
+    if type(e.get("bucle", False)) is not bool:
+        raise Fallo(f"{donde}: «bucle» tiene que ser true o false")
 
 
 class Plano:

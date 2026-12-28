@@ -7,6 +7,7 @@ from . import capas
 from . import contrato
 from . import hoja
 from . import limpieza
+from . import medidas
 from . import plano as p
 from . import tandas
 from . import zona
@@ -106,6 +107,10 @@ def o_hoja(cfg, plano, a):
 
 def o_zona(cfg, plano, a):
     zona.medir(Serie(cfg, plano, a.nivel))
+
+
+def o_medidas(cfg, plano, a):
+    medidas.medir(Serie(cfg, plano, a.nivel))
 
 
 def _apuntar(serie, comprobar, que, **si):
@@ -235,6 +240,8 @@ def argumentos(argv):
     s.add_argument("--nivel", choices=list(p.niveles()), default=NIVEL)
     s.add_argument("--zona", action="store_true", help="dibuja las zonas del texto")
     s = orden("zona", "la luz de las zonas del texto", o_zona)
+    s.add_argument("--nivel", choices=list(p.niveles()), default=NIVEL)
+    s = orden("medidas", "las Medidas de una Serie entera", o_medidas)
     s.add_argument("--nivel", choices=list(p.niveles()), default=NIVEL)
     s = orden("aprobar", "apunta el sí de la persona", o_aprobar)
     s.add_argument("que", choices=["previo", "fotograma"])
