@@ -31,7 +31,7 @@ lo necesario para volver a sacarlos.
 | **Medidas** | Control automático que descarta un Plano. No dice si gusta |
 | **Visionado** | La persona mira el Plano y lo aprueba o lo devuelve |
 | **Ficha** | Lo que acompaña a cada Plano: Motor y versión, Escena, semilla, Nivel, tiempos, licencia de cada Modelo y Medidas |
-| **Biblioteca** | Los Modelos y Personajes aprobados. Se mira antes de hacer uno nuevo |
+| **Biblioteca** | Los Modelos, Personajes, texturas y movimientos aprobados, con su licencia. Se mira antes de hacer uno nuevo |
 
 La Biblioteca está en [`biblioteca/`](../biblioteca/), una ficha `<id>.json` por pieza (Modelo, Personaje, textura o movimiento) con su origen, su
 licencia y sus archivos; el formato lo fija [`pieza.1.schema.json`](../gvag/esquemas/pieza.1.schema.json). `bin/gvag biblioteca` las lista y falla
