@@ -45,3 +45,4 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVAG-14, leve de la revisión: los archivos que baja `biblioteca bajar` quedan con permisos 0600.
 - GVAG-14: Quaternius queda fuera de la muestra (Google Drive responde «Quota exceeded» a la descarga por url; algunos paquetes son QAL, no CC0). Si interesa, la persona baja el paquete a mano (`docs/research/taller-cc0.md`).
 - Aviso A-6bgyp4 (`galivelop-social-manage`): si este repo llega a tener instalador de AppImage, al instalar y actualizar en `~/Desktop/galivelop-apps/` escribe las miniaturas freedesktop con su monograma y las quita al desinstalar (referencia: `gvsm/installer.py`). Hoy no tiene instalador.
+- GVAG-44: tras cambiar la ola solo se ha rehecho `faro/entrada`. `cierre`, los `cierre-8s` y los formatos vertical y cuadrado tienen los síes caducados; rehacerlos (Previo y sí) solo si se van a volver a entregar.
