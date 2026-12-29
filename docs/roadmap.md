@@ -10,7 +10,7 @@
 - Lo que un guion pueda hacer siempre igual se hace con un guion y su test; una skill queda solo para lo que pide criterio.
 - Si falta un contenido, primero se mira en los demás repos y luego se pide por `gvsd`.
 
-## 0.0.0 «Base»
+## `0.0.0` «Base»
 
 **Hecho cuando** el DDD y este roadmap están aprobados y en `main`.
 
@@ -18,7 +18,7 @@
 |---|---|---|
 | GVAG-2 | Roadmap, DDD al día e investigación de técnicas, skills y repos | hecha |
 
-## 0.1.0 «El faro» (piloto)
+## `0.1.0` «El faro» (piloto)
 
 **Hecho cuando** `galivelop-video-generator` recibe la entrada y el cierre de P-m0jhh7, la persona los prefiere a la pareja 2D, y se sabe cuánto ha costado cada aspecto.
 
@@ -38,7 +38,7 @@
 | GVAG-7 | Render por capas (`fondo`, `haz`, `ola`), Ficha y comprobación de número, tamaño y repetidos; Entrega de P-m0jhh7 | hecha |
 | GVAG-8 | Taller: guiones propios con tests a partir de lo que sirva de `scenario-labs/skills` y `EL4CTEO/blender-skills` (revisión por hojas de imágenes, encuadre, tandas), leído entero, con el commit fijado y su licencia. Skill `gvag-` solo si queda algo que pida criterio | hecha |
 
-## 0.2.0 «Se puede pedir»
+## `0.2.0` «Se puede pedir»
 
 **Hecho cuando** otro repo pide un Plano con un Encargo comprobado por un script y recibe la Entrega sin preguntas de ida y vuelta.
 
@@ -51,8 +51,9 @@
 | GVAG-12 | Marcador: tiempo, Nivel, vueltas y nota de cada Plano | pendiente |
 | GVAG-13 | El faro en vertical y cuadrado, y el cierre de 8 s, sin rehacer la Escena | pendiente |
 | GVAG-14 | Taller: reunir Modelos y movimientos CC0 (Quaternius, KayKit, Poly Haven, ambientCG) y evaluarlos | pendiente |
+| GVAG-44 | Leves de la ola (`ola.py`, `borde.py`): canto celeste fino en `entrada`, escalón de `alto_pared`, avance desigual de los borbotones y masa de espuma cortada. Cambia la imagen: pide Previo y sí | pendiente |
 
-## 0.3.0 «Ambiente»
+## `0.3.0` «Ambiente»
 
 **Hecho cuando** hay tres Planos de tráiler aprobados con el aspecto de una marca que no es Galivelop.
 
@@ -64,7 +65,7 @@
 | GVAG-18 | Planos de un tráiler de Tarkor, si `galivelop-video-generator` lo encarga | pendiente |
 | GVAG-19 | Taller: bajar el tiempo de Render (animar a 12 fps, capas, escalar, interpolar), con cifras | pendiente |
 
-## 0.4.0 «Tres maneras de actuar»
+## `0.4.0` «Tres maneras de actuar»
 
 **Hecho cuando** la persona ha visto el mismo gesto hecho de las tres maneras, con su tiempo al lado, y ha elegido para qué vale cada una.
 
@@ -76,7 +77,7 @@
 | GVAG-23 | Vía C: cuerpo en 3D y cara dibujada | pendiente |
 | GVAG-24 | Taller: pasar un movimiento de la Biblioteca a cada vía sin que patinen los pies | pendiente |
 
-## 0.5.0 «Personaje que habla»
+## `0.5.0` «Personaje que habla»
 
 **Hecho cuando** un Personaje dice una frase en español y en inglés con la boca a tiempo y tres gestos, y sale en un corto.
 
@@ -86,7 +87,7 @@
 | GVAG-26 | Boca, ojos y cejas; gestos reutilizables | pendiente |
 | GVAG-27 | Corto con el Personaje, encargado por `galivelop-video-generator` | pendiente |
 
-## 0.6.0 «Producto y web»
+## `0.6.0` «Producto y web»
 
 **Hecho cuando** una web de Galivelop usa un bucle con transparencia y un vídeo usa un aparato en 3D con una captura dentro.
 
@@ -96,7 +97,7 @@
 | GVAG-29 | Bucles con transparencia para web, con peso máximo y una imagen fija de reserva | pendiente |
 | GVAG-30 | Taller: decidir con datos si merece la pena entregar Modelos en vivo (glTF) | pendiente |
 
-## 0.7.0 «Productivo»
+## `0.7.0` «Productivo»
 
 **Hecho cuando** dos Encargos seguidos salen en el tiempo previsto.
 
@@ -106,7 +107,7 @@
 | GVAG-32 | Previsión de tiempo y disco antes de aceptar un Encargo, contrastada con lo real | pendiente |
 | GVAG-33 | Cola de Renders que sobrevive a un corte, con los más largos de noche | pendiente |
 
-## 1.0.0 «Estable»
+## `1.0.0` «Estable»
 
 **Hecho cuando** se cumple todo esto:
 

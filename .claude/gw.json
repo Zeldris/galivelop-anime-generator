@@ -346,7 +346,7 @@
     "^(README|GLOSSARY|REVIEW|CLAUDE|AGENTS|CHANGELOG)(\\.[a-z]{2})?\\.md$"
   ],
   "roadmap": false,
-  "roadmapFiles": [],
+  "roadmapFiles": [{"path": "docs/roadmap.md", "done": "hecha", "open": ["pendiente", "en marcha", "parada"]}],
   "selector": {
     "cases": [
       {

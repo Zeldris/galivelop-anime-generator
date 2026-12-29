@@ -1,6 +1,6 @@
 # Retro de la 0.1.0 «El faro»
 
-**Estado:** pendiente.
+**Estado:** aprobada por la persona (2026-12-29) y aplicada (P1, P2, P3).
 
 Alcance: el cierre de la 0.1.0. El registro de sesión que queda solo cubre el tramo final (9 llamadas, contexto medio de 74.629 tokens, sin compactaciones; arranque fijo del 37 %).
 De toda la versión hay el ledger (`metrics.py quality`, 2026-12): `claude-opus-5-6` 276,53 USD y `claude-sonnet-5-6` 18,97 USD; la tarea más cara, GVAG-41 (35,52 USD, 8 commits `WIP:`).
