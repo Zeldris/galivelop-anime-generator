@@ -11,7 +11,7 @@ from .config import Fallo
 PAQUETE = Path(__file__).resolve().parent
 ESCENAS = PAQUETE.parent / "escenas"
 NOMBRE = re.compile(r"[a-z0-9][a-z0-9_-]*")
-FUERA_DE_LA_ESCENA = ("planos.json", "aprobado.json", "zonas.json")
+FUERA_DE_LA_ESCENA = ("planos.json", "aprobado.json", "zonas.json", "medidas.json")
 # Ocultos, copias de Blender y del editor, y escrituras a medias.
 RESTOS = re.compile(r"\..*|.*\.blend([1-9]|[12][0-9]|3[0-2])|.*~|.*\.parcial", re.DOTALL)
 

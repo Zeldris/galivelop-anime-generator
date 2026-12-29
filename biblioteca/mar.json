@@ -1,0 +1,14 @@
+{
+  "schema": "gvag.pieza/1",
+  "id": "mar",
+  "nombre": "Mar",
+  "descripcion": "Malla de agua quieta en el mundo, repartida según la pantalla, con alturas que salen solo del segundo; espuma, reflejos y sombras.",
+  "tipo": "modelo",
+  "origen": "propio",
+  "licencia": "propio",
+  "archivos": [
+    {
+      "ruta": "escenas/faro/mar.py"
+    }
+  ]
+}

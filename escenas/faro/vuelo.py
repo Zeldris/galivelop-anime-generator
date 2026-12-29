@@ -1,10 +1,11 @@
 """Por dónde va cada gaviota y cómo tiene las alas en cada fotograma. Solo biblioteca estándar.
 
-Posiciones en píxeles de la lámina de 1920×1080; ángulos del ala en grados, hacia arriba. Todo sale de `n` y del tramo.
+Posiciones en píxeles de la lámina de 1920×1080, llevadas al encuadre; ángulos del ala en grados, hacia arriba. Todo sale de `n` y del tramo.
 """
 import math
 from collections import namedtuple
 
+import optica
 from tiempos import avance, suave
 
 # `hombro`: del ala respecto al cuerpo; `codo`: de la punta respecto al resto del ala.
@@ -59,5 +60,9 @@ def gaviotas(tramo, n, fps):
         punta = -1 + bate * 42 * ala(giro - RETRASO)
         x, y = _por_donde(puntos, p)
         y += 0.05 * envergadura * bate * ala(giro - 0.08)  # el cuerpo sube cuando el ala baja
-        lista.append(Gaviota(x, y, envergadura, hombro, punta - hombro))
+        mide = envergadura
+        if optica.ENCUADRE.gaviotas:
+            a_lo_ancho, a_lo_alto, baja, tamano = optica.ENCUADRE.gaviotas
+            x, y, mide = x * a_lo_ancho, y * a_lo_alto + baja, envergadura * tamano
+        lista.append(Gaviota(x, y, mide, hombro, punta - hombro))
     return lista

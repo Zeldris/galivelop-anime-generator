@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "gvag.entrega/1",
+  "title": "Entrega: la Ficha de un Plano entregado",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "escena", "plano", "motor", "huella", "nivel", "valores", "semilla", "size", "fps", "frames", "background", "tiempos", "segundos_por_fotograma", "carpeta", "capas", "video", "montaje", "zonas", "medidas", "sumas_sha256", "origen"],
+  "properties": {
+    "schema": {"const": "gvag.entrega/1"},
+    "escena": {"$ref": "#/$defs/id"},
+    "plano": {"$ref": "#/$defs/id", "description": "El id del Plano en el Encargo"},
+    "motor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "controlador"],
+      "properties": {"version": {"$ref": "#/$defs/texto"}, "controlador": {"$ref": "#/$defs/texto"}}
+    },
+    "huella": {"type": "string", "pattern": "^[0-9a-f]{12}$"},
+    "nivel": {"enum": ["estable", "alto"]},
+    "valores": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["porcentaje", "muestras"],
+      "properties": {
+        "porcentaje": {"type": "integer", "minimum": 1, "maximum": 100},
+        "muestras": {"type": "integer", "minimum": 1}
+      }
+    },
+    "semilla": {"type": "integer", "minimum": 0},
+    "size": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer", "minimum": 1}, "description": "El de los PNG"},
+    "fps": {"type": "integer", "minimum": 1, "maximum": 240},
+    "frames": {"type": "integer", "minimum": 1, "maximum": 100000},
+    "background": {"enum": ["opaque", "transparent"]},
+    "tiempos": {"type": "object", "description": "Los de la Escena, como datos"},
+    "segundos_por_fotograma": {"type": ["number", "null"], "minimum": 0},
+    "carpeta": {"type": "string", "pattern": "^entregas(/[a-z0-9][a-z0-9_-]*){3}$", "description": "Dentro de la carpeta `salida` del equipo"},
+    "capas": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {"$ref": "#/$defs/id"},
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["desde", "hasta", "color"],
+        "properties": {
+          "desde": {"type": "integer", "minimum": 0},
+          "hasta": {"type": "integer", "minimum": 0},
+          "color": {"enum": ["gris", "RGB", "RGBA"]}
+        }
+      }
+    },
+    "video": {"const": "video.mp4"},
+    "montaje": {
+      "type": "object",
+      "required": ["orden", "alfa", "mezcla"],
+      "properties": {
+        "orden": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/texto"}, "description": "De atrás adelante"},
+        "alfa": {"const": "recto"},
+        "mezcla": {"const": "sRGB"}
+      },
+      "additionalProperties": {"$ref": "#/$defs/texto"}
+    },
+    "zonas": {
+      "type": "array",
+      "description": "Las de zonas.json, tal cual",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["nombre", "caja", "tramo", "maximo"],
+        "properties": {
+          "nombre": {"$ref": "#/$defs/texto"},
+          "caja": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "integer", "minimum": 0}},
+          "tramo": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer", "minimum": 0}},
+          "maximo": {"type": "number", "minimum": 0, "maximum": 255}
+        }
+      }
+    },
+    "medidas": {"type": "object", "description": "Abierto hasta que GVAG-10 lo cierre"},
+    "sumas_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "La del archivo <plano>.sha256 que va junto a la Ficha"},
+    "origen": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/texto"}, "description": "Origen y licencia de lo que sale"}
+  },
+  "$defs": {
+    "texto": {"type": "string", "pattern": "\\S"},
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$"}
+  }
+}

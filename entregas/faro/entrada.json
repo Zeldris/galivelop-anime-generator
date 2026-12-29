@@ -1,4 +1,5 @@
 {
+  "schema": "gvag.entrega/1",
   "escena": "faro",
   "plano": "entrada",
   "motor": {
@@ -18,6 +19,7 @@
   ],
   "fps": 30,
   "frames": 150,
+  "background": "opaque",
   "tiempos": {
     "toma": "entrada",
     "linterna": [
@@ -44,6 +46,7 @@
     ]
   },
   "segundos_por_fotograma": 5.492,
+  "carpeta": "entregas/faro/entrada/estable-3d929f754026",
   "capas": {
     "fondo": {
       "desde": 0,
@@ -84,6 +87,22 @@
     "ola sobre el vídeo": "sus bordes a medias casan con el Render en luz lineal",
     "ola-borde": "blanco en el canto, para teñirlo"
   },
+  "zonas": [
+    {
+      "nombre": "nombre",
+      "caja": [
+        640,
+        270,
+        1800,
+        870
+      ],
+      "tramo": [
+        85,
+        113
+      ],
+      "maximo": 40
+    }
+  ],
   "medidas": {
     "tope_pct_a_mas_de_2": 0.05,
     "peor_pct_a_mas_de_2": 0.01948,

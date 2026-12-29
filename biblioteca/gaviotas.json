@@ -1,0 +1,17 @@
+{
+  "schema": "gvag.pieza/1",
+  "id": "gaviotas",
+  "nombre": "Gaviotas",
+  "descripcion": "Tres gaviotas con alas de dos tramos que aletean y planean: el Modelo está en muelle.py y el vuelo en vuelo.py.",
+  "tipo": "modelo",
+  "origen": "propio",
+  "licencia": "propio",
+  "archivos": [
+    {
+      "ruta": "escenas/faro/muelle.py"
+    },
+    {
+      "ruta": "escenas/faro/vuelo.py"
+    }
+  ]
+}

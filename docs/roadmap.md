@@ -45,12 +45,12 @@
 | ID | Tarea | Estado |
 |---|---|---|
 | GVAG-36 | Intro de estudio: faro realista, cámara de cine, luz en el aire, letras y logotipo en 3D. Prueba en vídeo para que la persona elija | en marcha: la prueba está aprobada; falta rehacerla con ficha y tests, y el sonido (P-nza5wd) |
-| GVAG-9 | Encargo y Entrega con esquema versionado y comprobador; sirve para vídeo, Tarkor y webs | pendiente |
-| GVAG-10 | Medidas completas: parpadeo, saltos de luz, ruido, bordes de transparencia y bucle cerrado | pendiente |
-| GVAG-11 | Biblioteca con licencia y origen por Modelo, textura y movimiento, con comprobador | pendiente |
-| GVAG-12 | Marcador: tiempo, Nivel, vueltas y nota de cada Plano | pendiente |
-| GVAG-13 | El faro en vertical y cuadrado, y el cierre de 8 s, sin rehacer la Escena | pendiente |
-| GVAG-14 | Taller: reunir Modelos y movimientos CC0 (Quaternius, KayKit, Poly Haven, ambientCG) y evaluarlos | pendiente |
+| GVAG-9 | Encargo y Entrega con esquema versionado y comprobador; sirve para vídeo, Tarkor y webs | hecha |
+| GVAG-10 | Medidas completas: parpadeo, saltos de luz, ruido, bordes de transparencia y bucle cerrado | hecha |
+| GVAG-11 | Biblioteca con licencia y origen por Modelo, textura y movimiento, con comprobador | hecha |
+| GVAG-12 | Marcador: tiempo, Nivel, vueltas y nota de cada Plano | hecha |
+| GVAG-13 | El faro en vertical y cuadrado, y el cierre de 8 s, sin rehacer la Escena | hecha |
+| GVAG-14 | Taller: reunir Modelos y movimientos CC0 (Quaternius, KayKit, Poly Haven, ambientCG) y evaluarlos | hecha |
 | GVAG-44 | Leves de la ola (`ola.py`, `borde.py`): canto celeste fino en `entrada`, escalón de `alto_pared`, avance desigual de los borbotones y masa de espuma cortada. Cambia la imagen: pide Previo y sí | pendiente |
 | GVAG-45 | Mejora de la `entrada`: que el texto no se vea ya puesto, sino que aparezca con el barrido diagonal de la luz, como en el `cierre`. El texto lo pone `galivelop-video-generator`: ver qué parte es de cada repo (la persona, 2026-12-29) | pendiente |
 
@@ -65,6 +65,7 @@
 | GVAG-17 | Cámara de cine: recorridos, enfoque y ritmo, con recetas reutilizables | pendiente |
 | GVAG-18 | Planos de un tráiler de Tarkor, si `galivelop-video-generator` lo encarga | pendiente |
 | GVAG-19 | Taller: bajar el tiempo de Render (animar a 12 fps, capas, escalar, interpolar), con cifras | pendiente |
+| GVAG-43 | Método de luces: cómo entra la luz (sol que baja, contorno, sombras) y su física, sobre fijas; parte de `gorhorn-sol` | pendiente |
 
 ## `0.4.0` «Tres maneras de actuar»
 

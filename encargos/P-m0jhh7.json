@@ -1,0 +1,54 @@
+{
+  "schema": "gvag.encargo/1",
+  "para": "La entrada y el cierre de los vídeos del taller de Galivelop (GVV-29)",
+  "marca": {
+    "nombre": "Galivelop",
+    "aspecto": "grabado",
+    "colores": {"noche": "#0d171e", "papel de día": "#fbfcfd", "tinta": "#13212b", "celeste": "#1aa6df", "azul hondo": "#0072a8"}
+  },
+  "referencias": [
+    {"donde": "galivelop-video-generator, content/proyectos/galivelop/2026-12-23/marca/", "que": "la pareja en 2D: misma historia, con volumen, luz y cámara de verdad"}
+  ],
+  "prohibido": ["textos y logotipos", "sacudidas y cortes de cámara", "brillos de plástico", "tono de tráiler o de anuncio", "fundido final a negro, que lo pone el montaje"],
+  "planos": [
+    {
+      "id": "entrada",
+      "para": "abre cada vídeo; encima va el nombre, en español o en inglés",
+      "que_se_ve": "De noche, el faro a la izquierda y el mar en calma. Se enciende la linterna, el haz barre el cuadro y descubre el nombre, y una ola lo tapa todo y destapa el vídeo",
+      "sensacion": "calma, oficio, casa propia",
+      "frames": 150, "fps": 30, "size": [1920, 1080], "background": "opaque", "duracion_cerrada": true,
+      "marcas": [
+        {"tramo": [0, 14], "que": "se enciende la linterna; el 0 ya se entiende, no es negro"},
+        {"tramo": [12, 84], "que": "barre el haz"},
+        {"tramo": [114, 149], "que": "la ola llena el cuadro y destapa el vídeo"}
+      ],
+      "zonas": [{"nombre": "nombre", "caja": [640, 270, 1800, 870], "tramo": [85, 113], "maximo": 40}],
+      "capas": [
+        {"nombre": "fondo", "que": "la escena entera, con la luz del haz sobre las cosas, sin el cono ni la ola"},
+        {"nombre": "haz", "que": "solo el cono de luz, transparente"},
+        {"nombre": "ola", "que": "la ola con su espuma, transparente", "tramo": [114, 149]},
+        {"nombre": "ola-mascara", "que": "blanco donde se ve el vídeo, negro donde se ve la escena", "tramo": [114, 149]}
+      ]
+    },
+    {
+      "id": "cierre",
+      "para": "cierra cada vídeo; encima van el logo y el enlace",
+      "que_se_ve": "La ola baja y deja ver la escena de día: el faro a la derecha, tres gaviotas y un muelle con una consola genérica. Anochece, se enciende la linterna y el haz descubre el logo y el enlace",
+      "sensacion": "calma, oficio, casa propia",
+      "frames": 180, "fps": 30, "size": [1920, 1080], "background": "opaque", "duracion_cerrada": true,
+      "marcas": [
+        {"tramo": [0, 23], "que": "la ola tapa el vídeo y deja ver la escena"},
+        {"tramo": [78, 110], "que": "anochece con luz, no con un fundido"},
+        {"tramo": [117, 117], "que": "el enlace se lee entero: ahí se apoya el sonido"},
+        {"tramo": [147, 168], "que": "se apaga el haz"}
+      ],
+      "zonas": [{"nombre": "enlace", "caja": [80, 160, 1200, 520], "tramo": [117, 179], "maximo": 40}],
+      "capas": [
+        {"nombre": "fondo", "que": "la escena entera, con la luz del haz sobre las cosas, sin el cono ni la ola"},
+        {"nombre": "haz", "que": "solo el cono de luz, transparente"},
+        {"nombre": "ola", "que": "la ola con su espuma, transparente", "tramo": [0, 23]},
+        {"nombre": "ola-mascara", "que": "blanco donde se ve el vídeo, negro donde se ve la escena", "tramo": [0, 23]}
+      ]
+    }
+  ]
+}
