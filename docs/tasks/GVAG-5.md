@@ -3,7 +3,7 @@
 **Objetivo:** una sola Escena, `escenas/faro/`, de la que salen los dos Planos de P-m0jhh7 (`gvsd show P-m0jhh7`), con el aspecto de grabado que eligió la
 persona (D-18) y los tiempos como datos. Aquí se construye y se mide; el Visionado de la persona es GVAG-6, y las capas en PNG, GVAG-7.
 
-**Estado:** hechas las 4 partes y medida. En el Visionado (GVAG-6), la persona pide otro muelle (GVAG-37) y otro faro (GVAG-38).
+**Estado:** hecha (la persona, 2026-12-29, Q-52). Antes: hechas las 4 partes y medida. En el Visionado (GVAG-6), la persona pide otro muelle (GVAG-37) y otro faro (GVAG-38).
 
 ## Partes, en este orden
 

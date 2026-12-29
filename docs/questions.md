@@ -389,3 +389,30 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: c
 - Answer: a
 - Answered: 2026-12-27
+
+## Q-52
+- Refs: GVAG-5, GVAG-37, GVAG-38, GVAG-41
+- Status: answered
+- Asked: 2026-12-29
+- Question: ¿Se dan por hechas GVAG-5, 37, 38 y 41, con su trabajo en v/0.1.0 y entregado?
+- Recommendation: Sí; lo leve que quede sigue en pendientes
+- Answer: ok
+- Answered: 2026-12-29
+
+## Q-53
+- Refs: GVAG-36
+- Status: answered
+- Asked: 2026-12-29
+- Question: ¿Qué se hace con la intro aprobada, que está en una rama spike y sin sonido?
+- Recommendation: Pasa a la 0.2.0 y se rehace con ficha y tests
+- Answer: ok
+- Answered: 2026-12-29
+
+## Q-54
+- Refs: GVAG-6
+- Status: answered
+- Asked: 2026-12-29
+- Question: ¿Prefieres la entrada y el cierre 3D, ya con sus textos, a la pareja 2D? (sí / todavía no los he visto montados / no)
+- Recommendation: Contestar según lo visto; si no los has visto, pedir el montaje a galivelop-video-generator antes de ir a main
+- Answer: sí, prefiero el montaje 3D
+- Answered: 2026-12-29

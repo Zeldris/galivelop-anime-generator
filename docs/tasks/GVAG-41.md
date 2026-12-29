@@ -5,7 +5,7 @@
 **Objetivo:** rehacer la ola de la transición de `entrada` y `cierre`. La persona, al ver los Previos (2026-12-27): «el agua que hace el corte no me gusta», «necesita más calidad,
 no un dibujo así cutre». Del `cierre`, todo lo demás está «perfecto».
 
-**Estado:** hecha, junta con GVAG-42 y revisada. La persona dio el sí a los Previos; la revisión alargó después la salida de la ola y falta que vea ese final.
+**Estado:** hecha (la persona, 2026-12-29, Q-52). Antes: hecha, junta con GVAG-42 y revisada. La persona dio el sí a los Previos; la revisión alargó después la salida de la ola y falta que vea ese final.
 
 ## Qué falla hoy
 
