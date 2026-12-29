@@ -222,3 +222,9 @@ En `spike/gvag-36-cine` (574ee68). En la carpeta de salidas, `gvag-36/aspecto-v1
   las letras; 19,3, junta recta con el mar; 20,3, falta encaje y gotas cerca.
 - **Coste a 128 muestras, con la máquina cargada:** de 147 a 213 s por fotograma y 412 a 20,3 (la ola, medida con el material anterior), más 5 a 10 s de montaje. A 30 fotogramas por segundo son unos 673:
   **alrededor de 40 horas**, estimado. Con menos muestras, sin medir.
+
+## Render entero (2026-12-29)
+
+`gvag-36/final-v1/intro-v1.mp4` en la carpeta de salidas: 539 fotogramas a 1920×1080 y 24 por segundo, 22,46 s, 64 muestras con `--limpia color`, sin obturador y sin sonido. Código de
+`spike/gvag-36-cine` (`f9a0344`), congelado en `final-v1/codigo-1228/`. **Pendiente del sí de la persona.** Una tanda murió por falta de memoria del equipo (00:23) y `noche.sh` la relanzó solo.
+Mirado en hojas de contacto, no en reproducción: la ola se lee como agua; sin saltos de brillo sueltos.
