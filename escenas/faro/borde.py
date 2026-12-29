@@ -79,7 +79,7 @@ def proyecta(c, y, z, columna, escala):
 def alto_pared(c, ola):
     """Altura de la cresta: entera en el centro, muere en el hombro y, por detrás, bajo la espuma."""
     if c > 0:
-        return 1 - suave(c / HOMBRO) ** 0.9 + 0.05 * math.sin(c * 5.1) * suave(c / 0.4) * suave((HOMBRO - c) / 0.5)
+        return (1 - suave(c / HOMBRO) ** 0.9 + 0.05 * math.sin(c * 5.1) * suave(c / 0.4) * suave((HOMBRO - c) / 0.5)) * cae(ola)
     return (1 + 0.04 * math.sin(c * 4.3)) * suave((c - ROTO + 0.75) / 0.8) * cae(ola)
 
 

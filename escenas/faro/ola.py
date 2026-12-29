@@ -23,6 +23,7 @@ RUEDA = 0.9  # radianes por segundo
 VISTA = 0.78  # de la vuelta del rodillo que llevan borbotones; por detrás no se ven
 LADOS_GOTA = 14
 CANTO = 3.5  # px de la línea que rodea la ola
+TUERCE = 0.09  # lo más que el ruido corre de sitio las masas de la espuma
 
 _capa = _agua = _espuma = _borbotones = _rocio = _hueco = _tabla = None
 _espejo = False
@@ -52,6 +53,17 @@ def _ruido(x, y, z):
     return 2 * suma - 1
 
 
+def _entre_filas(tabla, antes, parte, col):
+    """Lo que vale `tabla` a `parte` del camino entre la fila `antes` y la siguiente."""
+    a = tabla[antes, col]
+    return a + (tabla[antes + 1, col] - a) * parte
+
+
+def _tramo(c0, r):
+    """Entre qué `c` de la malla puede caer una masa de radio `r` centrada en `c0`, con la espuma torcida."""
+    return c0 - r - TUERCE, c0 + r + TUERCE
+
+
 def _columnas(f, c, *resto):
     return np.array([f(float(x), *resto) for x in c])
 
@@ -77,8 +89,8 @@ class _Pieza:
         px, py, cerca = en_cuadro(p[..., 0], p[..., 1], p[..., 2])
         self.datos.vertices.foreach_set("co", camara(px, py, CERCA / cerca))
         largo = np.maximum(np.hypot(normal[..., 0], normal[..., 1]), 0.25)
-        lado = -1 if _espejo else 1
-        self.canto.vertices.foreach_set("co", camara(px + lado * CANTO * normal[..., 0] / largo,
+        # `normal` es la de la ola sin espejar: el espejo lo pone `camara`, para el canto igual que para la pieza.
+        self.canto.vertices.foreach_set("co", camara(px + CANTO * normal[..., 0] / largo,
                                                     py - CANTO * normal[..., 1] / largo, 2 * CERCA + 0.4 - 0.1 * cerca))
         for datos in (self.datos, self.canto):
             for nombre in self.atributos:
@@ -170,7 +182,7 @@ class _Espuma(_Pieza):
         ancho = 0.30 + 0.75 * alto
         lleno, sale = np.zeros(c.shape), np.zeros(c.shape)
         for c0, a0, r in zip(self.masa_c, va * vuelta, radio):
-            de, hasta = np.searchsorted(self.c, (c0 - 1.3 * r, c0 + 1.3 * r))
+            de, hasta = np.searchsorted(self.c, _tramo(c0, r))
             tramo = slice(de, hasta)
             queda = 1 - ((c[:, tramo] - c0) ** 2 + ((a[:, tramo] - a0) * ancho[:, tramo]) ** 2) / (r * r)
             alza = np.sqrt(np.clip(queda, 0, 1))
@@ -188,7 +200,7 @@ class _Espuma(_Pieza):
         # Los bultos son un sólido que rueda hacia delante.
         cos, sen = math.cos(RUEDA * segundos), math.sin(RUEDA * segundos)
         u, v, w = np.broadcast_to(c, z.shape), y * cos + z * sen, z * cos - y * sen
-        tuerce, dobla = (0.09 * _ruido(u * 4, v * 4, w * 4 + k) for k in (90, 130))
+        tuerce, dobla = (TUERCE * _ruido(u * 4, v * 4, w * 4 + k) for k in (90, 130))
         lleno, sale = self.masas(u + tuerce, a + dobla, np.broadcast_to(alto, z.shape), segundos)
         sale = (0.95 * sale + 0.07 * _ruido(u * 2.3, v * 2.3, w * 2.3 + 40)) * np.minimum(alto * 1.4, 1)
         y, z = y + sale * np.sin(a), z + sale * np.cos(a)
@@ -265,9 +277,12 @@ class _Borbotones:
         # La madre baja por delante y vuelve a nacer detrás, sin tamaño.
         va = np.mod(self.a - segundos * RUEDA / math.radians(165 * VISTA), 1)
         fila, col = va * VISTA * (VUELTA - 1), (self.c - borde.COLA) / (0.05 - borde.COLA) * (GAJOS - 1)
-        fila, col = fila.astype(int), np.clip(col, 0, GAJOS - 1).astype(int)
+        # Entre dos filas, no en la más cercana: si no, ruedan a saltos desiguales.
+        antes, col = fila.astype(int), np.clip(col, 0, GAJOS - 1).astype(int)
+        parte = fila - antes
         nace = _liso(va / 0.05) * _liso((1 - va) / 0.10)
-        sitio, luz, cola = p[fila, col], luz[fila, col], cola[fila, col]
+        sitio = _entre_filas(p, antes, parte[:, None], col)
+        luz, cola = [_entre_filas(t, antes, parte, col) for t in (luz, cola)]
         giro = -segundos * RUEDA
         cos, sen = math.cos(giro), math.sin(giro)
         de_cuadro = np.array([[borde.COS, 0, -borde.SEN], [0, 1, 0], [borde.SEN, 0, borde.COS]])
