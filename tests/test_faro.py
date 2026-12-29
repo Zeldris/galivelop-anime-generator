@@ -6,6 +6,7 @@ import itertools
 import json
 import math
 import sys
+import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -258,6 +259,17 @@ class Ola(unittest.TestCase):
 
     def cimas(self, ola):
         return [borde.cima(x, ola) for x in self.COLUMNAS]
+
+    def test_el_labio_rompe_mas_con_el_tiempo(self):
+        for c in (0.0, 0.5):
+            rotos = [borde.rotura(c, borde.paso(k / 100)[2]) for k in range(101)]
+            self.assertEqual(rotos, sorted(rotos), c)
+            self.assertGreater(rotos[-1] - rotos[0], 0.5, c)
+
+    def test_al_desplomarse_la_pared_no_deja_escalon_en_el_hombro(self):
+        for ola in (0.3, 0.7, 1.0):
+            self.assertAlmostEqual(borde.alto_pared(1e-9, ola), borde.alto_pared(-1e-9, ola), places=6, msg=ola)
+        self.assertLess(borde.alto_pared(1.0, 1.0), borde.alto_pared(1.0, 0.3))
 
     def test_solo_hay_ola_en_su_tramo(self):
         for nombre, plano in PLANOS.items():
@@ -1383,6 +1395,44 @@ class Encuadres(unittest.TestCase):
         for toma in ("entrada", "cierre"):
             agua = optica.ALTO - optica.horizonte(toma)  # una ola sube lo que mide esto por 0,07
             self.assertGreater(optica.pie_del_agua(toma) - agua, 0.09 * agua, toma)
+
+
+def importa_ola():
+    """La malla de la ola sin Blender ni numpy: solo lo que no hace cuentas con matrices."""
+    with mock.patch.dict(sys.modules, {n: mock.MagicMock() for n in ("bpy", "numpy", "tinta")}):
+        import ola
+    return ola
+
+
+class MallaDeLaOla(unittest.TestCase):
+    def setUp(self):
+        self.ola = importa_ola()
+
+    def test_el_canto_sale_por_el_lado_de_la_normal_tambien_en_espejo(self):
+        np = types.SimpleNamespace(maximum=max, hypot=math.hypot)
+        for espejo, lado in ((False, 1), (True, -1)):
+            pieza = mock.Mock(atributos=())
+            punto = {(..., i): 0.0 for i in range(3)}
+
+            def camara(px, py, _):
+                return optica.ANCHO - px if espejo else px, py
+
+            with mock.patch.object(self.ola, "np", np), mock.patch.object(self.ola, "_espejo", espejo):
+                self.ola._Pieza.poner(pieza, punto, {**punto, (..., 0): 1.0}, lambda *_: (100.0, 200.0, 1.0), camara)
+            dentro, canto = (m.vertices.foreach_set.call_args.args[1] for m in (pieza.datos, pieza.canto))
+            # En el cuadro, la normal (1, 0) apunta a la derecha; en espejo, a la izquierda.
+            self.assertAlmostEqual(canto[0] - dentro[0], lado * self.ola.CANTO, msg=espejo)
+
+    def test_los_borbotones_pasan_de_una_fila_a_otra_sin_saltos(self):
+        tabla = {(3, 0): 10.0, (4, 0): 22.0}
+        for parte, sale in ((0.0, 10.0), (0.25, 13.0), (1.0, 22.0)):
+            self.assertEqual(self.ola._entre_filas(tabla, 3, parte, 0), sale)
+
+    def test_el_tramo_de_cada_masa_cuenta_lo_que_la_espuma_se_tuerce(self):
+        for r in (0.001, 0.15, 0.32):
+            de, hasta = self.ola._tramo(-1.0, r)
+            self.assertAlmostEqual(de, -1.0 - r - self.ola.TUERCE)
+            self.assertAlmostEqual(hasta, -1.0 + r + self.ola.TUERCE)
 
 
 class OlaPorFormato(unittest.TestCase):

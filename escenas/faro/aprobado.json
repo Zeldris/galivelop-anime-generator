@@ -332,8 +332,8 @@
   "entrada": {
     "fotograma": {
       "estable": {
-        "fecha": "2026-12-27",
-        "huella": "3d929f754026",
+        "fecha": "2026-12-29",
+        "huella": "190facd35c7a",
         "n": 124
       }
     },
@@ -373,8 +373,8 @@
           "toma": "entrada"
         }
       },
-      "fecha": "2026-12-27",
-      "huella": "2a2d1f266050"
+      "fecha": "2026-12-29",
+      "huella": "0e9d1649bbe1"
     }
   },
   "entrada-cuadrado": {
