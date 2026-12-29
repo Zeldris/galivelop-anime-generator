@@ -258,3 +258,14 @@ es el golpe puesto del revés. Sin música.
 | Gaviotas | Möwen | schneidi67 | https://freesound.org/people/schneidi67/sounds/394373/ | CC0 |
 | Gaviotas | seagull 2 fx | Snapper4298 | https://freesound.org/people/Snapper4298/sounds/166710/ | CC0 |
 | Gaviotas | seagulls | nthnlsctt | https://freesound.org/people/nthnlsctt/sounds/561797/ | CC0 |
+
+### Segunda versión del sonido (2026-12-29)
+
+La persona oyó la primera: «un ruido raro de fondo, parece una gallina» y «a las letras les falta fuerza, no está bien casado». `intro-v2-sonido.mp4` (la primera no se toca), con
+`python3 -I gvag-36/sonido/mezcla-v2.py`: -16,2 LUFS, pico -1,9 dBTP, vídeo copiado sin recodificar.
+
+- **La gallina, hipótesis sin confirmar de oído:** las risas de gaviota repetidas (`seagull 2 fx`) o el crujido de la barca (martian). Fuera los dos, y también `seagulls` (nthnlsctt);
+  quedan solo gritos de `Möwen`, a partir de 13,9 s. Fragmentos para identificarlo en `gvag-36/sonido/sospechoso-*.wav`.
+- **Letras:** cada una con golpe grave, salida de agua y cascada de 1,75 s, con paneo de izquierda a derecha y tono distinto; rompen a los 7,81, 8,37, 8,93, 9,68 (I y GV), 10,03, 10,57,
+  11,11, 11,63 y 12,13 s (`guion.py` y fotogramas). El resto baja mientras salen. Sobre el fondo (>150 Hz): golpe de +10,5 a +15,8 dB y cascada de +8,6 a +13,7 dB.
+- **Sintetizado:** el golpe grave de cada letra (seno descendente, `aevalsrc`). Las demás fuentes son las de la tabla.
