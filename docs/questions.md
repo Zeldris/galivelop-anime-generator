@@ -491,7 +491,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-55
 - Refs:
-- Status: open
+- Status: answered
 - Asked: 2026-12-29
 - Question: ¿Aceptamos P-cs38c1 (video-generator): animar dos caídas y la entrada por turno de «la cola de la fragua», entrega antes del 17 de enero?
 - Recommendation: Aceptar: nace de dibujos que ya existen más las poses pedidas; antes, pedirles esas poses y piezas
+- Answer: sí, lo recomendado
+- Answered: 2026-12-29
