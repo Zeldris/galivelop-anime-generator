@@ -228,3 +228,9 @@ En `spike/gvag-36-cine` (574ee68). En la carpeta de salidas, `gvag-36/aspecto-v1
 `gvag-36/final-v1/intro-v1.mp4` en la carpeta de salidas: 539 fotogramas a 1920×1080 y 24 por segundo, 22,46 s, 64 muestras con `--limpia color`, sin obturador y sin sonido. Código de
 `spike/gvag-36-cine` (`f9a0344`), congelado en `final-v1/codigo-1228/`. **Aprobado por la persona (2026-12-29): «me vale».** Una tanda murió por falta de memoria del equipo (00:23) y `noche.sh` la relanzó solo.
 Mirado en hojas de contacto, no en reproducción: la ola se lee como agua; sin saltos de brillo sueltos.
+
+## Cuándo se usa cada intro (la persona, 2026-12-29)
+
+- **Esta, 3D y de cine:** vídeos animados de calidad.
+- **La de la Torre de Hércules en grabado** (entrada corta de P-m0jhh7): todo lo demás, lo formativo o informativo (tutoriales, demos).
+- Sonido con licencia libre para uso comercial: aprobado. Una versión corta de la de cine (~8 s) es propuesta nuestra, sin decidir.
