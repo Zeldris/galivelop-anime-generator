@@ -488,3 +488,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Contestar según lo visto; si no los has visto, pedir el montaje a galivelop-video-generator antes de ir a main
 - Answer: sí, prefiero el montaje 3D
 - Answered: 2026-12-29
+
+## Q-55
+- Refs:
+- Status: open
+- Asked: 2026-12-29
+- Question: ¿Aceptamos P-cs38c1 (video-generator): animar dos caídas y la entrada por turno de «la cola de la fragua», entrega antes del 17 de enero?
+- Recommendation: Aceptar: nace de dibujos que ya existen más las poses pedidas; antes, pedirles esas poses y piezas
