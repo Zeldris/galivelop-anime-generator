@@ -4,7 +4,7 @@
 
 **Objetivo:** arreglar lo que la revisión de GVAG-41 dejó sin tocar porque cambia la imagen aprobada de `entrada`.
 
-**Estado:** en marcha.
+**Estado:** arreglos hechos (`467ae67`); falta el sí al Previo. Los cambios 2 a 4 afectan también a `cierre`, así que caducan sus síes.
 
 ## Cambios
 
@@ -16,5 +16,5 @@
 
 ## Aceptación
 
-- [ ] Los cambios 2 y 5 tienen test; 1, 3 y 4, si se pueden probar sin Blender ni numpy.
+- [x] Los cambios 2 y 5 tienen test; 1, 3 y 4, si se pueden probar sin Blender ni numpy (3 y 4, solo su función auxiliar).
 - [ ] La persona da el sí al Previo de `entrada` antes del Render entero.
