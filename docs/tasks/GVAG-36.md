@@ -226,5 +226,5 @@ En `spike/gvag-36-cine` (574ee68). En la carpeta de salidas, `gvag-36/aspecto-v1
 ## Render entero (2026-12-29)
 
 `gvag-36/final-v1/intro-v1.mp4` en la carpeta de salidas: 539 fotogramas a 1920×1080 y 24 por segundo, 22,46 s, 64 muestras con `--limpia color`, sin obturador y sin sonido. Código de
-`spike/gvag-36-cine` (`f9a0344`), congelado en `final-v1/codigo-1228/`. **Pendiente del sí de la persona.** Una tanda murió por falta de memoria del equipo (00:23) y `noche.sh` la relanzó solo.
+`spike/gvag-36-cine` (`f9a0344`), congelado en `final-v1/codigo-1228/`. **Aprobado por la persona (2026-12-29): «me vale».** Una tanda murió por falta de memoria del equipo (00:23) y `noche.sh` la relanzó solo.
 Mirado en hojas de contacto, no en reproducción: la ola se lee como agua; sin saltos de brillo sueltos.
