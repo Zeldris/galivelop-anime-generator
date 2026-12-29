@@ -27,13 +27,12 @@
 | GVAG-1 | Prueba del Motor: el mismo faro plano, en grabado y realista con EEVEE, más Three.js y un fijo en Cycles. Segundos, memoria y si dos Renders salen iguales. Confirmar antes la suma del paquete de Blender | hecha |
 | GVAG-3 | Órdenes propias: fotograma suelto, Previo y Render por tandas cortas que se reanudan, con turno de `gvrun`. Carpeta de salida configurable, en la tarjeta SD, y orden de limpieza que enseña lo que va a borrar | hecha |
 | GVAG-4 | Dos fijas de la entrada (grabado y realista): la persona elige el aspecto de Galivelop y si el 3D cabe en su marca | hecha |
-| GVAG-5 | Escena del faro: torre, rocas, mar que se mueve, haz que ilumina y ola, con los tiempos como datos | parada |
-| GVAG-36 | Intro de estudio: faro realista, cámara de cine, luz en el aire, letras y logotipo en 3D. Prueba en vídeo para que la persona elija | en marcha |
-| GVAG-37 | El muelle del `cierre`, con más calidad: tablas y pilotes desiguales, espuma al pie y tonos separados | en marcha |
-| GVAG-38 | El faro de los dos Planos es la Torre de Hércules, modelada a mano | en marcha |
+| GVAG-5 | Escena del faro: torre, rocas, mar que se mueve, haz que ilumina y ola, con los tiempos como datos | hecha |
+| GVAG-37 | El muelle del `cierre`, con más calidad: tablas y pilotes desiguales, espuma al pie y tonos separados | hecha |
+| GVAG-38 | El faro de los dos Planos es la Torre de Hércules, modelada a mano | hecha |
 | GVAG-39 | La consola del `cierre` recuerda a una Steam Deck, sin logotipos ni letras | hecha |
 | GVAG-40 | El agua de día de los dos Planos, a la altura del faro y el muelle: profundidad, luz del sol, reflejos y espuma | hecha |
-| GVAG-41 | El agua que hace el corte en los dos Planos, rehecha con volumen, luz y espuma de verdad | en marcha |
+| GVAG-41 | El agua que hace el corte en los dos Planos, rehecha con volumen, luz y espuma de verdad | hecha |
 | GVAG-42 | La entrada, más despacio y con un haz de luz bien hecho | hecha |
 | GVAG-6 | Previo de los dos Planos y Visionado con los textos y el sonido de vídeo | en marcha |
 | GVAG-7 | Render por capas (`fondo`, `haz`, `ola`), Ficha y comprobación de número, tamaño y repetidos; Entrega de P-m0jhh7 | hecha |
@@ -45,6 +44,7 @@
 
 | ID | Tarea | Estado |
 |---|---|---|
+| GVAG-36 | Intro de estudio: faro realista, cámara de cine, luz en el aire, letras y logotipo en 3D. Prueba en vídeo para que la persona elija | en marcha: la prueba está aprobada; falta rehacerla con ficha y tests, y el sonido (P-nza5wd) |
 | GVAG-9 | Encargo y Entrega con esquema versionado y comprobador; sirve para vídeo, Tarkor y webs | pendiente |
 | GVAG-10 | Medidas completas: parpadeo, saltos de luz, ruido, bordes de transparencia y bucle cerrado | pendiente |
 | GVAG-11 | Biblioteca con licencia y origen por Modelo, textura y movimiento, con comprobador | pendiente |

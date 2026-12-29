@@ -5,7 +5,7 @@
 **Objetivo:** el faro de `escenas/faro/` pasa a ser la Torre de Hércules (A Coruña). Lo pide la persona (2026-12-26): «que el faro sea la torre de hercules», en la apertura y
 en el cierre.
 
-**Estado:** en curso. Fusionada en `gvag-5-faro` (`a4dbdb5`), pero el 2026-12-27 la persona ve los Previos y dice que no es la Torre de Hércules: hay que rehacerla. Rehecha, y con el haz saliendo solo por el cristal. La persona dio el sí a las fijas el 2026-12-27: la torre con el haz recortado y la
+**Estado:** hecha (la persona, 2026-12-29, Q-52). Antes: en curso. Fusionada en `gvag-5-faro` (`a4dbdb5`), pero el 2026-12-27 la persona ve los Previos y dice que no es la Torre de Hércules: hay que rehacerla. Rehecha, y con el haz saliendo solo por el cristal. La persona dio el sí a las fijas el 2026-12-27: la torre con el haz recortado y la
 piedra ocre. Faltan los Previos.
 
 ## Alcance

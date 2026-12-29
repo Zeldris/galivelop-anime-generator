@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `gvag-5-faro` → PR → `v/0.1.0` |
-| **Fase / tarea** | **GVAG-36**, intro de estudio realista con cámara de cine (ficha `docs/tasks/GVAG-36.md`), pedida por la persona al ver el grabado. **GVAG-5**, hecha y medida; tras el Visionado (GVAG-6), la persona pide GVAG-37 y GVAG-38. Presupuesto de compactaciones: 1 |
+| **Rama** | `claude/cierre-010`, que sale de `v/0.1.0` → PR → `v/0.1.0`; después, PR `v/0.1.0` → `main` |
+| **Fase / tarea** | **Cierre de la 0.1.0.** GVAG-5, 37, 38 y 41, hechas (Q-52); GVAG-36 pasa a la 0.2.0 (Q-53). GVAG-6 espera Q-54. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | **GVAG-8 cerrada:** `gvag hoja` y `gvag zona`, revisadas (`6151635...03496b5`, seis hallazgos arreglados en `60ec265`) y probadas con los dos Renders aprobados: zonas del texto con máximo 22 de 40, síes válidos. Antes, GVAG-7: capas entregadas en P-m0jhh7 (`043d149`) |
-| **Siguiente paso** | **0.1.0 hacia `main`** (la persona, 2026-12-29): PR `gvag-5-faro` → `v/0.1.0` y, después, las tres fases y PR `v/0.1.0` → `main`. A `main` solo con su confirmación. P-m0jhh7 ya está cerrada. Revisión de código cubierta por bloques hasta `60ec265`; desde ahí, solo documentación y `zonas.json`. GVAG-36 sigue en `spike/gvag-animar-fija`; el resto, en `gvag-9-encargo` |
+| **Siguiente paso** | Fases 2 y 3 antes de `main` (la fase 1 está cubierta: bloques hasta `60ec265` y, desde ahí, 18 líneas revisadas en sesión sin hallazgos). Falta Q-54 y la confirmación de la persona para ir a `main`. El roadmap y la bitácora de `gvag-9-encargo` y de `spike/gvag-animar-fija` van por separado: al fusionar, manda este cierre para la 0.1.0. La intro aprobada es `final-v1/intro-v1.mp4` (muda), en `spike/gvag-animar-fija`; el sonido, de `galivelop-music-generator` (`P-nza5wd`, aceptada, sin Entrega). P-m0jhh7 cerrada: `agent/GVAG-7-capas` se puede borrar cuando la persona lo diga |
 | **Check** | `bash .claude/gw/scripts/check.sh`: verde |
 
 ## Para la próxima publicación
