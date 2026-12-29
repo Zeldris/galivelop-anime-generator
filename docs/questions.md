@@ -410,7 +410,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-54
 - Refs: GVAG-6
-- Status: open
+- Status: answered
 - Asked: 2026-12-29
 - Question: ¿Prefieres la entrada y el cierre 3D, ya con sus textos, a la pareja 2D? (sí / todavía no los he visto montados / no)
 - Recommendation: Contestar según lo visto; si no los has visto, pedir el montaje a galivelop-video-generator antes de ir a main
+- Answer: sí, prefiero el montaje 3D
+- Answered: 2026-12-29

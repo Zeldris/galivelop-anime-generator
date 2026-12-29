@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/cierre-010`, que sale de `v/0.1.0` → PR → `v/0.1.0`; después, PR `v/0.1.0` → `main` |
-| **Fase / tarea** | **Cierre de la 0.1.0.** GVAG-5, 37, 38 y 41, hechas (Q-52); GVAG-36 pasa a la 0.2.0 (Q-53). GVAG-6 espera Q-54. Presupuesto de compactaciones: 1 |
+| **Fase / tarea** | **Cierre de la 0.1.0.** GVAG-5, 37, 38 y 41, hechas (Q-52); GVAG-36 pasa a la 0.2.0 (Q-53). GVAG-6, hecha (Q-54). Presupuesto de compactaciones: 1 |
 | **Último punto estable** | **GVAG-8 cerrada:** `gvag hoja` y `gvag zona`, revisadas (`6151635...03496b5`, seis hallazgos arreglados en `60ec265`) y probadas con los dos Renders aprobados: zonas del texto con máximo 22 de 40, síes válidos. Antes, GVAG-7: capas entregadas en P-m0jhh7 (`043d149`) |
-| **Siguiente paso** | Tres fases hechas y retro aplicada; PR #12 (`claude/cierre-010` → `v/0.1.0`) con CI verde, sin fusionar. Falta: fusionarlo (lo confirma la persona), Q-54 (comparar el montaje 3D de vídeo con el 2D: `video-faro3d.mp4` y `video-faro.mp4` en `content/proyectos/galivelop-workflow/2026-12-27/01-guia/media/` de `galivelop-video-generator`) y PR `v/0.1.0` → `main` con su confirmación. El sonido de la intro, `P-nza5wd`, sin Entrega. `agent/GVAG-7-capas` se puede borrar cuando la persona lo diga. No mezclar el roadmap de `gvag-9-encargo` sin conservar este cierre |
+| **Siguiente paso** | Tres fases hechas y retro aplicada; PR #12 (`claude/cierre-010` → `v/0.1.0`) con CI verde, sin fusionar. La persona confirma fusionarlo y prefiere el montaje 3D (Q-54, GVAG-6 hecha, 2026-12-29). Falta: PR `v/0.1.0` → `main` con su confirmación. El sonido de la intro, `P-nza5wd`, sin Entrega. `agent/GVAG-7-capas` se puede borrar cuando la persona lo diga. No mezclar el roadmap de `gvag-9-encargo` sin conservar este cierre |
 | **Check** | `bash .claude/gw/scripts/check.sh`: verde |
 
 ## Para la próxima publicación
