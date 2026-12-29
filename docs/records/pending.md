@@ -18,11 +18,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVAG-38, leve de la revisión: en `cierre`, la media vuelta esconde la garita detrás del tercer cuerpo y las dos caras a la vista tienen las mismas ventanas abiertas; que la persona lo juzgue en el Previo.
 - GVAG-38, leve de la revisión: los tests de `Haz` miden los ángulos sin el recorte y nada prueba el 78 % y el 91 % de zona barrida; y los marcos de ventana en sombra pueden llevar una raya suelta (`_granito` en `tinta.py`: `juntas=0` no quita `trazo`).
 - GVAG-42, leve de la revisión: `bruma._sumar` y `mar.alumbrar` no tienen test (usan numpy, que el Python del sistema no trae); no se toca el CI por esto.
-- GVAG-41, leve de la revisión, sin arreglar porque cambia la imagen aprobada: en `ola.py` (`_Pieza.poner`) el `lado` del canto celeste se aplica dos veces en `entrada` y la línea sale más fina.
-- GVAG-41, ídem: `borde.alto_pared` aplica `cae(ola)` solo con `c <= 0`; hay un escalón de hasta 76 px, tapado por la espuma.
-- GVAG-41, ídem: en `ola.py` (`_Borbotones.mover`) los borbotones van a una fila entera de la malla y avanzan desigual, de 12 a 24 px; se ve más en tramos largos.
-- GVAG-41, ídem: en `ola.py` (`_Espuma.masas`) el margen `1.3 * r` no cuenta `tuerce` y corta alguna masa.
-- GVAG-41, leve: ningún test pide que el labio rompa más con el tiempo (`rota` en `borde.rotura`).
 - GVAG-7: la carpeta `.trabajo` de las capas entregadas ocupa 653 MB (2026-12-27) y `gvag limpiar` no toca `entregas/`; `docs/ddd.md` dice que los intermedios se borran al aprobar el Plano. Decidirlo cuando vídeo cierre P-m0jhh7.
 - GVAG-7: la Ficha dice `mezcla: sRGB`, pero sus medidas llevan los bordes de la ola sobre el vídeo en luz lineal; todo en sRGB, el peor es el 0,447 % (`cierre` 8). El hilo lo avisa, la Ficha no da la cifra.
 - GVAG-8, anterior a la tarea: en Python 3.11, `gvag aprobar <plano> fotograma --nivel estable 6` sale con «unrecognized arguments: 6» (comprobado con 3.11.18; en el Python del sistema va bien). El número delante de `--nivel` funciona. Arreglo: en `argumentos` de `gvag/cli.py`, recoger también el `n` opcional, como con las listas.
@@ -49,3 +44,4 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVAG-14, leve de la revisión: tras un SIGKILL quedan `.bajando-*` huérfanos en `descargas/`.
 - GVAG-14, leve de la revisión: los archivos que baja `biblioteca bajar` quedan con permisos 0600.
 - GVAG-14: Quaternius queda fuera de la muestra (Google Drive responde «Quota exceeded» a la descarga por url; algunos paquetes son QAL, no CC0). Si interesa, la persona baja el paquete a mano (`docs/research/taller-cc0.md`).
+- Aviso A-6bgyp4 (`galivelop-social-manage`): si este repo llega a tener instalador de AppImage, al instalar y actualizar en `~/Desktop/galivelop-apps/` escribe las miniaturas freedesktop con su monograma y las quita al desinstalar (referencia: `gvsm/installer.py`). Hoy no tiene instalador.
