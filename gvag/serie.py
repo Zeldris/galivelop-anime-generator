@@ -52,7 +52,10 @@ class Serie:
         else:
             ancho, alto = self.tamano()
             media = 3_000_000 * ancho * alto / 2_073_600
-        falta = int(media * pendientes) + 500_000_000
+        self.hay_sitio(int(media * pendientes) + 500_000_000)
+
+    def hay_sitio(self, falta):
+        """Falla si en la salida no caben `falta` bytes."""
         donde = self.cfg["salida"]
         while not donde.exists():
             donde = donde.parent
@@ -107,6 +110,12 @@ class Serie:
         except OSError as e:
             return f"no se puede leer la copia de la Escena ({e})"
         return None if igual else f"la copia de la Escena en {self.ruta} ha cambiado"
+
+    def comprobar_copia(self):
+        """Falla si lo guardado en la Serie ya no vale; no escribe nada."""
+        fallo = self._fallo_de_la_copia()
+        if fallo:
+            raise Fallo(f"{fallo}: no se usa")
 
     def preparar(self):
         """Copia la Escena y el guion en la Serie; `serie.json`, lo último, dice que la copia está entera."""

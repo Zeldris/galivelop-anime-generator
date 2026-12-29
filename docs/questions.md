@@ -137,3 +137,255 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí, solo en vídeo y con reglas: tintas de la marca, línea grabada y sin brillos de plástico
 - Answer: ok
 - Answered: 2026-12-25
+
+## Q-16
+- Refs: GVAG-36
+- Status: answered
+- Asked: 2026-12-25
+- Question: ¿Acercamos la barca al faro al principio, para que imponga más?
+- Recommendation: Sí: cámara más cerca y más baja, y que la linterna salga por arriba del cuadro antes del destello.
+- Answer: La barca avanza hacia la costa; de repente el faro la ciega y le hace mirar al horizonte del mar
+- Answered: 2026-12-25
+
+## Q-17
+- Refs: GVAG-36
+- Status: answered
+- Asked: 2026-12-25
+- Question: ¿El destello del haz debe cegar del todo a la cámara?
+- Recommendation: Sí: blanco casi total durante unos 0,25 s.
+- Answer: sí
+- Answered: 2026-12-25
+
+## Q-18
+- Refs: GVAG-36
+- Status: answered
+- Asked: 2026-12-25
+- Question: ¿Hacemos más lenta y pesada la salida de las letras?
+- Recommendation: Sí, unos 2 s por letra, aunque la intro crezca alrededor de 1 s.
+- Answer: sí
+- Answered: 2026-12-25
+
+## Q-19
+- Refs: GVAG-36
+- Status: answered
+- Asked: 2026-12-25
+- Question: ¿Las letras que el haz deja atrás se quedan a oscuras, como ahora, o con algo de luz?
+- Recommendation: Dejar una luz tenue en las letras que ya han salido, para que el nombre se lea mientras crece.
+- Answer: ok
+- Answered: 2026-12-26
+
+## Q-20
+- Refs: GVAG-36
+- Status: answered
+- Asked: 2026-12-26
+- Question: ¿Te vale el movimiento y el ritmo del Previo v2 (previo-v2.mp4)?
+- Recommendation: Verlo entero un par de veces; si convence, sí, y se pasa al acabado.
+- Answer: no del todo: destello y barrido de la luz sin corte; ola más lenta; gaviotas que huyen; el resto le parece genial (detalle en la ficha)
+- Answered: 2026-12-26
+
+## Q-21
+- Refs: GVAG-36
+- Status: answered
+- Asked: 2026-12-26
+- Question: ¿Vale el corte escondido en el destello, aunque la idea era un solo plano?
+- Recommendation: Sí: el salto queda tapado por el blanco y permite un faro enorme al principio y el nombre con el faro entero al final.
+- Answer: no: un solo plano; gira la cabeza y no la barca
+- Answered: 2026-12-26
+
+## Q-22
+- Refs: GVAG-36
+- Status: answered
+- Asked: 2026-12-26
+- Question: Previo v3, gaviotas: escapan a tiempo pero se ven muy pequeñas. ¿Las hacemos más grandes o cercanas, y que se vean antes de la huida?
+- Recommendation: Sí a las dos cosas: el doble de grandes o más cerca, y 3 o 4 a la vista desde el segundo 13, para que la huida tenga un antes.
+- Answer: ok
+- Answered: 2026-12-26
+
+## Q-23
+- Refs: GVAG-36
+- Status: answered
+- Asked: 2026-12-26
+- Question: Previo v3, vista deslumbrada: el faro sale de cuadro (5,4 s) antes de verse del todo nítido (hacia 5,8). ¿Lo retenemos un poco más en pantalla?
+- Recommendation: Sí: unos 0,4 s más, para que se note que se recupera la vista.
+- Answer: ok
+- Answered: 2026-12-26
+
+## Q-24
+- Refs: GVAG-36
+- Status: answered
+- Asked: 2026-12-26
+- Question: Previo v3, pared rota de la ola (18 a 19,4 s): sigue pareciendo hielo. ¿Lo atacamos ya o después de aprobar el movimiento?
+- Recommendation: Dejarlo para después del sí al movimiento: la forma está aprobada y es cosa de acabado, no de ritmo.
+- Answer: ok
+- Answered: 2026-12-26
+
+## Q-25
+- Refs: GVAG-36
+- Status: answered
+- Asked: 2026-12-26
+- Question: Previo v3, final del haz: tras la última letra vuelve deprisa hasta el GV (12,7 a 13,3 s). ¿Se queda en el GV o al final del nombre?
+- Recommendation: Mantenerlo en el GV, como en el encuadre que ya viste, y hacer la vuelta más lenta.
+- Answer: ok
+- Answered: 2026-12-26
+
+## Q-26
+- Refs: GVAG-36
+- Status: answered
+- Asked: 2026-12-26
+- Question: Previo v4: ¿das el sí al movimiento (ritmo, cámara, luz, letras y ola)?
+- Recommendation: Sí, si al verlo en marcha el ritmo convence: la revisión de director no ve nada que lo impida. Lo que falta es material (pared y frente de la ola), no movimiento.
+- Answer: ok, sí al movimiento de la v4
+- Answered: 2026-12-26
+
+## Q-27
+- Refs: GVAG-36
+- Status: answered
+- Asked: 2026-12-26
+- Question: Previo v4, final: la pantalla llena de espuma dura 0,67 s. ¿La alargamos unos 0,5 s?
+- Recommendation: Sí: da sitio para cortar o fundir con el vídeo que venga detrás, y no cambia nada de lo anterior.
+- Answer: ok
+- Answered: 2026-12-26
+
+## Q-28
+- Refs: GVAG-36
+- Status: answered
+- Asked: 2026-12-26
+- Question: Esta intro, ¿es una pieza aparte o sustituye a la entrada corta de 3,2 s en grabado?
+- Recommendation: Pieza aparte: dura 22 s y lleva el nombre; la entrada de 3,2 s que pidió galivelop-video-generator (P-m0jhh7) es sin texto y en calma, y seguiría en grabado.
+- Answer: ok, pieza aparte
+- Answered: 2026-12-26
+
+## Q-29
+- Refs: GVAG-6
+- Status: answered
+- Asked: 2026-12-26
+- Question: ¿Se aclara la roca de detrás de la torre, que de día sale casi negra?
+- Recommendation: Sí, un poco, hasta que se vean trazos en la sombra
+- Answer: ok
+- Answered: 2026-12-26
+
+## Q-30
+- Refs: GVAG-6
+- Status: answered
+- Asked: 2026-12-26
+- Question: Con el haz bajo, la luz parece nacer en la galería y no en la linterna: ¿se corrige?
+- Recommendation: Dejarlo: solo se nota con la imagen parada; se cambia si molesta en el vídeo
+- Answer: ok
+- Answered: 2026-12-26
+
+## Q-31
+- Refs: GVAG-6
+- Status: answered
+- Asked: 2026-12-26
+- Question: ¿Das el sí al Previo de los dos Planos y al Render en estable, tras los cambios que pidas?
+- Recommendation: Sí, en estable: no se distingue de alto y tarda menos
+- Answer: si
+- Answered: 2026-12-26
+
+## Q-32
+- Refs: GVAG-37
+- Status: answered
+- Asked: 2026-12-27
+- Question: ¿Das el sí al muelle nuevo en las fijas de cierre 40 y 117?
+- Recommendation: sí: es madera, se ve el piso y el agua lo recoge
+- Answer: sí
+- Answered: 2026-12-27
+
+## Q-33
+- Refs: GVAG-39
+- Status: answered
+- Asked: 2026-12-27
+- Question: ¿Das el sí a la consola, con el tamaño nuevo (1,75 veces la anterior)?
+- Recommendation: sí: a menor tamaño se pierden los botones
+- Answer: sí
+- Answered: 2026-12-27
+
+## Q-34
+- Refs: GVAG-39
+- Status: answered
+- Asked: 2026-12-27
+- Question: La Steam Deck real no lleva el rayado de las empuñaduras ni la línea clara entre piezas: ¿se quitan?
+- Recommendation: quitar el rayado y dejar la línea, que de noche la dibuja
+- Answer: ok
+- Answered: 2026-12-27
+
+## Q-35
+- Refs: GVAG-40
+- Status: answered
+- Asked: 2026-12-27
+- Question: El agua de día nueva (azul por pasos hasta el horizonte, olas con luz y sombra, espuma con dibujo): ¿vale en la fija?
+- Recommendation: sí
+- Answer: sí
+- Answered: 2026-12-27
+
+## Q-36
+- Refs: GVAG-40
+- Status: answered
+- Asked: 2026-12-27
+- Question: El reflejo ocre de la torre, delante de las rocas: ¿se quita o se deja?
+- Recommendation: quitar el ocre y dejar solo el reflejo oscuro y la sombra: parece arena o suciedad
+- Answer: ok
+- Answered: 2026-12-27
+
+## Q-37
+- Refs: GVAG-40
+- Status: answered
+- Asked: 2026-12-27
+- Question: La espuma de los pilotes del muelle: ¿se rehace con el mismo encaje que la de las rocas?
+- Recommendation: sí, solo de día: la de ahora es más maciza y se nota la diferencia
+- Answer: ok
+- Answered: 2026-12-27
+
+## Q-38
+- Refs: GVAG-6
+- Status: answered
+- Asked: 2026-12-27
+- Question: Previo de la entrada del faro (3,2 s): ¿das el sí para generar la versión final?
+- Recommendation: sí, si en movimiento no ves nada raro
+- Answer: no: es muy rápido; el haz de luz no está bien hecho y el agua que hace el corte no gusta (GVAG-41 y GVAG-42)
+- Answered: 2026-12-27
+
+## Q-39
+- Refs: GVAG-6
+- Status: answered
+- Asked: 2026-12-27
+- Question: Previo del cierre del faro (6 s): ¿das el sí para generar la versión final?
+- Recommendation: sí, si en movimiento no ves nada raro
+- Answer: perfecto menos el agua que hace el corte: necesita más calidad y no un dibujo cutre (GVAG-41)
+- Answered: 2026-12-27
+
+## Q-40
+- Refs: GVAG-41, GVAG-42
+- Status: answered
+- Asked: 2026-12-27
+- Question: Previo nuevo de la entrada del faro (5 s, haz que gira y ola nueva): ¿das el sí para la versión final? Con 5 s hay que rehacer su sonido.
+- Recommendation: sí, si la ola y el ritmo convencen en movimiento
+- Answer: sí: perfecta
+- Answered: 2026-12-27
+
+## Q-41
+- Refs: GVAG-41
+- Status: answered
+- Asked: 2026-12-27
+- Question: Previo nuevo del cierre del faro (6 s, con la ola nueva): ¿das el sí para la versión final?
+- Recommendation: sí, si la ola convence en movimiento
+- Answer: sí: perfecto
+- Answered: 2026-12-27
+
+## Q-42
+- Refs: GVAG-6, GVAG-41
+- Status: answered
+- Asked: 2026-12-27
+- Question: Fotogramas a 1080p en estable, con el final de la ola algo más rápido para que salga entera: entrada 124 y cierre 90. ¿Das el sí y se genera la versión final de los dos?
+- Recommendation: sí
+- Answer: sí
+- Answered: 2026-12-27
+
+## Q-43
+- Refs: GVAG-36, GVAG-9
+- Status: answered
+- Asked: 2026-12-27
+- Question: Con la 0.1.0 a la espera de vídeo, ¿qué va ahora? a) solo GVAG-9 (esquema y comprobador de Encargos y Entregas), con GVAG-36 parada; b) solo GVAG-36 (la intro): fijas, ola y Render entero sin que la persona vea las fijas; c) las dos: el Render de GVAG-36 en segundo plano y GVAG-9 mientras tanto.
+- Recommendation: c
+- Answer: a
+- Answered: 2026-12-27

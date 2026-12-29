@@ -5,9 +5,25 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 ## Pendiente
 
 - Decidir si los Modelos van en git (pregunta 3 de `docs/ddd.md`); toca con la Biblioteca, GVAG-11.
-- Rellenar «Reglas del proyecto» de `REVIEW.md`: licencias, planos sin texto y nada pesado en git; antes de revisar el código de la 0.1.0.
 - Las skills `gvsd-*` van por la 0.5.0 y ya hay una 0.7.0: actualizarlas con `gvsd`.
 - Petición P-z3bfyc a `galivelop-image-generator` (aprender a hacer fijas en 3D con aspecto de grabado): contestar dudas en su hilo y, cuando entreguen, comprobarlo y cerrarla con `gvsd close`.
 - Aviso A-7s1jej (`galivelop-social-manage`): su primer uso sería un bucle de 4 a 6 s a 1920×1080, sin personajes (farol o fragua de noche, viento y ascuas); después, un gesto corto de un personaje. Al cerrar la 0.1.0, contestar en el hilo con tiempos y licencia para que manden la Petición.
 - Dos `aprobar` a la vez en la misma Escena pueden perder un sí: `aprobado.json` se lee y se reescribe sin cerrojo.
+- El sí a un Previo no caduca al cambiar el código de la Escena: `si_previo` (`gvag/plano.py`) solo compara la entrada de `planos.json`. No pedir el de `faro/cierre` hasta que tenga el día.
 - El tiempo que falta en `estado` se queda corto: no cuenta el arranque de Blender ni la cola de `gvrun`.
+- GVAG-25: los tiempos de cada sonido ya existen (P-59774g, comprobada y cerrada el 2026-12-25). Los da `gvoice timings` de `galivelop-voice-generator`, formato `gvoice.timings/1` (su `docs/api.md`), commit 0680ed0 en `v/marketplace-product`, aún sin llegar a su `main`. El texto tiene que ser justo el que se dice, y los tiempos solo valen para el audio de su huella.
+- Limpieza de disco y memoria (2026-12-26, pedida por la persona): temporales de otros repos movidos a la tarjeta, con enlace en su sitio, y compilación de `galivelop-ade` borrada. Avisos por `gvsd`, solo esperan Acuse: A-tmmzc3, A-as1y95, A-cempqz, A-kp6ndy, A-f0bgmp, A-hx5z27, A-7ntqcf, A-gdtexh, A-zjnnne, A-8m50n1, A-m05w08.
+- GVAG-40: en `mar.mover`, la pendiente hacia +y sale mal en la malla en abanico (se cuela parte de la de x). Arreglo: `por_y = (dz_fila - por_x * dx_fila) / _dy`, con `dx_fila = np.gradient(x, axis=0)`. No se hace ahora porque cambia la imagen ya aprobada.
+- **GVAG-36**, reanudada por la persona (2026-12-27), que pide la versión final de la intro; el vídeo se le entrega para su sí. En `spike/gvag-36-cine` (`574ee68`), con 3 de 6 fijas, relanzar Blender (2,9 GB de RAM) y hacer 18,7, 19,3 y 20,3 y la prueba de desenfoque; revisión de director con Fable y a la persona, con el coste del Render (unas 40 h a 128 muestras, estimado).
+- GVAG-37: en `cierre` 92 la espuma de los pilotes casi no se ve; que la persona lo juzgue en el Previo. El cálculo de la espuma en `mar.py` no tiene test (usa numpy, que el Python del sistema no trae); tampoco la sombra del muelle y el reflejo de los pilotes (`_a_la_sombra`).
+- GVAG-38, leve de la revisión: en `cierre`, la media vuelta esconde la garita detrás del tercer cuerpo y las dos caras a la vista tienen las mismas ventanas abiertas; que la persona lo juzgue en el Previo.
+- GVAG-38, leve de la revisión: los tests de `Haz` miden los ángulos sin el recorte y nada prueba el 78 % y el 91 % de zona barrida; y los marcos de ventana en sombra pueden llevar una raya suelta (`_granito` en `tinta.py`: `juntas=0` no quita `trazo`).
+- GVAG-42, leve de la revisión: `bruma._sumar` y `mar.alumbrar` no tienen test (usan numpy, que el Python del sistema no trae); no se toca el CI por esto.
+- GVAG-41, leve de la revisión, sin arreglar porque cambia la imagen aprobada: en `ola.py` (`_Pieza.poner`) el `lado` del canto celeste se aplica dos veces en `entrada` y la línea sale más fina.
+- GVAG-41, ídem: `borde.alto_pared` aplica `cae(ola)` solo con `c <= 0`; hay un escalón de hasta 76 px, tapado por la espuma.
+- GVAG-41, ídem: en `ola.py` (`_Borbotones.mover`) los borbotones van a una fila entera de la malla y avanzan desigual, de 12 a 24 px; se ve más en tramos largos.
+- GVAG-41, ídem: en `ola.py` (`_Espuma.masas`) el margen `1.3 * r` no cuenta `tuerce` y corta alguna masa.
+- GVAG-41, leve: ningún test pide que el labio rompa más con el tiempo (`rota` en `borde.rotura`).
+- GVAG-7: la carpeta `.trabajo` de las capas entregadas ocupa 653 MB (2026-12-27) y `gvag limpiar` no toca `entregas/`; `docs/ddd.md` dice que los intermedios se borran al aprobar el Plano. Decidirlo cuando vídeo cierre P-m0jhh7.
+- GVAG-7: la Ficha dice `mezcla: sRGB`, pero sus medidas llevan los bordes de la ola sobre el vídeo en luz lineal; todo en sRGB, el peor es el 0,447 % (`cierre` 8). El hilo lo avisa, la Ficha no da la cifra.
+- GVAG-8, anterior a la tarea: en Python 3.11, `gvag aprobar <plano> fotograma --nivel estable 6` sale con «unrecognized arguments: 6» (comprobado con 3.11.18; en el Python del sistema va bien). El número delante de `--nivel` funciona. Arreglo: en `argumentos` de `gvag/cli.py`, recoger también el `n` opcional, como con las listas.

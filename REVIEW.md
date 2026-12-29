@@ -115,3 +115,13 @@ creada.
 ## Reglas del proyecto
 
 <!-- Las rellena el proyecto: lo que nunca se publica, reglas del dominio, accesibilidad, rendimiento, seguridad. -->
+
+- Todo Modelo, textura o movimiento de terceros que use una Escena tiene su licencia y origen apuntados, con permiso de
+  uso comercial y de repo público. (criterio)
+- El repo es público: fotogramas, vídeos, audio y descargas (Blender incluido) no entran en git, ni rutas o datos
+  personales nuevos en lo que se publica. (criterio; `.gitignore` cubre `media/`, `work/`, `*.mp4`, `*.exr`)
+- Los Planos no llevan texto ni logotipos, no imitan a estudios ni personajes ajenos y no representan a personas
+  reales. (criterio)
+- No se lanza un Render entero sin el sí de la persona al Previo y al fotograma. (check: `si_previo` en
+  `gvag/plano.py`, que solo compara `planos.json`: un cambio de código de la Escena no caduca el sí)
+- Todo render pide turno con `gvrun`: la GPU y la CPU se comparten con otros repos. (criterio)

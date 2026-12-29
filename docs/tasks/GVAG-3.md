@@ -2,7 +2,7 @@
 
 **Objetivo:** sacar un fotograma suelto, un Previo o un Render con una orden, sin perder lo hecho si se corta y sin saltarse los síes de la persona.
 
-**Estado:** en marcha.
+**Estado:** hecha (2026-12-25, PR 5).
 
 ## Órdenes
 

@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `gvag-3-ordenes` → PR → `v/0.1.0` |
-| **Fase / tarea** | **GVAG-3** hecha (ficha `docs/tasks/GVAG-3.md`); falta fusionar su PR. Presupuesto de compactaciones: 1 |
-| **Último punto estable** | GVAG-4 fusionada en `v/0.1.0` (PR 4) |
-| **Siguiente paso** | 1) Fusionar el PR de `gvag-3-ordenes` en `v/0.1.0` con el CI en verde. 2) GVAG-5, la Escena del faro, en rama nueva desde `v/0.1.0`: saca las cifras a 1080p |
+| **Rama** | `gvag-5-faro` → PR → `v/0.1.0` |
+| **Fase / tarea** | **GVAG-36**, intro de estudio realista con cámara de cine (ficha `docs/tasks/GVAG-36.md`), pedida por la persona al ver el grabado. **GVAG-5**, hecha y medida; tras el Visionado (GVAG-6), la persona pide GVAG-37 y GVAG-38. Presupuesto de compactaciones: 1 |
+| **Último punto estable** | **GVAG-8 cerrada:** `gvag hoja` y `gvag zona`, revisadas (`6151635...03496b5`, seis hallazgos arreglados en `60ec265`) y probadas con los dos Renders aprobados: zonas del texto con máximo 22 de 40, síes válidos. Antes, GVAG-7: capas entregadas en P-m0jhh7 (`043d149`) |
+| **Siguiente paso** | **0.1.0 hacia `main`** (la persona, 2026-12-29): PR `gvag-5-faro` → `v/0.1.0` y, después, las tres fases y PR `v/0.1.0` → `main`. A `main` solo con su confirmación. P-m0jhh7 ya está cerrada. Revisión de código cubierta por bloques hasta `60ec265`; desde ahí, solo documentación y `zonas.json`. GVAG-36 sigue en `spike/gvag-animar-fija`; el resto, en `gvag-9-encargo` |
 | **Check** | `bash .claude/gw/scripts/check.sh`: verde |
 
 ## Para la próxima publicación
@@ -20,11 +20,11 @@ Nada todavía: la 0.1.0 está en marcha.
 
 ## Hecho (5 últimas)
 
-1. 2026-12-25 — GVAG-3: órdenes propias (`bin/gvag`), probadas con Blender: un Render cortado se reanuda con los mismos píxeles.
-2. 2026-12-25 — GVAG-4: dos fijas de la entrada; la persona elige grabado. Método enviado a `galivelop-image-generator` (P-z3bfyc).
-3. 2026-12-24 — GVAG-1: prueba del Motor; EEVEE principal, Three.js para lo sencillo, Cycles solo fijas.
-4. 2026-12-24 — GVAG-2: roadmap de la 0.0.0 a la 1.0.0 y DDD aprobados; retro de la 0.0.0 aplicada.
-5. 2026-12-24 — DDD borrador 1, investigación de 3D en la Deck, licencias y flujo Galivelop-workflow v0.11.0.
+1. 2026-12-27 — GVAG-8: órdenes `gvag hoja` y `gvag zona`, con los límites de luz del faro; medidos los dos Renders aprobados. No se copia código ajeno.
+2. 2026-12-27 — GVAG-7: orden `gvag capas`, capas de los dos Planos con Ficha y sumas, P-m0jhh7 entregada y revisión de bloque cerrada.
+3. 2026-12-27 — GVAG-6: Render final de los dos Planos en `estable` (150 y 180 fotogramas a 1080p, sin huecos, repetidos ni parpadeo). Falta el Visionado con textos y sonido, que pone vídeo tras la Entrega.
+4. 2026-12-27 — GVAG-38: la Torre de Hércules, rehecha con las proporciones de las fotos, y el haz solo por el cristal; fusionada en `gvag-5-faro`. Faltan los Previos.
+5. 2026-12-26 — GVAG-37: el muelle de `faro/cierre`, rehecho y fusionado en `gvag-5-faro`; falta el sí de la persona al Previo.
 
 ## Pendiente
 
