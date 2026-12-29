@@ -3,9 +3,13 @@ import argparse
 import re
 import sys
 
+from . import biblioteca
 from . import capas
+from . import contrato
 from . import hoja
 from . import limpieza
+from . import marcador
+from . import medidas
 from . import plano as p
 from . import tandas
 from . import zona
@@ -107,6 +111,10 @@ def o_zona(cfg, plano, a):
     zona.medir(Serie(cfg, plano, a.nivel))
 
 
+def o_medidas(cfg, plano, a):
+    medidas.medir(Serie(cfg, plano, a.nivel))
+
+
 def _apuntar(serie, comprobar, que, **si):
     comprobar()  # antes del cerrojo, que crearía la carpeta
     with serie.en_uso():
@@ -194,6 +202,30 @@ def o_limpiar(cfg, _plano, a):
         print("No sobra nada.")
 
 
+def o_encargo(a):
+    print("\n".join(contrato.encargo(a.archivo)))
+
+
+def o_entrega(a):
+    print("\n".join(contrato.entrega(a.ficha, a.encargo, a.carpeta)))
+
+
+def o_biblioteca(a):
+    print("\n".join(biblioteca.biblioteca()))
+
+
+def o_bajar(cfg, _plano, a):
+    biblioteca.bajar(cfg, a.id)
+
+
+def o_marcador(a):
+    marcador.marcador()
+
+
+def o_apuntar(cfg, plano, a):
+    marcador.apuntar(cfg, plano, a.nivel, a.tipo, a.trabajo, a.vueltas, a.nota)
+
+
 def _segundos(texto):
     valor = float(texto)
     if not 0 <= valor <= 86400:
@@ -227,6 +259,8 @@ def argumentos(argv):
     s.add_argument("--zona", action="store_true", help="dibuja las zonas del texto")
     s = orden("zona", "la luz de las zonas del texto", o_zona)
     s.add_argument("--nivel", choices=list(p.niveles()), default=NIVEL)
+    s = orden("medidas", "las Medidas de una Serie entera", o_medidas)
+    s.add_argument("--nivel", choices=list(p.niveles()), default=NIVEL)
     s = orden("aprobar", "apunta el sí de la persona", o_aprobar)
     s.add_argument("que", choices=["previo", "fotograma"])
     s.add_argument("n", type=int, nargs="?")
@@ -235,6 +269,29 @@ def argumentos(argv):
     s = sub.add_parser("limpiar", help="enseña las Series que sobran; las borra con su código")
     s.add_argument("--borrar", metavar="código")
     s.set_defaults(funcion=o_limpiar, plano=None)
+    s = sub.add_parser("encargo", help="comprueba un Encargo (docs/contrato.md)")
+    s.add_argument("archivo", help="JSON, o Markdown con un bloque ```json; «-» lee la entrada")
+    s.set_defaults(funcion=o_encargo, sin_config=True)
+    s = sub.add_parser("entrega", help="comprueba una Entrega (docs/contrato.md)")
+    s.add_argument("ficha", help="<plano>.json, con <plano>.sha256 a su lado")
+    s.add_argument("--encargo", metavar="archivo", help="el Encargo que tiene que cumplir")
+    s.add_argument("--carpeta", metavar="carpeta", help="la de los PNG y el vídeo")
+    s.set_defaults(funcion=o_entrega, sin_config=True)
+    s = sub.add_parser("biblioteca", help="lista las piezas de biblioteca/ y comprueba sus licencias")
+    s.set_defaults(funcion=o_biblioteca, sin_config=True, plano=None)
+    s = s.add_subparsers(metavar="bajar").add_parser("bajar", help="baja los archivos de release a <salida>/descargas/")
+    s.add_argument("id", nargs="?", help="una pieza; sin él, todas")
+    s.set_defaults(funcion=o_bajar, sin_config=False)
+    s = sub.add_parser("marcador", help="comprueba e imprime el Marcador; `marcador apuntar` escribe en él")
+    s.set_defaults(funcion=o_marcador, sin_config=True, plano=None)
+    s = s.add_subparsers(metavar="apuntar").add_parser("apuntar", help="añade o actualiza la fila de un Plano aprobado")
+    s.add_argument("plano", help="<escena>/<plano>")
+    s.add_argument("--tipo", required=True, help="tipo de pieza: entrada, cierre, bucle…")
+    s.add_argument("--nivel", choices=list(p.niveles()), required=True)
+    s.add_argument("--trabajo", metavar="horas")
+    s.add_argument("--vueltas", metavar="n", help="Visionados hasta el sí")
+    s.add_argument("--nota", metavar="1-10", help="solo la pone la persona")
+    s.set_defaults(funcion=o_apuntar, sin_config=False)
     a, sueltos = ap.parse_known_args(argv)
     # Hasta Python 3.12, argparse no recoge los números puestos después de las opciones.
     if sueltos:
@@ -247,10 +304,15 @@ def argumentos(argv):
 def main(argv=None):
     a = argumentos(argv)
     tandas.atender_senales()
+    sin_config = getattr(a, "sin_config", False)
     try:
-        cfg = cargar()
-        comprobar_montaje(cfg)
-        a.funcion(cfg, p.cargar(a.plano) if a.plano else None, a)
+        if sin_config:  # las corre quien pide, en un equipo sin nada de esto
+            sys.stdout.reconfigure(errors="backslashreplace")  # una terminal sin tildes no lo pone en rojo
+            a.funcion(a)
+        else:
+            cfg = cargar()
+            comprobar_montaje(cfg)
+            a.funcion(cfg, p.cargar(a.plano) if a.plano else None, a)
     except Fallo as e:
         print(f"gvag: {e}", file=sys.stderr)
         return e.codigo
@@ -258,7 +320,14 @@ def main(argv=None):
         print(f"gvag: {e}", file=sys.stderr)
         return 1
     except tandas.Cortado as e:
-        print("gvag: cortado; " + ("si una Serie quedó a medio borrar, se termina repitiendo bin/gvag limpiar"
-                                   if a.orden == "limpiar" else "los fotogramas acabados se quedan"), file=sys.stderr)
+        if sin_config:
+            queda = "no se ha comprobado entero"
+        elif a.orden == "limpiar":
+            queda = "si una Serie quedó a medio borrar, se termina repitiendo bin/gvag limpiar"
+        elif a.orden == "biblioteca":
+            queda = "los archivos acabados se quedan"
+        else:
+            queda = "los fotogramas acabados se quedan"
+        print(f"gvag: cortado; {queda}", file=sys.stderr)
         return 128 + e.sig
     return 0

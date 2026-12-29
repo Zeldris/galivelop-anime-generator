@@ -1,0 +1,14 @@
+{
+  "schema": "gvag.pieza/1",
+  "id": "torre-de-hercules",
+  "nombre": "Torre de Hércules",
+  "descripcion": "La torre con su banda en hélice, ventanas, puerta y linterna, sobre sus rocas; modelada a mano por código.",
+  "tipo": "modelo",
+  "origen": "propio",
+  "licencia": "propio",
+  "archivos": [
+    {
+      "ruta": "escenas/faro/torre.py"
+    }
+  ]
+}

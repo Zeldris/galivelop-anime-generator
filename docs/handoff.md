@@ -8,23 +8,23 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/cierre-010`, que sale de `v/0.1.0` → PR → `v/0.1.0`; después, PR `v/0.1.0` → `main` |
-| **Fase / tarea** | **Cierre de la 0.1.0.** GVAG-5, 37, 38 y 41, hechas (Q-52); GVAG-36 pasa a la 0.2.0 (Q-53). GVAG-6, hecha (Q-54). Presupuesto de compactaciones: 1 |
-| **Último punto estable** | **GVAG-8 cerrada:** `gvag hoja` y `gvag zona`, revisadas (`6151635...03496b5`, seis hallazgos arreglados en `60ec265`) y probadas con los dos Renders aprobados: zonas del texto con máximo 22 de 40, síes válidos. Antes, GVAG-7: capas entregadas en P-m0jhh7 (`043d149`) |
-| **Siguiente paso** | Tres fases hechas y retro aplicada; PR #12 (`claude/cierre-010` → `v/0.1.0`) con CI verde, sin fusionar. La persona confirma fusionarlo y prefiere el montaje 3D (Q-54, GVAG-6 hecha, 2026-12-29). Falta: PR `v/0.1.0` → `main` con su confirmación. El sonido de la intro, `P-nza5wd`, sin Entrega. `agent/GVAG-7-capas` se puede borrar cuando la persona lo diga. No mezclar el roadmap de `gvag-9-encargo` sin conservar este cierre |
+| **Rama** | `claude/gvag-9-a-020`, que sale de `claude/tras-010` (`main` más la bitácora) → PR → `v/0.2.0` |
+| **Fase / tarea** | **0.2.0 abierta** (`v/0.2.0`, desde `main`). GVAG-9 a 14, hechas y traídas de `gvag-9-encargo`. Siguen GVAG-36, 44 y 45; GVAG-43 (0.3.0), sin empezar. Presupuesto de compactaciones: 1 |
+| **Último punto estable** | `gvag-9-encargo` (GVAG-9 a 14) fusionada con `main` en `claude/gvag-9-a-020`, check en verde (2026-12-29) |
+| **Siguiente paso** | PR `claude/gvag-9-a-020` → `v/0.2.0` (falta confirmar la fusión). Después: contestar A-7s1jej con tiempos y licencia; recibir la Entrega de P-nza5wd (sonido de la intro); GVAG-36, 44 y 45. GVAG-36 parada en 395 de 539 (solo si la persona lo pide; `noche.sh`; mirar 364-538). Gorhorn: entregado a video-generator (`A-wf6efz`); código en `spike/gvag-animar-fija` (no se fusiona). Antes del Render entero de GVAG-13, excepción en `medidas.json`. `agent/GVAG-7-capas` se puede borrar cuando la persona lo diga |
 | **Check** | `bash .claude/gw/scripts/check.sh`: verde |
 
 ## Para la próxima publicación
 
-Nada todavía: la 0.1.0 está en marcha.
+Nada todavía: la 0.1.0 está en `main` y la 0.2.0 en marcha.
 
 ## Hecho (5 últimas)
 
-1. 2026-12-27 — GVAG-8: órdenes `gvag hoja` y `gvag zona`, con los límites de luz del faro; medidos los dos Renders aprobados. No se copia código ajeno.
-2. 2026-12-27 — GVAG-7: orden `gvag capas`, capas de los dos Planos con Ficha y sumas, P-m0jhh7 entregada y revisión de bloque cerrada.
-3. 2026-12-27 — GVAG-6: Render final de los dos Planos en `estable` (150 y 180 fotogramas a 1080p, sin huecos, repetidos ni parpadeo). Falta el Visionado con textos y sonido, que pone vídeo tras la Entrega.
-4. 2026-12-27 — GVAG-38: la Torre de Hércules, rehecha con las proporciones de las fotos, y el haz solo por el cristal; fusionada en `gvag-5-faro`. Faltan los Previos.
-5. 2026-12-26 — GVAG-37: el muelle de `faro/cierre`, rehecho y fusionado en `gvag-5-faro`; falta el sí de la persona al Previo.
+1. 2026-12-29 — 0.1.0 «El faro» en `main` (PR #13).
+2. 2026-12-28 — GVAG-14: muestra CC0 en la Biblioteca y `biblioteca bajar`.
+3. 2026-12-28 — GVAG-13: el faro en vertical y cuadrado y el cierre de 8 s, hasta fotograma y Previo.
+4. 2026-12-28 — GVAG-12: Marcador de cada Plano (`gvag marcador`); GVAG-10: Medidas completas.
+5. 2026-12-28 — GVAG-11: Biblioteca con licencia y origen (`biblioteca/`, `gvag biblioteca`).
 
 ## Pendiente
 

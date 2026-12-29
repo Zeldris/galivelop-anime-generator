@@ -1,12 +1,15 @@
 """Un árbol del repo de usar y tirar, con `gvrun`, `ffmpeg` y Blender de mentira."""
+import hashlib
 import json
 import os
 import shutil
 import signal
+import struct
 import subprocess
 import sys
 import tempfile
 import unittest
+import zlib
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -60,6 +63,8 @@ acabar()
 
 ESCENA = "VERSION = '1'\n\n\ndef montar(plano, nivel):\n    pass\n"
 ENTRADA = {"frames": 6, "fps": 12, "size": [64, 36], "background": "opaque", "semilla": 1, "tiempos": {"a": 1}}
+ORIGEN = ["Todo propio del proyecto.", "Uso comercial permitido."]
+NIVEL = ["--nivel", "estable"]
 
 
 class Arbol(unittest.TestCase):
@@ -152,3 +157,74 @@ class Arbol(unittest.TestCase):
 
     def pngs(self, serie):
         return sorted(f.name for f in serie.glob("*.png"))
+
+
+class Entrega(Arbol):
+    """Lo común de las dos vías, sin tests."""
+
+    def setUp(self):
+        super().setUp()
+        self.entregas = self.repo / "entregas" / "demo"
+        self.entregas.mkdir(parents=True)
+        (self.entregas / "origen.json").write_text(json.dumps(ORIGEN))
+
+    def aprobar(self):
+        self.bien("previo", "demo/uno")
+        self.bien("aprobar", "demo/uno", "previo")
+        self.bien("fotograma", "demo/uno", "0", *NIVEL)
+        self.bien("aprobar", "demo/uno", "fotograma", "0", *NIVEL)
+
+    def con_render(self):
+        self.aprobar()
+        self.bien("render", "demo/uno", *NIVEL)
+        self.registro.unlink()
+
+    def capas(self, **env):
+        return self.bien("capas", "demo/uno", *NIVEL, **env)
+
+    def no_capas(self, motivo, **env):
+        return self.falla(motivo, "capas", "demo/uno", *NIVEL, **env)
+
+    def destino(self):
+        ruta, = (self.salida / "entregas" / "demo" / "uno").iterdir()
+        return ruta
+
+    def foto(self, carpeta):
+        return {str(f.relative_to(carpeta)): (f.stat().st_mtime_ns, f.read_bytes())
+                for f in carpeta.rglob("*") if f.is_file()}
+
+    def renders(self, capa):
+        return [d for d in self.apuntes("render") if Path(d["ruta"]).parent.name == capa]
+
+    def sin_entrega(self):
+        self.assertEqual([f.name for f in self.entregas.iterdir()], ["origen.json"])
+        self.assertEqual(list(self.salida.glob("entregas/demo/uno/*/sumas.sha256")), [])
+
+    def entregado(self):
+        """Lo que ve vídeo: la entrega sin `.trabajo`, y la Ficha y las sumas de git."""
+        entrega = {k: v for k, v in self.foto(self.destino()).items() if not k.startswith(".trabajo")}
+        return entrega, self.foto(self.entregas)
+
+    def pasa_el_comprobador(self):
+        """Lo que escribe `gvag capas` lo acepta `gvag entrega`, con sus archivos."""
+        self.bien("entrega", str(self.entregas / "uno.json"), "--carpeta", str(self.destino()))
+
+    def sumas_casan(self):
+        sumas = (self.destino() / "sumas.sha256").read_text()
+        for linea in sumas.splitlines():
+            suma, rel = linea.split("  ")
+            self.assertEqual(hashlib.sha256((self.destino() / rel).read_bytes()).hexdigest(), suma, rel)
+        self.assertEqual((self.entregas / "uno.sha256").read_text(), sumas)
+
+
+def requeridas():
+    return set(json.loads((REPO / "gvag" / "esquemas" / "entrega.1.schema.json").read_text())["required"])
+
+
+def png(ancho, alto, color, valor=0):
+    def trozo(tipo, datos):
+        return struct.pack(">I", len(datos)) + tipo + datos + struct.pack(">I", zlib.crc32(tipo + datos))
+
+    filas = (b"\0" + bytes([valor]) * (ancho * {0: 1, 2: 3, 6: 4}[color])) * alto
+    return (b"\x89PNG\r\n\x1a\n" + trozo(b"IHDR", struct.pack(">IIBBBBB", ancho, alto, 8, color, 0, 0, 0))
+            + trozo(b"IDAT", zlib.compress(filas)) + trozo(b"IEND", b""))

@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "gvag.encargo/1",
+  "title": "Encargo: lo que otro repo pide a galivelop-anime-generator",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "para", "marca", "planos"],
+  "properties": {
+    "schema": {"const": "gvag.encargo/1"},
+    "para": {"$ref": "#/$defs/texto", "description": "Para qué vídeo, pantalla o web es"},
+    "fecha": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "Cuándo hace falta; sin ella, sin prisa"},
+    "marca": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nombre"],
+      "properties": {
+        "nombre": {"$ref": "#/$defs/texto"},
+        "aspecto": {"$ref": "#/$defs/texto", "description": "Grabado, realista...; sin él, se decide ante dos fijas"},
+        "colores": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {"$ref": "#/$defs/texto"},
+          "additionalProperties": {"type": "string", "pattern": "^#[0-9a-f]{6}$"}
+        }
+      }
+    },
+    "referencias": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["donde", "que"],
+        "properties": {
+          "donde": {"$ref": "#/$defs/texto", "description": "Ruta o dirección"},
+          "que": {"$ref": "#/$defs/texto", "description": "Qué hay que mirar en ella"}
+        }
+      }
+    },
+    "prohibido": {"type": "array", "items": {"$ref": "#/$defs/texto"}, "description": "Qué no puede salir"},
+    "planos": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/plano"}}
+  },
+  "$defs": {
+    "texto": {"type": "string", "pattern": "\\S"},
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$"},
+    "tramo": {
+      "type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer", "minimum": 0},
+      "description": "[primero, último], en fotogramas contados desde 0, los dos incluidos"
+    },
+    "zona": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nombre", "caja", "tramo", "maximo"],
+      "properties": {
+        "nombre": {"$ref": "#/$defs/texto"},
+        "caja": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "integer", "minimum": 0}, "description": "[x0, y0, x1, y1]"},
+        "tramo": {"$ref": "#/$defs/tramo"},
+        "maximo": {"type": "number", "minimum": 0, "maximum": 255, "description": "Luz máxima, la que mide bin/gvag zona"}
+      }
+    },
+    "plano": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "para", "que_se_ve", "sensacion", "frames", "fps", "size", "background", "duracion_cerrada"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id", "description": "El nombre que llevará el Plano"},
+        "para": {"$ref": "#/$defs/texto", "description": "En qué momento del vídeo o de la página va"},
+        "que_se_ve": {"$ref": "#/$defs/texto"},
+        "sensacion": {"$ref": "#/$defs/texto", "description": "Qué tiene que hacer sentir"},
+        "frames": {"type": "integer", "minimum": 1, "maximum": 100000},
+        "fps": {"type": "integer", "minimum": 1, "maximum": 240},
+        "size": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer", "minimum": 4, "maximum": 16384}},
+        "background": {"enum": ["opaque", "transparent"]},
+        "duracion_cerrada": {"type": "boolean", "description": "false: falta la voz o la música, y solo se hace el Previo"},
+        "bucle": {"type": "boolean", "description": "true: después del último fotograma va otra vez el 0"},
+        "marcas": {
+          "type": "array",
+          "description": "Momentos en los que algo tiene que ocurrir",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["tramo", "que"],
+            "properties": {"tramo": {"$ref": "#/$defs/tramo"}, "que": {"$ref": "#/$defs/texto"}}
+          }
+        },
+        "zonas": {"type": "array", "items": {"$ref": "#/$defs/zona"}, "description": "Lo que tiene que quedar oscuro y liso para un texto"},
+        "capas": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Lo que hace falta por separado; sin ella, el Plano llega en una sola capa",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["nombre", "que"],
+            "properties": {
+              "nombre": {"$ref": "#/$defs/id"},
+              "que": {"$ref": "#/$defs/texto"},
+              "tramo": {"$ref": "#/$defs/tramo", "description": "Sin él, todo el Plano"}
+            }
+          }
+        },
+        "escrito": {
+          "type": "array",
+          "description": "Lo único escrito que puede salir: lo que lleva un objeto. Los rótulos los pone el montaje",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["donde", "texto"],
+            "properties": {"donde": {"$ref": "#/$defs/texto"}, "texto": {"$ref": "#/$defs/texto"}}
+          }
+        }
+      }
+    }
+  }
+}

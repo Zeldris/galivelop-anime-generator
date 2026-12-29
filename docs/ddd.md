@@ -31,7 +31,14 @@ lo necesario para volver a sacarlos.
 | **Medidas** | Control automático que descarta un Plano. No dice si gusta |
 | **Visionado** | La persona mira el Plano y lo aprueba o lo devuelve |
 | **Ficha** | Lo que acompaña a cada Plano: Motor y versión, Escena, semilla, Nivel, tiempos, licencia de cada Modelo y Medidas |
-| **Biblioteca** | Los Modelos y Personajes aprobados. Se mira antes de hacer uno nuevo |
+| **Biblioteca** | Los Modelos, Personajes, texturas y movimientos aprobados, con su licencia. Se mira antes de hacer uno nuevo |
+
+La Biblioteca está en [`biblioteca/`](../biblioteca/), una ficha `<id>.json` por pieza (Modelo, Personaje, textura o movimiento) con su origen, su
+licencia y sus archivos; el formato lo fija [`pieza.1.schema.json`](../gvag/esquemas/pieza.1.schema.json). `bin/gvag biblioteca` las lista y falla
+si algo no tiene licencia apuntada. Para añadir una se escribe su ficha: origen `propio` con licencia `propio`, o la dirección `https://` de donde
+sale con `CC0-1.0` o `CC-BY-4.0` (esta, con `autor`). Lo pequeño y propio va en git (solo `ruta`, 1 MB de tope por archivo); lo pesado, en una
+release (`ruta`, `url` y `sha256`; la `url`, por `https://`, puede ser la de la fuente), y `bin/gvag biblioteca bajar [id]` lo deja en
+`<salida>/descargas/<ruta>`, con la suma comprobada.
 
 **Montaje**, **rótulo**, **guion gráfico** y **entrega del vídeo** son palabras de `galivelop-video-generator`: aquí no se usan para otra cosa.
 
@@ -95,12 +102,12 @@ renderiza es de quien lo hace.
 
 ## 7. Contrato con quien pide
 
-**Encargo**, por Plano: `id`, para qué escena del vídeo, qué se ve y qué tiene que hacer sentir, `frames` y `fps`, `size`, `background` (`opaque` o
-`transparent`), marca, referencias, marcas de tiempo a las que algo tiene que ocurrir (un golpe de música, una sílaba), fecha y qué no puede salir.
+Cómo pedir y cómo comprobar: [`contrato.md`](contrato.md). Los campos los fijan los esquemas, y solo ellos: el **Encargo**, en
+[`encargo.1.schema.json`](../gvag/esquemas/encargo.1.schema.json); la Ficha de la **Entrega**, en
+[`entrega.1.schema.json`](../gvag/esquemas/entrega.1.schema.json).
 
-**Entrega**, por Plano: los fotogramas en PNG numerados desde 0, su Ficha, un vídeo ligero para verlo y, si sirve de fondo a un rótulo, la zona que
-queda lisa. Los fotogramas van fuera de git, en una carpeta del equipo con sus sumas sha256 (D-15); en el commit que entrega `gvsd` van la Ficha y la Escena, porque `gvsd`
-solo entrega lo que está en git.
+La Entrega son los fotogramas en PNG numerados desde 0, su Ficha y un vídeo ligero para verlo. Los fotogramas van fuera de git, en una carpeta del
+equipo con sus sumas sha256 (D-15); en el commit que entrega `gvsd` van la Ficha y la Escena, porque `gvsd` solo entrega lo que está en git.
 
 Quien pide manda la duración cerrada **después** de tener la voz y la música: rehacer un Plano por medio segundo puede costar otra noche.
 
@@ -109,8 +116,30 @@ Quien pide manda la duración cerrada **después** de tener la voz y la música:
 **Medidas** (las hace un script): número de fotogramas y tamaño exactos; ninguno vacío, repetido por error o a medias; sin saltos bruscos de luz entre
 fotogramas seguidos; ruido por debajo de un umbral; bordes limpios en los transparentes; mismo resultado al repetir un fotograma suelto.
 
+`bin/gvag medidas <plano> [--nivel]` mira una Serie entera y sale en rojo si algo se pasa (lo de repetir un fotograma suelto no lo mira):
+
+| Medida | Qué cifra | Límite | faro/entrada | faro/cierre |
+|---|---|---|---|---|
+| fotogramas | PNG entero, del tamaño del Nivel, ninguno con los píxeles del anterior | 0 repetidos | 0 | 0, con el 1 excluido |
+| vacios | negro liso (píxel más claro hasta 2) o, en transparentes, alfa todo a 0 | 0 | 0 | 0 |
+| pico | lo que un solo fotograma se aparta en luz media de sus dos vecinos | 10 | 2.48 (el 130) | 5.47 (el 20) |
+| saltos | cambio de luz media (0-255) entre seguidos | 30 | 14.17 (el 136, la ola) | 22.03 (el 8, la ola) |
+| parpadeo | lo que la luz sube y baja en tres saltos seguidos de signo alterno | 0.5 | 0.00 | 0.00 |
+| ruido | sigma de Immerkaer (0-255); el valor absoluto se recorta en 255 | 3 | 0.88 (el 138) | 0.97 (el 106) |
+| restos (transparentes) | fracción de píxeles con 0 < alfa < 8 | 0.01 | sin calibrar | sin calibrar |
+| bucle (`"bucle": true` en `medidas.json`) | cambio de píxeles del último al 0, en veces el mayor entre seguidos | 1.2 | sin calibrar | sin calibrar |
+
+Cifras de los dos Renders aprobados en `estable` (2026-12-28). El `cierre` empieza con la pantalla tapada por un color liso y sus fotogramas 0 y 1
+son iguales, a propósito: `escenas/faro/medidas.json` excluye el 1 de los repetidos. Un `medidas.json` en la carpeta de la Escena cambia los límites
+de un Plano y excluye tramos por medida: `saltos` (un salto cuenta en el fotograma al que llega; también quedan fuera de la referencia del bucle),
+`repetidos`, `vacios` y `pico`. Ejemplo: `{"entrada": {"limites": {"saltos": 40}, "excluidos": {"saltos": [[114, 149]]}}}`.
+
 **Marcador:** una tabla en `docs/records/` con cada Plano hecho: tipo de pieza, Nivel, segundos por fotograma, vueltas hasta el sí y nota de la persona
-(1 a 5). Es lo que dirá en qué es fuerte el estudio y en qué no, y cuál es el **mínimo estable**: el Nivel más barato que la persona aprueba.
+(1 a 10). Es lo que dirá en qué es fuerte el estudio y en qué no, y cuál es el **mínimo estable**: el Nivel más barato que la persona aprueba.
+
+Está en [`docs/records/marcador.md`](records/marcador.md). Se mira con `bin/gvag marcador`, que además la comprueba, y se apunta con
+`bin/gvag marcador apuntar <plano> --tipo T --nivel estable|alto [--trabajo H] [--vueltas V] [--nota 1-10]` (ver
+[`GVAG-12`](tasks/GVAG-12.md)). La nota la pone solo la persona; lo que no se sabe es `—`.
 
 ## 9. Lo que hace falta
 
@@ -149,7 +178,7 @@ versión que compara las tres vías de Personaje, y la 5 está contestada (D-11)
 
 1. **¿Cabe el 3D en la marca?** Contestada (D-19): sí, en vídeo y con reglas.
 2. **¿Qué aspecto tiene la casa?** Contestada para Galivelop (D-18): grabado. Cada marca tiene el suyo (D-8).
-3. **¿Los archivos de Modelo van en git?** Propuesta: en git, las Escenas como código y los Modelos propios pequeños; lo pesado, en una release.
+3. **¿Los archivos de Modelo van en git?** Contestada (Q-45): en git, las Escenas como código y los Modelos propios pequeños; lo pesado, en una release.
 4. **¿Quién es el primer Personaje?** Propuesta: ninguno hasta la 0.4.0, y que nazca de un encargo.
 5. **¿El nombre se queda?** «Anime» se entiende como animación japonesa, y aquí cabe toda la animación. Propuesta: dejarlo si gusta; cambiarlo cuesta poco
    ahora y más cuando lo pidan otros repos.

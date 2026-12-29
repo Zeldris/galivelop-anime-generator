@@ -10,7 +10,6 @@ from mathutils import Matrix, Vector
 
 import bruma
 import optica
-import tiempos
 import tinta
 import torre
 from torre import LAMPARA
@@ -45,7 +44,7 @@ def rayos(toma, x, v, primero, ultimo):
 
     Cada uno guarda su `giro`: el recorte no mueve los trazos.
     """
-    linterna, lista = tiempos.LINTERNA[toma], []
+    linterna, lista = optica.LINTERNA[toma], []
     for i in range(RAYOS + 1):
         s = primero + (ultimo - primero) * i / RAYOS
         (px, py), hacia = optica.rayo_del_haz(linterna, v.angulo, v.medio, torre.radio_del_haz(), s)
@@ -58,7 +57,7 @@ def rayos(toma, x, v, primero, ultimo):
 def foco(toma, x, v, primero, ultimo):
     """(eje, abertura, energía) del foco, abierto lo justo para llegar al agua tan ancho como lo que se ve."""
     ojo = (x, -optica.DISTANCIA, optica.OJO)
-    eje, medio = optica.cono(ojo, lambda px, py: optica.rayo(toma, x, px, py), tiempos.LINTERNA[toma],
+    eje, medio = optica.cono(ojo, lambda px, py: optica.rayo(toma, x, px, py), optica.LINTERNA[toma],
                              v.angulo + v.medio * (primero + ultimo) / 2, v.medio * (ultimo - primero) / 2)
     agua = min(optica.LAMPARA[2] / max(-eje[2], 1e-6), LARGO)
     abre = 2 * math.atan(math.tan(medio) * agua / (agua - optica.SALIDA))
@@ -95,7 +94,7 @@ def _alumbrar(toma, x, v, primero, ultimo):
 def _por_el_cristal(m, toma, x, v):
     """La lámina de `cierre`, recortada por la cúpula y la galería."""
     arriba, abajo = ([optica.proyecta(toma, x, p) for p in puntos] for puntos in _ventana)
-    sale = optica.abertura(tiempos.LINTERNA[toma], v.angulo, v.medio, torre.radio_del_haz(), arriba, abajo)
+    sale = optica.abertura(optica.LINTERNA[toma], v.angulo, v.medio, torre.radio_del_haz(), arriba, abajo)
     _haz.hide_render = sale is None or v.haz == 0
     _foco.data.energy = 0.0
     if not _haz.hide_render:

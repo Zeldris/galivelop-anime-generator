@@ -1,63 +1,24 @@
 import hashlib
 import json
 import shutil
-import struct
 import sys
 import tempfile
 import unittest
-import zlib
 from unittest import mock
 from pathlib import Path
 
-from dobles import ENTRADA, REPO, Arbol
+from dobles import ENTRADA, NIVEL, ORIGEN, REPO, Entrega, png, requeridas
 
 sys.path.insert(0, str(REPO))
 from gvag import capas  # noqa: E402
 
-ORIGEN = ["Todo propio del proyecto.", "Uso comercial permitido."]
 CON_OLA = dict(ENTRADA, tiempos={"ola": [3, 5]})
-NIVEL = ["--nivel", "estable"]
 
 
-class Capas(Arbol):
+class Capas(Entrega):
     def setUp(self):
         super().setUp()
         self.planos({"uno": CON_OLA})
-        self.entregas = self.repo / "entregas" / "demo"
-        self.entregas.mkdir(parents=True)
-        (self.entregas / "origen.json").write_text(json.dumps(ORIGEN))
-
-    def aprobar(self):
-        self.bien("previo", "demo/uno")
-        self.bien("aprobar", "demo/uno", "previo")
-        self.bien("fotograma", "demo/uno", "0", *NIVEL)
-        self.bien("aprobar", "demo/uno", "fotograma", "0", *NIVEL)
-
-    def con_render(self):
-        self.aprobar()
-        self.bien("render", "demo/uno", *NIVEL)
-        self.registro.unlink()
-
-    def capas(self, **env):
-        return self.bien("capas", "demo/uno", *NIVEL, **env)
-
-    def no_capas(self, motivo, **env):
-        return self.falla(motivo, "capas", "demo/uno", *NIVEL, **env)
-
-    def destino(self):
-        ruta, = (self.salida / "entregas" / "demo" / "uno").iterdir()
-        return ruta
-
-    def foto(self, carpeta):
-        return {str(f.relative_to(carpeta)): (f.stat().st_mtime_ns, f.read_bytes())
-                for f in carpeta.rglob("*") if f.is_file()}
-
-    def renders(self, capa):
-        return [d for d in self.apuntes("render") if Path(d["ruta"]).parent.name == capa]
-
-    def sin_entrega(self):
-        self.assertEqual([f.name for f in self.entregas.iterdir()], ["origen.json"])
-        self.assertEqual(list(self.salida.glob("entregas/demo/uno/*/sumas.sha256")), [])
 
     def test_sin_los_sies_se_niega(self):
         self.no_capas("el sí del Previo (falta)")
@@ -93,6 +54,7 @@ class Capas(Arbol):
             self.assertEqual(sorted(f.name for f in (destino / capa).iterdir()), esperados, capa)
         self.assertEqual([d["recurso"] for d in self.apuntes("gvrun")], ["gpu"] * 4 + ["cpu"])
         self.assertEqual(self.foto(serie), antes)
+        self.pasa_el_comprobador()
         self.assertIn("sí del fotograma: válido", self.bien("estado", "demo/uno"))
         self.assertIn("sí del Previo: válido", self.bien("estado", "demo/uno"))
 
@@ -207,11 +169,6 @@ class Capas(Arbol):
         self.assertEqual([d["n"] for d in self.apuntes("mezcla")], list(range(6)))
         self.assertEqual(self.foto(self.destino() / ".trabajo" / "fondo"), crudas)
 
-    def entregado(self):
-        """Lo que ve vídeo: la entrega sin `.trabajo`, y la Ficha y las sumas de git."""
-        entrega = {k: v for k, v in self.foto(self.destino()).items() if not k.startswith(".trabajo")}
-        return entrega, self.foto(self.entregas)
-
     def otra_mezcla(self):
         """Cambia el código de mezcla; devuelve cómo volver al de antes."""
         guion = self.repo / "gvag" / "mezcla_capas.py"
@@ -221,13 +178,6 @@ class Capas(Arbol):
 
     def mezclas(self):
         return sorted(f.name for f in (self.destino() / ".trabajo").glob("mezcla-*") if f.is_dir())
-
-    def sumas_casan(self):
-        sumas = (self.destino() / "sumas.sha256").read_text()
-        for linea in sumas.splitlines():
-            suma, rel = linea.split("  ")
-            self.assertEqual(hashlib.sha256((self.destino() / rel).read_bytes()).hexdigest(), suma, rel)
-        self.assertEqual((self.entregas / "uno.sha256").read_text(), sumas)
 
     def test_otra_mezcla_que_no_pasa_no_toca_lo_entregado(self):
         self.con_render()
@@ -325,6 +275,45 @@ class Capas(Arbol):
         self.no_capas("solo se sacan de un Plano opaco")
         self.sin_entrega()
 
+    def test_una_ola_mal_escrita_es_un_fallo(self):
+        for mala in (None, [], [3], [5, 3], [3, 6], "3-5"):
+            with self.subTest(mala=mala):
+                self.planos({"uno": dict(ENTRADA, tiempos={"ola": mala})})
+                self.con_render()
+                self.no_capas("«tiempos.ola» está mal escrita; es [primero, último], dos enteros con "
+                              "0 <= primero < último <= 5")
+                self.sin_entrega()
+
+    def test_la_ficha_lleva_las_claves_del_esquema_y_las_zonas(self):
+        zonas = [{"nombre": "titulo", "caja": [8, 4, 40, 20], "tramo": [1, 3], "maximo": 100}]
+        (self.escena / "zonas.json").write_text(json.dumps({"uno": zonas}))
+        self.con_render()
+        self.capas()
+        ficha = json.loads((self.entregas / "uno.json").read_text())
+        self.assertEqual(set(ficha), requeridas())
+        self.assertEqual((ficha["schema"], ficha["background"], ficha["zonas"]), ("gvag.entrega/1", "opaque", zonas))
+        self.assertEqual(ficha["carpeta"], f"entregas/demo/uno/{self.destino().name}")
+
+    def test_un_origen_mal_escrito_para_antes_de_sacar_nada(self):
+        self.con_render()
+        (self.entregas / "origen.json").write_text("{}")
+        self.no_capas("origen.json: tiene que ser una lista de uno o más textos, no vacíos")
+        self.assertEqual(self.apuntes("gvrun"), [])
+        self.assertFalse((self.salida / "entregas").exists())
+
+    def test_una_ficha_del_formato_viejo_se_rehace_sin_blender(self):
+        self.con_render()
+        self.capas()
+        ruta = self.entregas / "uno.json"
+        vieja = json.loads(ruta.read_text())
+        for clave in ("schema", "background", "carpeta", "zonas"):
+            del vieja[clave]
+        ruta.write_text(json.dumps(vieja))
+        self.registro.unlink()
+        self.capas()
+        self.assertEqual(self.apuntes("gvrun"), [])
+        self.assertEqual(set(json.loads(ruta.read_text())), requeridas())
+
     def test_del_previo_no_salen_capas(self):
         self.falla("las capas salen de un Render", "capas", "demo/uno", "--nivel", "previo")
         self.assertFalse(self.salida.exists())
@@ -339,20 +328,6 @@ class Capas(Arbol):
         self.no_capas("se empezaron con otro código")
         self.assertEqual(self.foto(self.destino()), antes)
         self.assertEqual(self.apuntes("gvrun"), [])
-
-    def test_un_plano_sin_ola_no_tiene_capas(self):
-        self.planos({"uno": ENTRADA})
-        self.con_render()
-        self.no_capas("le falta «tiempos.ola»")
-
-
-def png(ancho, alto, color):
-    def trozo(tipo, datos):
-        return struct.pack(">I", len(datos)) + tipo + datos + struct.pack(">I", zlib.crc32(tipo + datos))
-
-    filas = (b"\0" * (1 + ancho * {0: 1, 2: 3, 6: 4}[color])) * alto
-    return (b"\x89PNG\r\n\x1a\n" + trozo(b"IHDR", struct.pack(">IIBBBBB", ancho, alto, 8, color, 0, 0, 0))
-            + trozo(b"IDAT", zlib.compress(filas)) + trozo(b"IEND", b""))
 
 
 class Comprobar(unittest.TestCase):

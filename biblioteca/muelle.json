@@ -1,0 +1,14 @@
+{
+  "schema": "gvag.pieza/1",
+  "id": "muelle",
+  "nombre": "Muelle con la consola",
+  "descripcion": "Muelle de madera con tablas, pilotes, largueros y maromas, y encima una consola portátil sin logotipos ni letras.",
+  "tipo": "modelo",
+  "origen": "propio",
+  "licencia": "propio",
+  "archivos": [
+    {
+      "ruta": "escenas/faro/muelle.py"
+    }
+  ]
+}

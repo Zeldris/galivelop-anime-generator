@@ -1,0 +1,27 @@
+{
+  "schema": "gvag.pieza/1",
+  "id": "kaykit-farol-de-poste",
+  "nombre": "KayKit: farol en un poste",
+  "descripcion": "Utilería, del paquete Halloween Bits 1.0.",
+  "tipo": "modelo",
+  "origen": "https://github.com/KayKit-Game-Assets/KayKit-Halloween-Bits-1.0",
+  "autor": "Kay Lousberg",
+  "licencia": "CC0-1.0",
+  "archivos": [
+    {
+      "ruta": "taller/kaykit-farol-de-poste/post_lantern.gltf",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Halloween-Bits-1.0/6dc69bf6b2fa766a985754f35ec6a0324090e6c6/addons/kaykit_halloween_bits/Assets/gltf/post_lantern.gltf",
+      "sha256": "e2db415a575458f7c4077ed45349d33327a2f431479123e2b276736484dd45bb"
+    },
+    {
+      "ruta": "taller/kaykit-farol-de-poste/post_lantern.bin",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Halloween-Bits-1.0/6dc69bf6b2fa766a985754f35ec6a0324090e6c6/addons/kaykit_halloween_bits/Assets/gltf/post_lantern.bin",
+      "sha256": "4fe74fc99942043312a311e013d0d9e82135b896f4c7ab6289abbc93738638b8"
+    },
+    {
+      "ruta": "taller/kaykit-farol-de-poste/halloweenbits_texture.png",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Halloween-Bits-1.0/6dc69bf6b2fa766a985754f35ec6a0324090e6c6/addons/kaykit_halloween_bits/Assets/gltf/halloweenbits_texture.png",
+      "sha256": "1e671e9b176b290a35ce8f5f22c773b3f5e9c7a9cf0e1991de51e44dd3a23e7c"
+    }
+  ]
+}
