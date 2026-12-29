@@ -233,4 +233,28 @@ Mirado en hojas de contacto, no en reproducción: la ola se lee como agua; sin s
 
 - **Esta, 3D y de cine:** vídeos animados de calidad.
 - **La de la Torre de Hércules en grabado** (entrada corta de P-m0jhh7): todo lo demás, lo formativo o informativo (tutoriales, demos).
-- Sonido con licencia libre para uso comercial: aprobado. Una versión corta de la de cine (~8 s) es propuesta nuestra, sin decidir.
+- Sonido con licencia libre para uso comercial: aprobado. No hay versión corta: la intro es la que es (la persona, 2026-12-29).
+
+## Sonido (2026-12-29)
+
+`gvag-36/final-v1/intro-v1-sonido.mp4` en la carpeta de salidas: el Render aprobado, con el vídeo copiado sin recodificar y audio AAC a 48 kHz. -16,1 LUFS integrados, pico
+-1,8 dBTP, fundidos de entrada y salida. La mezcla se rehace con `python3 -I gvag-36/sonido/mezcla.py`. **Falta que la persona la escuche**; colocación comprobada con
+`ebur128` y espectrograma, no de oído.
+
+Todo de Freesound, versión MP3 de escucha (sin cuenta), con licencia CC0 1.0 comprobada en la página de cada sonido. Nada sintetizado: la tensión previa al destello
+es el golpe puesto del revés. Sin música.
+
+| Uso | Archivo | Autor | URL | Licencia |
+|---|---|---|---|---|
+| Mar de noche | Waves crashing on a rocky shore - Reunion Island | nyoz | https://freesound.org/people/nyoz/sounds/615750/ | CC0 |
+| Agua junto a la barca | waterfront rocky seashore waves close | teatov | https://freesound.org/people/teatov/sounds/830368/ | CC0 |
+| Crujido de la barca | 080101-rowing boat various paddles creak6-M | martian | https://freesound.org/people/martian/sounds/234361/ | CC0 |
+| Destello y golpe de la ola | Cinematic Impact | deleted_user_3277771 | https://freesound.org/people/deleted_user_3277771/sounds/177242/ | CC0 |
+| Retumbo de letras y ola | bass rumble deep subterranean subsonic | kyles | https://freesound.org/people/kyles/sounds/453405/ | CC0 |
+| Letras que salen y rompiente | waterFLOSH | PPWEISS | https://freesound.org/people/PPWEISS/sounds/161717/ | CC0 |
+| Chorreo de las letras | Water Pouring Onto Stone | TheWoodlandNomad | https://freesound.org/people/TheWoodlandNomad/sounds/363119/ | CC0 |
+| Ola que crece | Raging Ocean from the Cliffside in Big Lagoon, CA 2 | CVLTIV8R | https://freesound.org/people/CVLTIV8R/sounds/859143/ | CC0 |
+| Rompiente y espuma | Beach Waves Crashing and Fizzing | flumpytripod | https://freesound.org/people/flumpytripod/sounds/845414/ | CC0 |
+| Gaviotas | Möwen | schneidi67 | https://freesound.org/people/schneidi67/sounds/394373/ | CC0 |
+| Gaviotas | seagull 2 fx | Snapper4298 | https://freesound.org/people/Snapper4298/sounds/166710/ | CC0 |
+| Gaviotas | seagulls | nthnlsctt | https://freesound.org/people/nthnlsctt/sounds/561797/ | CC0 |
