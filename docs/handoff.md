@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/gvag-44-ola`, que sale de `claude/gvag-9-a-020`, que sale de `claude/tras-010` (`main` más la bitácora) → PR → `v/0.2.0` |
+| **Rama** | `claude/gvag-45-entrada`, que sale de `claude/gvag-44-ola` → PR → `v/0.2.0` |
 | **Fase / tarea** | **0.2.0 abierta** (`v/0.2.0`, desde `main`). GVAG-9 a 14, hechas y traídas de `gvag-9-encargo`. Siguen GVAG-36, 44, 45 y 46; GVAG-43 (0.3.0), sin empezar. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | `gvag-9-encargo` (GVAG-9 a 14) fusionada con `main` en `claude/gvag-9-a-020`, check en verde (2026-12-29) |
-| **Siguiente paso** | GVAG-44 hecha y fusionada en `v/0.2.0` (PR #15, confirmado por la persona, 2026-12-29). La bitácora al día está en `claude/gvag-44-ola`. Después: Entrega de P-nza5wd (sonido de la intro); GVAG-36 (parada en 395 de 539, solo si la persona lo pide; `noche.sh`; mirar 364-538) y GVAG-45; GVAG-46 cuando lleguen los dibujos (2027-01-10). Gorhorn entregado (`A-wf6efz`); `spike/gvag-animar-fija` no se fusiona. Antes del Render entero de GVAG-13, excepción en `medidas.json`. `agent/GVAG-7-capas` se puede borrar cuando la persona lo diga |
+| **Siguiente paso** | GVAG-45 diagnosticada (`docs/tasks/GVAG-45.md`): esperar la respuesta de la persona en `docs/questions.md` y probar el arranque del haz con Previo. Antes: GVAG-44 hecha y fusionada en `v/0.2.0` (PR #15, confirmado por la persona, 2026-12-29). La bitácora al día está en `claude/gvag-44-ola`. Después: Entrega de P-nza5wd (sonido de la intro); GVAG-36 (parada en 395 de 539, solo si la persona lo pide; `noche.sh`; mirar 364-538) y GVAG-45; GVAG-46 cuando lleguen los dibujos (2027-01-10). Gorhorn entregado (`A-wf6efz`); `spike/gvag-animar-fija` no se fusiona. Antes del Render entero de GVAG-13, excepción en `medidas.json`. `agent/GVAG-7-capas` se puede borrar cuando la persona lo diga |
 | **Check** | `bash .claude/gw/scripts/check.sh`: verde |
 
 ## Para la próxima publicación
