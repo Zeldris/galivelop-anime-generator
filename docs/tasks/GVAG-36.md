@@ -269,3 +269,5 @@ La persona oyó la primera: «un ruido raro de fondo, parece una gallina» y «a
 - **Letras:** cada una con golpe grave, salida de agua y cascada de 1,75 s, con paneo de izquierda a derecha y tono distinto; rompen a los 7,81, 8,37, 8,93, 9,68 (I y GV), 10,03, 10,57,
   11,11, 11,63 y 12,13 s (`guion.py` y fotogramas). El resto baja mientras salen. Sobre el fondo (>150 Hz): golpe de +10,5 a +15,8 dB y cascada de +8,6 a +13,7 dB.
 - **Sintetizado:** el golpe grave de cada letra (seno descendente, `aevalsrc`). Las demás fuentes son las de la tabla.
+
+**El sonido no se hace aquí (la persona, 2026-12-29):** es de `galivelop-music-generator`. Las mezclas de la sección «Sonido» no se usan.
