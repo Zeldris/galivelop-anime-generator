@@ -69,7 +69,8 @@ creada.
 
 - Un componente que los tests sustituyen por un doble (fake, mock, stub) tiene también una prueba de humo contra el
   real: arrancarlo y hacer una llamada de punta a punta. Se omite en local si falta el real y falla en el CI.
-  (criterio)
+  Excepción razonada: Blender y la GPU no están en el CI (la ficha GVAG-3 pide un CI sin ellos); su prueba de verdad se
+  hace en la máquina y se apunta en la ficha de la tarea. (criterio)
 - Un test no depende de que exista lo que comprueba (`if (existsSync(...))`, `if os.path.exists(...)`): si falta, el
   test falla o se marca pendiente a la vista, no se apaga en silencio. (criterio)
 
@@ -114,3 +115,13 @@ creada.
 ## Reglas del proyecto
 
 <!-- Las rellena el proyecto: lo que nunca se publica, reglas del dominio, accesibilidad, rendimiento, seguridad. -->
+
+- Todo Modelo, textura o movimiento de terceros que use una Escena tiene su licencia y origen apuntados, con permiso de
+  uso comercial y de repo público. (criterio)
+- El repo es público: fotogramas, vídeos, audio y descargas (Blender incluido) no entran en git, ni rutas o datos
+  personales nuevos en lo que se publica. (criterio; `.gitignore` cubre `media/`, `work/`, `*.mp4`, `*.exr`)
+- Los Planos no llevan texto ni logotipos, no imitan a estudios ni personajes ajenos y no representan a personas
+  reales. (criterio)
+- No se lanza un Render entero sin el sí de la persona al Previo y al fotograma. (check: `si_previo` en
+  `gvag/plano.py`, que solo compara `planos.json`: un cambio de código de la Escena no caduca el sí)
+- Todo render pide turno con `gvrun`: la GPU y la CPU se comparten con otros repos. (criterio)

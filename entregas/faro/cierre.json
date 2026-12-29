@@ -1,0 +1,109 @@
+{
+  "escena": "faro",
+  "plano": "cierre",
+  "motor": {
+    "version": "5.2.6",
+    "controlador": "vulkan"
+  },
+  "huella": "befe64ecd4cd",
+  "nivel": "estable",
+  "valores": {
+    "porcentaje": 100,
+    "muestras": 16
+  },
+  "semilla": 7,
+  "size": [
+    1920,
+    1080
+  ],
+  "fps": 30,
+  "frames": 180,
+  "tiempos": {
+    "toma": "cierre",
+    "linterna": [
+      78,
+      96
+    ],
+    "barrido": [
+      87,
+      128
+    ],
+    "haz": {
+      "desde": 205,
+      "hasta": 124,
+      "medio": 6
+    },
+    "apaga": [
+      147,
+      168
+    ],
+    "ola": [
+      0,
+      23
+    ],
+    "anochece": [
+      78,
+      110
+    ],
+    "gaviotas": [
+      12,
+      85
+    ]
+  },
+  "segundos_por_fotograma": 3.29,
+  "capas": {
+    "fondo": {
+      "desde": 0,
+      "hasta": 179,
+      "color": "RGB"
+    },
+    "haz": {
+      "desde": 0,
+      "hasta": 179,
+      "color": "RGBA"
+    },
+    "ola": {
+      "desde": 0,
+      "hasta": 23,
+      "color": "RGBA"
+    },
+    "ola-mascara": {
+      "desde": 0,
+      "hasta": 23,
+      "color": "gris"
+    },
+    "ola-borde": {
+      "desde": 0,
+      "hasta": 23,
+      "color": "gris"
+    }
+  },
+  "video": "video.mp4",
+  "montaje": {
+    "orden": [
+      "fondo",
+      "haz",
+      "vídeo, donde ola-mascara es blanca",
+      "ola"
+    ],
+    "alfa": "recto",
+    "mezcla": "sRGB",
+    "ola sobre el vídeo": "sus bordes a medias casan con el Render en luz lineal",
+    "ola-borde": "blanco en el canto, para teñirlo"
+  },
+  "medidas": {
+    "tope_pct_a_mas_de_2": 0.05,
+    "peor_pct_a_mas_de_2": 0.04036,
+    "peor_fotograma": 8,
+    "maximo": 39
+  },
+  "sumas_sha256": "02c160869dd76b96cf786d57cad2d8a4733a5fbee0d4620538701915e00aee0e",
+  "origen": [
+    "Toda la geometría, los materiales y el movimiento son propios del proyecto, hechos a mano en código.",
+    "No lleva ningún Modelo, textura, fotografía ni movimiento de terceros: las fotos de Wikimedia Commons solo se miraron.",
+    "El faro está modelado a partir de la Torre de Hércules (A Coruña), obra del siglo XVIII.",
+    "La consola es una portátil genérica dibujada a mano, sin logotipos ni rótulos.",
+    "Uso comercial, público y continuado permitido por el dueño del proyecto para los vídeos de Galivelop.",
+    "Blender es GPL, y eso no afecta a las imágenes que saca."
+  ]
+}

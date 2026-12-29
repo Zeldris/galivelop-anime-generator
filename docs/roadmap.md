@@ -10,7 +10,7 @@
 - Lo que un guion pueda hacer siempre igual se hace con un guion y su test; una skill queda solo para lo que pide criterio.
 - Si falta un contenido, primero se mira en los demás repos y luego se pide por `gvsd`.
 
-## 0.0.0 «Base»
+## `0.0.0` «Base»
 
 **Hecho cuando** el DDD y este roadmap están aprobados y en `main`.
 
@@ -18,34 +18,43 @@
 |---|---|---|
 | GVAG-2 | Roadmap, DDD al día e investigación de técnicas, skills y repos | hecha |
 
-## 0.1.0 «El faro» (piloto)
+## `0.1.0` «El faro» (piloto)
 
 **Hecho cuando** `galivelop-video-generator` recibe la entrada y el cierre de P-m0jhh7, la persona los prefiere a la pareja 2D, y se sabe cuánto ha costado cada aspecto.
 
 | ID | Tarea | Estado |
 |---|---|---|
-| GVAG-1 | Prueba del Motor: el mismo faro plano, en grabado y realista con EEVEE, más Three.js y un fijo en Cycles. Segundos, memoria y si dos Renders salen iguales. Confirmar antes la suma del paquete de Blender | pendiente |
-| GVAG-3 | Órdenes propias: fotograma suelto, Previo y Render por tandas cortas que se reanudan, con turno de `gvrun`. Carpeta de salida configurable, en la tarjeta SD, y orden de limpieza que enseña lo que va a borrar | pendiente |
-| GVAG-4 | Dos fijas de la entrada (grabado y realista): la persona elige el aspecto de Galivelop y si el 3D cabe en su marca | pendiente |
-| GVAG-5 | Escena del faro: torre, rocas, mar que se mueve, haz que ilumina y ola, con los tiempos como datos | pendiente |
-| GVAG-6 | Previo de los dos Planos y Visionado con los textos y el sonido de vídeo | pendiente |
-| GVAG-7 | Render por capas (`fondo`, `haz`, `ola`), Ficha y comprobación de número, tamaño y repetidos; Entrega de P-m0jhh7 | pendiente |
-| GVAG-8 | Taller: guiones propios con tests a partir de lo que sirva de `scenario-labs/skills` y `EL4CTEO/blender-skills` (revisión por hojas de imágenes, encuadre, tandas), leído entero, con el commit fijado y su licencia. Skill `gvag-` solo si queda algo que pida criterio | pendiente |
+| GVAG-1 | Prueba del Motor: el mismo faro plano, en grabado y realista con EEVEE, más Three.js y un fijo en Cycles. Segundos, memoria y si dos Renders salen iguales. Confirmar antes la suma del paquete de Blender | hecha |
+| GVAG-3 | Órdenes propias: fotograma suelto, Previo y Render por tandas cortas que se reanudan, con turno de `gvrun`. Carpeta de salida configurable, en la tarjeta SD, y orden de limpieza que enseña lo que va a borrar | hecha |
+| GVAG-4 | Dos fijas de la entrada (grabado y realista): la persona elige el aspecto de Galivelop y si el 3D cabe en su marca | hecha |
+| GVAG-5 | Escena del faro: torre, rocas, mar que se mueve, haz que ilumina y ola, con los tiempos como datos | hecha |
+| GVAG-37 | El muelle del `cierre`, con más calidad: tablas y pilotes desiguales, espuma al pie y tonos separados | hecha |
+| GVAG-38 | El faro de los dos Planos es la Torre de Hércules, modelada a mano | hecha |
+| GVAG-39 | La consola del `cierre` recuerda a una Steam Deck, sin logotipos ni letras | hecha |
+| GVAG-40 | El agua de día de los dos Planos, a la altura del faro y el muelle: profundidad, luz del sol, reflejos y espuma | hecha |
+| GVAG-41 | El agua que hace el corte en los dos Planos, rehecha con volumen, luz y espuma de verdad | hecha |
+| GVAG-42 | La entrada, más despacio y con un haz de luz bien hecho | hecha |
+| GVAG-6 | Previo de los dos Planos y Visionado con los textos y el sonido de vídeo | hecha (2026-12-29) |
+| GVAG-7 | Render por capas (`fondo`, `haz`, `ola`), Ficha y comprobación de número, tamaño y repetidos; Entrega de P-m0jhh7 | hecha |
+| GVAG-8 | Taller: guiones propios con tests a partir de lo que sirva de `scenario-labs/skills` y `EL4CTEO/blender-skills` (revisión por hojas de imágenes, encuadre, tandas), leído entero, con el commit fijado y su licencia. Skill `gvag-` solo si queda algo que pida criterio | hecha |
 
-## 0.2.0 «Se puede pedir»
+## `0.2.0` «Se puede pedir»
 
 **Hecho cuando** otro repo pide un Plano con un Encargo comprobado por un script y recibe la Entrega sin preguntas de ida y vuelta.
 
 | ID | Tarea | Estado |
 |---|---|---|
+| GVAG-36 | Intro de estudio: faro realista, cámara de cine, luz en el aire, letras y logotipo en 3D. Prueba en vídeo para que la persona elija | en marcha: la prueba está aprobada; falta rehacerla con ficha y tests, y el sonido (P-nza5wd) |
 | GVAG-9 | Encargo y Entrega con esquema versionado y comprobador; sirve para vídeo, Tarkor y webs | pendiente |
 | GVAG-10 | Medidas completas: parpadeo, saltos de luz, ruido, bordes de transparencia y bucle cerrado | pendiente |
 | GVAG-11 | Biblioteca con licencia y origen por Modelo, textura y movimiento, con comprobador | pendiente |
 | GVAG-12 | Marcador: tiempo, Nivel, vueltas y nota de cada Plano | pendiente |
 | GVAG-13 | El faro en vertical y cuadrado, y el cierre de 8 s, sin rehacer la Escena | pendiente |
 | GVAG-14 | Taller: reunir Modelos y movimientos CC0 (Quaternius, KayKit, Poly Haven, ambientCG) y evaluarlos | pendiente |
+| GVAG-44 | Leves de la ola (`ola.py`, `borde.py`): canto celeste fino en `entrada`, escalón de `alto_pared`, avance desigual de los borbotones y masa de espuma cortada. Cambia la imagen: pide Previo y sí | pendiente |
+| GVAG-45 | Mejora de la `entrada`: que el texto no se vea ya puesto, sino que aparezca con el barrido diagonal de la luz, como en el `cierre`. El texto lo pone `galivelop-video-generator`: ver qué parte es de cada repo (la persona, 2026-12-29) | pendiente |
 
-## 0.3.0 «Ambiente»
+## `0.3.0` «Ambiente»
 
 **Hecho cuando** hay tres Planos de tráiler aprobados con el aspecto de una marca que no es Galivelop.
 
@@ -57,7 +66,7 @@
 | GVAG-18 | Planos de un tráiler de Tarkor, si `galivelop-video-generator` lo encarga | pendiente |
 | GVAG-19 | Taller: bajar el tiempo de Render (animar a 12 fps, capas, escalar, interpolar), con cifras | pendiente |
 
-## 0.4.0 «Tres maneras de actuar»
+## `0.4.0` «Tres maneras de actuar»
 
 **Hecho cuando** la persona ha visto el mismo gesto hecho de las tres maneras, con su tiempo al lado, y ha elegido para qué vale cada una.
 
@@ -69,7 +78,7 @@
 | GVAG-23 | Vía C: cuerpo en 3D y cara dibujada | pendiente |
 | GVAG-24 | Taller: pasar un movimiento de la Biblioteca a cada vía sin que patinen los pies | pendiente |
 
-## 0.5.0 «Personaje que habla»
+## `0.5.0` «Personaje que habla»
 
 **Hecho cuando** un Personaje dice una frase en español y en inglés con la boca a tiempo y tres gestos, y sale en un corto.
 
@@ -79,7 +88,7 @@
 | GVAG-26 | Boca, ojos y cejas; gestos reutilizables | pendiente |
 | GVAG-27 | Corto con el Personaje, encargado por `galivelop-video-generator` | pendiente |
 
-## 0.6.0 «Producto y web»
+## `0.6.0` «Producto y web»
 
 **Hecho cuando** una web de Galivelop usa un bucle con transparencia y un vídeo usa un aparato en 3D con una captura dentro.
 
@@ -89,7 +98,7 @@
 | GVAG-29 | Bucles con transparencia para web, con peso máximo y una imagen fija de reserva | pendiente |
 | GVAG-30 | Taller: decidir con datos si merece la pena entregar Modelos en vivo (glTF) | pendiente |
 
-## 0.7.0 «Productivo»
+## `0.7.0` «Productivo»
 
 **Hecho cuando** dos Encargos seguidos salen en el tiempo previsto.
 
@@ -99,7 +108,7 @@
 | GVAG-32 | Previsión de tiempo y disco antes de aceptar un Encargo, contrastada con lo real | pendiente |
 | GVAG-33 | Cola de Renders que sobrevive a un corte, con los más largos de noche | pendiente |
 
-## 1.0.0 «Estable»
+## `1.0.0` «Estable»
 
 **Hecho cuando** se cumple todo esto:
 

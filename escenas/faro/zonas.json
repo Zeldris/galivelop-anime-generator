@@ -1,0 +1,8 @@
+{
+  "entrada": [
+    {"nombre": "nombre", "caja": [640, 270, 1800, 870], "tramo": [85, 113], "maximo": 40}
+  ],
+  "cierre": [
+    {"nombre": "enlace", "caja": [80, 160, 1200, 520], "tramo": [117, 179], "maximo": 40}
+  ]
+}

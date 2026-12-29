@@ -1,0 +1,102 @@
+{
+  "escena": "faro",
+  "plano": "entrada",
+  "motor": {
+    "version": "5.2.6",
+    "controlador": "vulkan"
+  },
+  "huella": "3d929f754026",
+  "nivel": "estable",
+  "valores": {
+    "porcentaje": 100,
+    "muestras": 16
+  },
+  "semilla": 7,
+  "size": [
+    1920,
+    1080
+  ],
+  "fps": 30,
+  "frames": 150,
+  "tiempos": {
+    "toma": "entrada",
+    "linterna": [
+      0,
+      14
+    ],
+    "barrido": [
+      12,
+      84
+    ],
+    "haz": {
+      "desde": -60,
+      "hasta": 108,
+      "medio": 3.5,
+      "baja": 10
+    },
+    "apaga": [
+      84,
+      98
+    ],
+    "ola": [
+      114,
+      149
+    ]
+  },
+  "segundos_por_fotograma": 5.492,
+  "capas": {
+    "fondo": {
+      "desde": 0,
+      "hasta": 149,
+      "color": "RGB"
+    },
+    "haz": {
+      "desde": 0,
+      "hasta": 149,
+      "color": "RGBA"
+    },
+    "ola": {
+      "desde": 114,
+      "hasta": 149,
+      "color": "RGBA"
+    },
+    "ola-mascara": {
+      "desde": 114,
+      "hasta": 149,
+      "color": "gris"
+    },
+    "ola-borde": {
+      "desde": 114,
+      "hasta": 149,
+      "color": "gris"
+    }
+  },
+  "video": "video.mp4",
+  "montaje": {
+    "orden": [
+      "fondo",
+      "haz",
+      "vídeo, donde ola-mascara es blanca",
+      "ola"
+    ],
+    "alfa": "recto",
+    "mezcla": "sRGB",
+    "ola sobre el vídeo": "sus bordes a medias casan con el Render en luz lineal",
+    "ola-borde": "blanco en el canto, para teñirlo"
+  },
+  "medidas": {
+    "tope_pct_a_mas_de_2": 0.05,
+    "peor_pct_a_mas_de_2": 0.01948,
+    "peor_fotograma": 145,
+    "maximo": 27
+  },
+  "sumas_sha256": "41c732b8cbdd20fec394dfb5ccb209365721614200ffe29043e06bed29388845",
+  "origen": [
+    "Toda la geometría, los materiales y el movimiento son propios del proyecto, hechos a mano en código.",
+    "No lleva ningún Modelo, textura, fotografía ni movimiento de terceros: las fotos de Wikimedia Commons solo se miraron.",
+    "El faro está modelado a partir de la Torre de Hércules (A Coruña), obra del siglo XVIII.",
+    "La consola es una portátil genérica dibujada a mano, sin logotipos ni rótulos.",
+    "Uso comercial, público y continuado permitido por el dueño del proyecto para los vídeos de Galivelop.",
+    "Blender es GPL, y eso no afecta a las imágenes que saca."
+  ]
+}
