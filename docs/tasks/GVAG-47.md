@@ -10,6 +10,8 @@
 
 **Método:** el del vídeo de lore de WoW que eligió la persona: 3 o 4 fijas casi iguales, movimientos leves y el escenario en marcha.
 
+**Cambio (la persona, 2026-12-30):** `image-generator` está cambiando el fondo del niño; la acción es de pie, dos pasos, caída de rodillas y grito. Pedida explicación de lo que genera en el Hilo de P-hrfeqw.
+
 ## Aceptación
 
 - [ ] La persona da el sí al Previo y al fotograma antes del Render entero.
