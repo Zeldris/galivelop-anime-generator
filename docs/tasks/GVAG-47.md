@@ -26,3 +26,4 @@
 - Sin decidir: pedir a `image-generator` cuatro fijas transparentes de la Zense Ceniza (detrás de las poses del niño) y que un ave pase cerca de la cámara.
 - P-mhkyd0 (aceptada por la persona): renders de `entrada-vertical` y `entrada-cuadrado` en curso en `claude/gvag-45-formatos` (worktree `.claude/worktrees/p-mhkyd0`); falta comprobar, subir y `gvsd deliver`.
 - Decidido (la persona, 2026-12-30): las imágenes nacen siempre en `image-generator`; cuatro fijas de la Zense pedidas en P-3t08pr. Una Zense pasa cerca de la cámara; muchas lejanas, como sombras. Sustituye al «Sin decidir» de arriba.
+- Segundo Previo de la tormenta hecho (`gvag-47/previo-2/`, `spike/gvag-47-tormenta` 3e19328), enseñado a la persona; falta: Ruptidar como surco, tormenta menos uniforme, Zense con las fijas de P-3t08pr.
