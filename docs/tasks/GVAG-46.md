@@ -8,7 +8,7 @@
 
 ## Material
 
-- Taller por capas y artesanos: `~/Desktop/images-social/galivelop/Galivelop/2027-01/` (`85-86-taller-y-banco.md` dice cómo montarlos).
+- Taller por capas y artesanos: los dibujos de `image-generator` para Galivelop, 2027-01 (su guía `85-86-taller-y-banco.md` dice cómo montarlos).
 - Pedido en el hilo de P-cs38c1: tres poses por caída, `gvrun` (de pie, andando, dando la orden), piernas y brazos aparte, objetos aparte; PNG transparente a la escala actual.
 
 ## Aceptación

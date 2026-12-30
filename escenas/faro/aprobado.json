@@ -332,9 +332,9 @@
   "entrada": {
     "fotograma": {
       "estable": {
-        "fecha": "2026-12-29",
-        "huella": "190facd35c7a",
-        "n": 124
+        "fecha": "2026-12-30",
+        "huella": "60609fc29ed8",
+        "n": 56
       }
     },
     "previo": {
@@ -356,11 +356,16 @@
             12,
             84
           ],
+          "cae": [
+            0,
+            60
+          ],
           "haz": {
             "baja": 10,
             "desde": -60,
             "hasta": 108,
-            "medio": 3.5
+            "medio": 3.5,
+            "nace": -6
           },
           "linterna": [
             0,
@@ -373,8 +378,8 @@
           "toma": "entrada"
         }
       },
-      "fecha": "2026-12-29",
-      "huella": "0e9d1649bbe1"
+      "fecha": "2026-12-30",
+      "huella": "885018fc870f"
     }
   },
   "entrada-cuadrado": {

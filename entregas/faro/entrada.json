@@ -6,7 +6,7 @@
     "version": "5.2.6",
     "controlador": "vulkan"
   },
-  "huella": "3d929f754026",
+  "huella": "60609fc29ed8",
   "nivel": "estable",
   "valores": {
     "porcentaje": 100,
@@ -34,8 +34,13 @@
       "desde": -60,
       "hasta": 108,
       "medio": 3.5,
-      "baja": 10
+      "baja": 10,
+      "nace": -6
     },
+    "cae": [
+      0,
+      60
+    ],
     "apaga": [
       84,
       98
@@ -45,8 +50,8 @@
       149
     ]
   },
-  "segundos_por_fotograma": 5.492,
-  "carpeta": "entregas/faro/entrada/estable-3d929f754026",
+  "segundos_por_fotograma": 7.786,
+  "carpeta": "entregas/faro/entrada/estable-60609fc29ed8",
   "capas": {
     "fondo": {
       "desde": 0,
@@ -105,11 +110,11 @@
   ],
   "medidas": {
     "tope_pct_a_mas_de_2": 0.05,
-    "peor_pct_a_mas_de_2": 0.01948,
+    "peor_pct_a_mas_de_2": 0.01977,
     "peor_fotograma": 145,
-    "maximo": 27
+    "maximo": 26
   },
-  "sumas_sha256": "41c732b8cbdd20fec394dfb5ccb209365721614200ffe29043e06bed29388845",
+  "sumas_sha256": "8221834e7202f599607db68e5730013c05ba182209a360f68495acdd3cf92500",
   "origen": [
     "Toda la geometría, los materiales y el movimiento son propios del proyecto, hechos a mano en código.",
     "No lleva ningún Modelo, textura, fotografía ni movimiento de terceros: las fotos de Wikimedia Commons solo se miraron.",

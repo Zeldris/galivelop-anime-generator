@@ -497,3 +497,19 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Aceptar: nace de dibujos que ya existen más las poses pedidas; antes, pedirles esas poses y piezas
 - Answer: sí, lo recomendado
 - Answered: 2026-12-29
+
+## Q-56
+- Refs: GVAG-45
+- Status: answered
+- Asked: 2026-12-29
+- Question: GVAG-45: el haz de la entrada arranca ancho y destapa de golpe el 38 % de la zona del nombre. ¿Lo cambiamos aquí? a) el haz nace por encima de la zona y baja en diagonal, sin tocarla al encenderse; b) la entrada usa el mismo haz plano de arriba abajo que el cierre; c) solo lo arregla video-generator con una cortinilla en el montaje.
+- Recommendation: a: conserva el haz que gira, ya aprobado, y solo cambia dónde arranca; pide Previo y Render de las tres entradas
+- Answer: a
+- Answered: 2026-12-29
+
+## Q-57
+- Refs: GVAG-46
+- Status: open
+- Asked: 2026-12-30
+- Question: ¿Aceptamos P-ty62py (video-generator): animar la apertura de Tarkor (el niño cae de rodillas y grita, siempre de espaldas; tormenta de arena en la hondonada), en clips de 1920x1080 o más?
+- Recommendation: Aceptar: la escena de Tarkor sigue a los dibujos ya aprobados; antes, pedir a image-generator la postura de rodillas y capas
