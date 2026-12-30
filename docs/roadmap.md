@@ -52,6 +52,7 @@
 | GVAG-13 | El faro en vertical y cuadrado, y el cierre de 8 s, sin rehacer la Escena | hecha |
 | GVAG-14 | Taller: reunir Modelos y movimientos CC0 (Quaternius, KayKit, Poly Haven, ambientCG) y evaluarlos | hecha |
 | GVAG-46 | Las caídas y la entrada por turno de «la cola de la fragua», para `video-generator` (P-cs38c1), antes del 2027-01-17; dibujos de `image-generator` el 10 | pendiente |
+| GVAG-47 | La apertura de Tarkor animada (tormenta en la hondonada; el niño cae de rodillas y grita), para `video-generator` (P-ty62py); poses pedidas en P-22f7w5 | pendiente |
 | GVAG-44 | Leves de la ola (`ola.py`, `borde.py`): canto celeste fino en `entrada`, escalón de `alto_pared`, avance desigual de los borbotones y masa de espuma cortada. Cambia la imagen: pide Previo y sí | hecha (2026-12-29) |
 | GVAG-45 | Mejora de la `entrada`: que el texto no se vea ya puesto, sino que aparezca con el barrido diagonal de la luz, como en el `cierre`. El texto lo pone `galivelop-video-generator`: ver qué parte es de cada repo (la persona, 2026-12-29) | pendiente |
 

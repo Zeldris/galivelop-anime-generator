@@ -509,7 +509,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-57
 - Refs: GVAG-46
-- Status: open
+- Status: answered
 - Asked: 2026-12-30
 - Question: ¿Aceptamos P-ty62py (video-generator): animar la apertura de Tarkor (el niño cae de rodillas y grita, siempre de espaldas; tormenta de arena en la hondonada), en clips de 1920x1080 o más?
 - Recommendation: Aceptar: la escena de Tarkor sigue a los dibujos ya aprobados; antes, pedir a image-generator la postura de rodillas y capas
+- Answer: si
+- Answered: 2026-12-30
