@@ -1,0 +1,181 @@
+<!doctype html>
+<!-- Previo de tarkor-2: fondo, humo y figura por capas; fuego, humo, viento y cámara en un shader. -->
+<html lang="es"><head><meta charset="utf-8">
+<style>html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#000}canvas{position:absolute;left:0;top:0}</style></head>
+<body><canvas id="gl" width="1920" height="1080"></canvas><canvas id="motas" width="1920" height="1080"></canvas>
+<script>
+let cfg;
+const gl = document.getElementById('gl').getContext('webgl', { preserveDrawingBuffer: true, alpha: false });
+const ctx = document.getElementById('motas').getContext('2d');
+const u = {};
+
+// Las posiciones (píxeles de la imagen) llegan de tarkor_nino.json.
+// Acercamiento muy lento y sin cortes: [centro x, centro y, ancho]. La figura crece un punto más, anclada en los pies.
+function camara(t) {
+  const x = Math.max(0, Math.min(1, t / cfg.duracion)), e = .3 * x + .7 * x * x * (3 - 2 * x);
+  const [cx, cy, w] = cfg.camara_de.map((v, i) => v + (cfg.camara_a[i] - v) * e);
+  return { cx, cy, w, e };
+}
+
+const FS = `precision highp float;
+uniform sampler2D fondo, humo, figura;
+uniform vec3 cam; uniform float t, fz;
+uniform vec2 T, FUEGO, PIE, DIR0, DIR1; uniform float HZ;
+uniform vec4 PELOX, PELOY, PIELI, PIELD, PIELY, FALDAX, FALDAY;
+float azar(vec2 v){ vec3 q = fract(vec3(v.xyx)*.1031); q += dot(q, q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+float ruido(vec2 v){ vec2 i = floor(v), f = fract(v); f = f*f*(3.-2.*f);
+  return mix(mix(azar(i), azar(i+vec2(1,0)), f.x), mix(azar(i+vec2(0,1)), azar(i+1.), f.x), f.y); }
+float fbm(vec2 v){ float a = .5, s = 0.; for(int i=0;i<4;i++){ s += a*ruido(v); v = v*2.03+vec2(17.1,9.2); a *= .5; } return s; }
+float franja(float y, float a, float b, float c, float d){ return smoothstep(a,b,y)*(1.-smoothstep(c,d,y)); }
+float caja(float v, vec4 k){ return franja(v, k.x, k.y, k.z, k.w); }
+float parpadeo(){ return ruido(vec2(t*7.,3.))*.65 + ruido(vec2(t*15.,9.))*.35 - .5; }
+
+// Llama: el aire caliente sube; el campo es nulo en los troncos y en el borde de la zona.
+vec2 llama(vec2 p){
+  vec2 d = (p - FUEGO - vec2(0.,-8.)) / vec2(85.,95.);
+  float w = (1.-smoothstep(.35,1.,length(d))) * (1.-smoothstep(FUEGO.y+5.,FUEGO.y+52.,p.y));
+  vec2 q = vec2(p.x/24., p.y/34. + t*3.1);
+  return vec2(fbm(q) - .47, fbm(q + 31.) - .47) * vec2(30.,44.) * w;
+}
+
+// Columna: dirección de subida (de la hoguera hacia arriba y a la izquierda).
+vec2 subida(vec2 p){
+  vec2 v = mix(DIR0, DIR1, 1.-smoothstep(FUEGO.y-500.,FUEGO.y-240.,p.y));
+  return normalize(v) * 44. * (1.-smoothstep(FUEGO.y-200.,FUEGO.y-50.,p.y)) + vec2(-.25,-1.)*16.*franja(p.y-FUEGO.y, -240.,-140.,-65.,-40.);
+}
+vec3 columna(vec2 p){
+  const float per = 2.2;
+  vec2 v = subida(p);
+  float lejos = clamp((FUEGO.y-40.-p.y)/500., 0., 1.);
+  // remolinos que viajan con el humo y deriva lenta de toda la columna
+  vec2 q = (p - v*t)/85.;
+  p += (vec2(fbm(q), fbm(q+19.)) - .47) * 34. * smoothstep(0.,.25,lejos);
+  p.x += (14.*sin(t*.55 + p.y/170.) + 3.*t) * lejos;
+  float f1 = fract(t/per), f2 = fract(t/per + .5);
+  float w1 = 1. - abs(2.*f1 - 1.);
+  vec3 a = texture2D(humo, (p - v*(f1-.5)*per)/T).rgb, b = texture2D(humo, (p - v*(f2-.5)*per)/T).rgb;
+  return (mix(b, a, w1) - 128./255.) * (1. + .22*(fbm(q*1.6 + 7.) - .47));
+}
+
+// Arena: celdas que corren hacia la izquierda, como la deriva del humo.
+float banco(vec2 p, vec2 tam, float vel, float sem){
+  vec2 v = vec2((p.x + vel*t)/tam.x, p.y/tam.y) + sem;
+  v.y += .9*(fbm(v*1.7 + vec2(0., t*.3)) - .5);
+  return fbm(v + .5*fbm(v*2.6 + vec2(t*.4, 0.)));
+}
+float racha(float x){ return .55 + .45*sin((x + 330.*t)/520.) * sin((x + 210.*t)/1300. + 1.); }
+
+vec3 viento(vec3 c, vec2 p){
+  float g = racha(p.x);
+  // bruma de polvo pegada al horizonte
+  float muro = smoothstep(.38,.72, banco(p, vec2(420.,60.), 55., 11.3));
+  c = mix(c, vec3(.36,.33,.37), muro*franja(p.y-HZ, -100.,-15.,30.,100.)*.30);
+  // bancos sobre el llano
+  float med = smoothstep(.44,.72, banco(p + vec2(0., -.05*p.x), vec2(300.,48.), 190., 23.7));
+  c = mix(c, vec3(.47,.33,.31), med*franja(p.y-HZ, 30.,120.,300.,500.)*(.18+.28*g));
+  // lenguas de arena a ras de suelo
+  float len = smoothstep(.52,.76, banco(p + vec2(0., -.08*p.x), vec2(230.,15.), 420., 41.9));
+  return mix(c, vec3(.53,.37,.33), len*franja(p.y-HZ, 80.,200.,700.,800.)*(.08+.34*g));
+}
+
+void main(){
+  vec2 s = vec2(gl_FragCoord.x, 1080.-gl_FragCoord.y);
+  vec2 p = cam.xy + (s - vec2(960.,540.))*cam.z/1920.;
+  vec2 q = p + llama(p);
+  vec3 c = texture2D(fondo, q/T).rgb + columna(q);
+  // la llama respira: solo cambia lo que ya es fuego
+  float fuego = smoothstep(.22,.55, c.r - c.b) * (1.-smoothstep(90.,130., length(p - FUEGO)));
+  c *= 1. + fuego * parpadeo() * .45;
+  // luz de la hoguera en la arena y el humo bajo
+  c += vec3(.11,.045,.012) * (.45 + parpadeo()) * exp(-pow(length((p - (FUEGO + vec2(-10.,35.)))/vec2(230.,75.)), 2.));
+  c = viento(c, p);
+  // figura: pelo, pieles y faldón apenas se mueven hacia sotavento
+  vec2 f = PIE + (p - PIE)/fz;
+  float brisa = racha(f.x);
+  float pelo = caja(f.x, PELOX) * caja(f.y, PELOY);
+  float piel = (caja(f.x, PIELI) + caja(f.x, PIELD)) * caja(f.y, PIELY);
+  float falda = caja(f.x, FALDAX) * caja(f.y, FALDAY);
+  vec2 m = vec2(0.);
+  m.x += pelo * (1.6 + 3.2*brisa*sin(t*2.6 - f.y/38.));
+  m += piel * brisa * vec2(sin(t*7.3 + f.y/11.), .6*sin(t*6.1 + f.x/9.)) * 1.8;
+  m.x += falda * (1.2 + 2.8*brisa*sin(t*3.4 - f.x/45. + f.y/30.));
+  vec4 n = texture2D(figura, (f + m)/T);
+  c = mix(c, n.rgb, n.a);
+  // polvo por delante, muy leve, a la altura de los pies
+  float del = smoothstep(.55,.80, banco(p, vec2(260.,22.), 520., 77.1));
+  c = mix(c, vec3(.53,.38,.34), del*franja(p.y-PIE.y, -110.,-20.,170.,310.)*.16*racha(p.x));
+  c += (azar(s + fract(t*7.31)*913.) - .5) * .014;
+  gl_FragColor = vec4(c, 1.);
+}`;
+
+function textura(unidad, img, alfa) {
+  gl.activeTexture(gl.TEXTURE0 + unidad); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  for (const [k, v] of [['WRAP_S', 'CLAMP_TO_EDGE'], ['WRAP_T', 'CLAMP_TO_EDGE'], ['MIN_FILTER', 'LINEAR'], ['MAG_FILTER', 'LINEAR']])
+    gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + k], gl[v]);
+  const f = alfa ? gl.RGBA : gl.RGB;
+  gl.texImage2D(gl.TEXTURE_2D, 0, f, f, gl.UNSIGNED_BYTE, img);
+}
+
+const carga = (src) => { const f = new Image(); f.src = src; return f.decode().then(() => f); };
+window.lista = async (capas, config) => {
+  cfg = config;
+  const sh = (tipo, src) => { const s = gl.createShader(tipo); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  const prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(prog); gl.useProgram(prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  for (const [i, nombre] of ['fondo', 'humo', 'figura'].entries()) {
+    // Sin capa de humo, un gris 128 (no suma nada).
+    let img = capas[nombre] && await carga(capas[nombre]);
+    if (!img) { img = new ImageData(new Uint8ClampedArray([128, 128, 128, 255]), 1, 1); }
+    textura(i, img, nombre === 'figura');
+    gl.uniform1i(gl.getUniformLocation(prog, nombre), i);
+  }
+  const fija = { T: cfg.lienzo, FUEGO: cfg.fuego, PIE: cfg.pie_figura, DIR0: cfg.humo_dir_baja, DIR1: cfg.humo_dir_alta,
+    HZ: [cfg.horizonte], PELOX: cfg.pelo_x, PELOY: cfg.pelo_y, PIELI: cfg.piel_izq_x, PIELD: cfg.piel_der_x,
+    PIELY: cfg.piel_y, FALDAX: cfg.falda_x, FALDAY: cfg.falda_y };
+  for (const [n, v] of Object.entries(fija)) gl[`uniform${v.length}fv`](gl.getUniformLocation(prog, n), v);
+  for (const n of ['cam', 't', 'fz']) u[n] = gl.getUniformLocation(prog, n);
+};
+
+// Chispas y granos: cada mota sale de su semilla y de t, sin estado entre fotogramas.
+const azar = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
+const vuelta = (v, m) => ((v % m) + m) % m;
+function mancha(x, y, r, a, rgb, largo, giro) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(giro); ctx.scale(largo, 1);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+  g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`);
+  ctx.fillStyle = g; ctx.fillRect(-r, -r, 2 * r, 2 * r); ctx.restore();
+}
+function motas(t, c) {
+  const k = 1920 / c.w;
+  ctx.clearRect(0, 0, 1920, 1080);
+  for (let i = 0; i < 34; i++) {                       // chispas de la hoguera
+    const vida = 1.1 + 1.4 * azar(i, 1), f = vuelta(t / vida + azar(i, 2), 1);
+    const x = cfg.fuego[0] + 5 + 46 * (azar(i, 3) - .5) - 95 * f * f * (.4 + azar(i, 4)) + 9 * Math.sin(7 * f + i);
+    const y = cfg.fuego[1] - 10 - (60 + 130 * azar(i, 5)) * f;
+    mancha((x - c.cx) * k + 960, (y - c.cy) * k + 540, (2.6 + 2.2 * azar(i, 6)) * k * (1 - .5 * f),
+      .9 * Math.sin(Math.PI * f), '255,168,72', 1, 0);
+  }
+  for (let i = 0; i < 90; i++) {                       // granos que cruzan, pocos cerca de la lente
+    const cerca = i < 8, v = cerca ? 620 + 380 * azar(i, 11) : 240 + 240 * azar(i, 11);
+    const x = 2100 - vuelta(azar(i, 12) * 2200 + t * v, 2200);
+    const y = 560 + 540 * azar(i, 13) + 12 * Math.sin(1.7 * t + i) - (x - 960) * .03;
+    mancha(x, y, cerca ? 3 + 2.5 * azar(i, 14) : 1.3 + 1.4 * azar(i, 14), cerca ? .16 : .12 + .2 * azar(i, 15),
+      '190,146,128', cerca ? 4.5 : 3, -.03);
+  }
+}
+
+window.pinta = (t) => {
+  const c = camara(t);
+  gl.uniform3f(u.cam, c.cx, c.cy, c.w);
+  gl.uniform1f(u.t, t);
+  gl.uniform1f(u.fz, 1 + cfg.paralaje * c.e);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  motas(t, c);
+};
+</script></body></html>
