@@ -5,6 +5,7 @@ Tramos en fotogramas, con los dos extremos incluidos. Ángulos en pantalla: 0° 
 Con `baja`, el haz gira como el de un faro: `desde` y `hasta` son hacia dónde mira la lente vista desde arriba (0° a la
 derecha, 90° al fondo, -90° hacia la cámara) y `baja`, lo que cae hacia el agua. La lente gira siempre a la misma
 velocidad, también antes y después del `barrido`.
+Con `nace` y el tramo `cae`, lo que cae va de `nace` (negativo: la luz sale hacia arriba) a `baja` a lo largo de `cae`.
 """
 from collections import namedtuple
 
@@ -12,7 +13,7 @@ from collections import namedtuple
 LINTERNA = {"entrada": (321, 270), "cierre": (1446, 236)}
 
 OBLIGATORIAS = {"toma", "linterna", "barrido", "haz", "ola"}
-OPCIONALES = {"apaga", "anochece", "gaviotas"}
+OPCIONALES = {"apaga", "anochece", "gaviotas", "cae"}
 
 DERIVA = 0.03  # grados por fotograma a los que tiende el haz tras el barrido
 ARRANQUE = 15  # fotogramas que tarda, más o menos, en llegar a esa deriva
@@ -66,7 +67,7 @@ def comprobar(plano):
     if "apaga" in tiempos and tiempos["apaga"][0] < tiempos["barrido"][1]:
         raise ValueError(f"tiempos: apaga es {tiempos['apaga']} y empieza antes de acabar el barrido")
     haz = tiempos["haz"]
-    if not (isinstance(haz, dict) and haz.keys() - {"baja"} == {"desde", "hasta", "medio"} and all(map(_numero, haz.values()))):
+    if not (isinstance(haz, dict) and haz.keys() - {"baja", "nace"} == {"desde", "hasta", "medio"} and all(map(_numero, haz.values()))):
         raise ValueError(f"tiempos: haz es {haz!r} y tiene que llevar desde, hasta y medio, y si gira también baja, en grados")
     if not 0 < haz["medio"] < 45 or haz["desde"] == haz["hasta"]:
         raise ValueError(f"tiempos: haz es {haz!r}: medio va entre 0 y 45, y desde no es hasta")
@@ -77,6 +78,10 @@ def comprobar(plano):
             raise ValueError(f"tiempos: haz es {haz!r}: baja va por encima de 0 y, con medio, no pasa de {BAJA_MAXIMA}")
         if "apaga" not in tiempos:
             raise ValueError("tiempos: con baja el haz gira sin pararse y necesita apaga")
+    if ("nace" in haz) != ("cae" in tiempos) or ("nace" in haz and "baja" not in haz):
+        raise ValueError(f"tiempos: haz es {haz!r}: nace va con el tramo cae, y solo en el haz que gira")
+    if "nace" in haz and not (haz["nace"] < haz["baja"] and abs(haz["nace"]) + haz["medio"] <= BAJA_MAXIMA):
+        raise ValueError(f"tiempos: haz es {haz!r}: nace queda por debajo de baja y, con medio, no pasa de {BAJA_MAXIMA}")
     return tiempos
 
 
@@ -90,13 +95,16 @@ def valores(plano, n):
     else:
         angulo = haz["desde"] + giro * suave(avance(t["barrido"], n)) + (deriva if giro > 0 else -deriva)
     linterna = suave(avance(t["linterna"], n))
+    baja = haz.get("baja")
+    if "nace" in haz:
+        baja = haz["nace"] + (baja - haz["nace"]) * min(max(avance(t["cae"], n), 0.0), 1.0)
     ola = avance(t["ola"], n)
     return Valores(
         linterna=linterna,
         haz=linterna * linterna * (1 - suave(avance(t["apaga"], n)) if "apaga" in t else 1),
         angulo=angulo,
         medio=haz["medio"],
-        baja=haz.get("baja"),
+        baja=baja,
         noche=suave(avance(t["anochece"], n)) if "anochece" in t else 1.0,
         ola=ola if 0 <= ola <= 1 else None,
         camara=n / (plano["frames"] - 1),

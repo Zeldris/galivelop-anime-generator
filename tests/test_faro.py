@@ -154,7 +154,7 @@ class Tramos(unittest.TestCase):
 
     def test_nada_salta_ni_da_tirones(self):
         # Cuánto puede cambiar cada valor en un fotograma, y cuánto puede cambiar ese cambio.
-        topes = {"angulo": (6.5, 0.6), "linterna": (0.25, 0.1), "haz": (0.35, 0.2)}
+        topes = {"angulo": (6.5, 0.6), "linterna": (0.25, 0.1), "haz": (0.35, 0.2), "baja": (0.3, 0.3)}
         for nombre, plano in PLANOS.items():
             vs = todos(plano)
             for campo in tiempos.Valores._fields:
@@ -942,6 +942,41 @@ def se_pisan(uno, otro):
     return True
 
 
+class Nombre(unittest.TestCase):
+    """El haz de `entrada` nace por encima del nombre: si lo toca al encenderse, el montaje lo destapa de golpe."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.torre = importa_torre()
+
+    def test_el_haz_no_toca_la_zona_del_nombre_al_encenderse(self):
+        x0, y0, x1, y1 = TEXTO
+        encendido = ENTRADA["tiempos"]["linterna"][1]
+        for n in range(encendido + 8):  # y un rato más, ya entero
+            if tiempos.valores(ENTRADA, n).haz:
+                puntos = puntos_del_giro(self.torre, ENTRADA, n, [k / 4 for k in range(-6, 7)])
+                dentro = [(px, py) for px, py, ve in puntos if ve and x0 <= px <= x1 and y0 <= py <= y1]
+                self.assertEqual(dentro, [], f"fotograma {n}")
+
+    def test_nace_hacia_arriba_y_cae_hasta_baja(self):
+        t = ENTRADA["tiempos"]
+        a, b = t["cae"]
+        bajas = [v.baja for v in todos(ENTRADA)]
+        self.assertEqual((bajas[a], bajas[b], bajas[-1]), (t["haz"]["nace"], t["haz"]["baja"], t["haz"]["baja"]))
+        self.assertEqual(bajas, sorted(bajas))
+
+    def test_nace_sin_su_tramo_o_fuera_de_tope_no_vale(self):
+        for cambia, motivo in (({"cae": None}, "nace va con el tramo cae"), ({"nace": 12}, "por debajo de baja"),
+                               ({"nace": -25}, "por debajo de baja")):
+            plano = copy.deepcopy(ENTRADA)
+            if "cae" in cambia:
+                del plano["tiempos"]["cae"]
+            else:
+                plano["tiempos"]["haz"].update(cambia)
+            with self.assertRaisesRegex(ValueError, motivo):
+                tiempos.comprobar(plano)
+
+
 class Gaviotas(unittest.TestCase):
     CIERRES = (CIERRE, CIERRE_8S)
 
@@ -1305,7 +1340,11 @@ class Encuadres(unittest.TestCase):
     def test_los_planos_nuevos_solo_cambian_el_tamano(self):
         for toma in ("entrada", "cierre", "cierre-8s"):
             for nombre, size in (("vertical", self.VERTICAL), ("cuadrado", self.CUADRADO)):
-                self.assertEqual(DATOS[f"{toma}-{nombre}"], {**DATOS[toma], "size": list(size)})
+                base = copy.deepcopy(DATOS[toma])
+                # Solo la apaisada nace hacia arriba: en los estrechos el nombre queda por encima de la linterna.
+                base["tiempos"].pop("cae", None)
+                base["tiempos"]["haz"].pop("nace", None)
+                self.assertEqual(DATOS[f"{toma}-{nombre}"], {**base, "size": list(size)})
 
     def test_el_cierre_de_8_s_tiene_los_tiempos_del_de_6(self):
         self.assertEqual(DATOS["cierre-8s"], {**CIERRE, "frames": 240})

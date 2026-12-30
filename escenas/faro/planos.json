@@ -5,7 +5,8 @@
       "toma": "entrada",
       "linterna": [0, 14],
       "barrido": [12, 84],
-      "haz": {"desde": -60, "hasta": 108, "medio": 3.5, "baja": 10},
+      "haz": {"desde": -60, "hasta": 108, "medio": 3.5, "baja": 10, "nace": -6},
+      "cae": [0, 60],
       "apaga": [84, 98],
       "ola": [114, 149]
     }
