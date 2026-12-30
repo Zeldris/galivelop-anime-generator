@@ -1,3 +1,4 @@
 {
-  "cierre": {"excluidos": {"repetidos": [[1, 1]]}}
+  "cierre": {"excluidos": {"repetidos": [[1, 1]]}},
+  "entrada-vertical": {"limites": {"parpadeo": 5}}
 }
