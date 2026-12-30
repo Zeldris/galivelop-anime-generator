@@ -4,7 +4,7 @@
 
 **Objetivo:** que el nombre no se vea ya puesto, sino que aparezca con el barrido diagonal de la luz, como en el `cierre`.
 
-**Estado:** `entrada` apaisada con Render `estable` entero y Medidas bien (2026-12-30); falta generar su Entrega (`capas`). La vertical y la cuadrada no se han tocado: la opción b elegida por la persona no se puede cumplir (abajo) y falta otra decisión.
+**Estado:** `entrada` apaisada con Render `estable` entero, Medidas bien y Entrega `estable-60609fc29ed8` (2026-12-30). La vertical y la cuadrada no se han tocado: la opción b elegida por la persona no se puede cumplir (abajo) y falta otra decisión.
 
 ## Medido
 
@@ -18,6 +18,7 @@
 - Parte de la zona descubierta, medida sobre las capas del Previo `previo-885018fc870f` (máscara del montaje): 0 % hasta el 24; 5 (28), 13 (32), 28 (40), 44 (48), 65 (56), 85 (64), 98 (72) y 100 % (76). Antes: 28 % en el 8 y 38 % del 12 al 32.
 - Como cambia el código de la Escena, cambian las huellas de todos los Planos del faro: las Entregas hechas siguen, y un Render nuevo de cualquiera pide sus síes otra vez.
 - La persona dio el sí al Previo y al fotograma 56 (2026-12-30). Render `estable-60609fc29ed8`: 150 fotogramas y Medidas bien (0 repetidos, 0 vacíos, saltos 15,36 de 30, pico 2,32 de 10, parpadeo 0,00 de 0,5, ruido 0,88 de 3). La Entrega anterior `estable-3d929f754026` sigue como estaba.
+- Entrega `estable-60609fc29ed8` (`entregas/faro/entrada.json` y `.sha256`): montaje a más de 2 niveles del Render en el 0,01977 % como mucho (tope 0,05 %), sumas comprobadas. Máscara del nombre medida sobre sus capas `haz`: 0 % hasta el 20, 0,3 % en el 24; 5,3 (28), 13,4 (32), 27,8 (40), 44,0 (48), 64,9 (56), 85,2 (64), 98,4 (72) y 100 % (76). La anterior sigue en la salida sin tocar.
 
 ## Falta: vertical y cuadrada
 
