@@ -4,7 +4,7 @@
 
 **Objetivo:** que el nombre no se vea ya puesto, sino que aparezca con el barrido diagonal de la luz, como en el `cierre`.
 
-**Estado:** `entrada` apaisada hecha y con Previo (2026-12-30); falta el sí de la persona. La vertical y la cuadrada no se han tocado: allí el nombre queda por encima de la linterna y la opción a) no se puede cumplir tal cual.
+**Estado:** `entrada` apaisada con Render `estable` entero y Medidas bien (2026-12-30); falta generar su Entrega (`capas`). La vertical y la cuadrada no se han tocado: la opción b elegida por la persona no se puede cumplir (abajo) y falta otra decisión.
 
 ## Medido
 
@@ -17,10 +17,13 @@
 - `entrada`: el haz nace hacia arriba (`haz.nace` -6) y cae hasta `baja` 10 en el tramo `cae` [0, 60]; `desde`, `hasta`, `barrido`, `apaga` y `ola` no cambian. El `cierre` no cambia de movimiento.
 - Parte de la zona descubierta, medida sobre las capas del Previo `previo-885018fc870f` (máscara del montaje): 0 % hasta el 24; 5 (28), 13 (32), 28 (40), 44 (48), 65 (56), 85 (64), 98 (72) y 100 % (76). Antes: 28 % en el 8 y 38 % del 12 al 32.
 - Como cambia el código de la Escena, cambian las huellas de todos los Planos del faro: las Entregas hechas siguen, y un Render nuevo de cualquiera pide sus síes otra vez.
+- La persona dio el sí al Previo y al fotograma 56 (2026-12-30). Render `estable-60609fc29ed8`: 150 fotogramas y Medidas bien (0 repetidos, 0 vacíos, saltos 15,36 de 30, pico 2,32 de 10, parpadeo 0,00 de 0,5, ruido 0,88 de 3). La Entrega anterior `estable-3d929f754026` sigue como estaba.
 
 ## Falta: vertical y cuadrada
 
 La zona del nombre queda encima de la linterna. El haz que viene hacia la cámara la tapa casi entera en pocos fotogramas, y con los mismos valores de la apaisada tocaría más al encenderse (18 % y 15 %, cálculo aproximado). Hoy (medido sobre las capas del Previo) descubren de golpe un 20 % y un 17 % en el fotograma 8, no suben más, y el resto lo pone el fundido del montaje desde el 72. Hace falta otro movimiento, y lo decide la persona.
+
+La persona eligió la opción b para las dos (2026-12-30): el haz plano del `cierre`, naciendo sin tocar la zona y descubriéndola hasta casi el 100 % hacia el 72. **No se ha hecho: con ese haz no se puede.** La cúpula recorta el haz plano entre unos -141° y -36°, justo donde está el nombre. Cálculo geométrico (la zona que tocan todos los ángulos juntos; es un máximo, la máscara da menos): con el `medio` 6 del `cierre`, 3 % en la vertical y 19 % en la cuadrada; abriéndolo a `medio` 40, 51 % y 58 %. En la apaisada serían 82 %. Falta otra decisión de la persona.
 
 ## Aceptación
 
