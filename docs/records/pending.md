@@ -44,6 +44,9 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - GVAG-14, leve de la revisión: tras un SIGKILL quedan `.bajando-*` huérfanos en `descargas/`.
 - GVAG-14, leve de la revisión: los archivos que baja `biblioteca bajar` quedan con permisos 0600.
 - GVAG-14: Quaternius queda fuera de la muestra (Google Drive responde «Quota exceeded» a la descarga por url; algunos paquetes son QAL, no CC0). Si interesa, la persona baja el paquete a mano (`docs/research/taller-cc0.md`).
-- Aviso A-6bgyp4 (`galivelop-social-manage`): si este repo llega a tener instalador de AppImage, al instalar y actualizar en `~/Desktop/galivelop-apps/` escribe las miniaturas freedesktop con su monograma y las quita al desinstalar (referencia: `gvsm/installer.py`). Hoy no tiene instalador.
+- Aviso A-6bgyp4 (`galivelop-social-manage`): si este repo llega a tener instalador de AppImage, al instalar y actualizar en la carpeta de apps de Galivelop escribe las miniaturas freedesktop con su monograma y las quita al desinstalar (referencia: `gvsm/installer.py`). Hoy no tiene instalador.
 - GVAG-44: tras cambiar la ola solo se ha rehecho `faro/entrada`. `cierre`, los `cierre-8s` y los formatos vertical y cuadrado tienen los síes caducados; rehacerlos (Previo y sí) solo si se van a volver a entregar.
 - Aviso A-8k20bw (`galivelop-video-generator`): monograma GV/AG de este repo en su rama `claude/0.2.0-esquemas`, commit 8531993, `docs/research/monogramas/galivelop-anime-generator.svg`; recogerlo cuando el repo muestre monograma.
+- GVAG-45, leve de la revisión de bloque: falta el test de que la zona del nombre se descubre poco a poco en `entrada` (tope a lo que crece por fotograma); hasta entonces, su primera casilla de aceptación queda sin marcar.
+- GVAG-45, leve de la revisión de bloque: de las tres formas de fallar de la regla `nace` de `tiempos.comprobar` solo se prueba una (faltan `cae` sin `nace`, y `nace` con `cae` sin `baja`).
+- GVAG-45, leve de la revisión de bloque: `docs/records/marcador.md` sigue con la `faro/entrada` anterior (5,49 s/fotograma; la entregada mide 7,786); volver a apuntar y pedir la nota a la persona.
