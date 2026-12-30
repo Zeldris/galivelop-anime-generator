@@ -10,7 +10,7 @@
 
 **Método:** el del vídeo de lore de WoW que eligió la persona: 3 o 4 fijas casi iguales, movimientos leves y el escenario en marcha.
 
-**Cambio (la persona, 2026-12-30; detalle en el hilo de P-hrfeqw):** el fondo pasa a ser el campamento Maktor arrasado (la persona lo ve antes de las poses). Acción: de pie, paso-1, paso-2, rodillas cediendo, de rodillas, grito; el niño se aleja, así que cambian línea de suelo y escala. Huellas solo detrás. Fechas: de-pie, de-rodillas, grito y suelo el 2-01; pasos y caída el 3-01.
+**Cambio (la persona, 2026-12-30; detalle en el hilo de P-hrfeqw):** el fondo pasa a ser el campamento Maktor arrasado (la persona lo ve antes de las poses). Acción: de pie, paso-1, paso-2, rodillas cediendo, de rodillas, grito; el niño se aleja, así que cambian línea de suelo y escala. Huellas solo detrás. Fechas: de-pie, de-rodillas, grito y suelo el 2-01; pasos y caída el 3-01. Pedidos también para el 3-01 cielo, humo y fuego (sin fecha de image-generator aún).
 
 ## Aceptación
 
