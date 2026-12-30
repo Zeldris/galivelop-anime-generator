@@ -30,3 +30,7 @@ La persona eligió la opción b para las dos (2026-12-30): el haz plano del `cie
 
 - [ ] La zona del texto está sin descubrir al encenderse la linterna y la descubre el borde del haz, con test.
 - [ ] Sí de la persona al Previo y al fotograma antes del Render entero (también `entrada-vertical` y `entrada-cuadrado`).
+
+## Vertical y cuadrada (la persona, 2026-12-30: opción a)
+
+No se toca la Escena. La cortinilla diagonal de esos dos formatos la pone `video-generator`: Petición `P-38g8ff`.
