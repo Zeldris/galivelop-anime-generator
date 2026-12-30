@@ -17,3 +17,11 @@
 - [ ] La persona da el sí al Previo y al fotograma antes del Render entero.
 - [ ] La caída y el grito se ven convincentes; antes no se enseña.
 - [ ] Entregado en P-ty62py.
+
+## Estado a 2026-12-30, noche
+
+- Gusta el fuego y el humo del Previo del niño; ese vídeo no vale (fondo nuevo). Ajustes: `spikes/tarkor_nino.json` en `spike/gvag-47-fuego` (7d2765b, sin subir).
+- Tormenta: primer Previo en `spike/gvag-47-tormenta` (961bb0e, sin subir), salida `gvag-47/previo/`. Segunda pasada en curso, salida `gvag-47/previo-2/`: nubes con volumen, primer plano, cortinas, luz, avance, Zense Ceniza y surcos de ruptidar. Sin estandartes; fuegos en las cuevas, apagados (el lore no sitúa a nadie allí).
+- Bestiario: fichas por región de World-Maker-Fantasy (`llanuras-del-viento-rojo.md`); arte en Portal-Galivelop `public/proyectos/tarkor/arte/`.
+- Sin decidir: pedir a `image-generator` cuatro fijas transparentes de la Zense Ceniza (detrás de las poses del niño) y que un ave pase cerca de la cámara.
+- P-mhkyd0 (aceptada por la persona): renders de `entrada-vertical` y `entrada-cuadrado` en curso en `claude/gvag-45-formatos` (worktree `.claude/worktrees/p-mhkyd0`); falta comprobar, subir y `gvsd deliver`.
