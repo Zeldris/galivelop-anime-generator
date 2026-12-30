@@ -385,8 +385,8 @@
   "entrada-cuadrado": {
     "fotograma": {
       "estable": {
-        "fecha": "2026-12-28",
-        "huella": "71c010ddba5c",
+        "fecha": "2026-12-30",
+        "huella": "91ff5e7814ec",
         "n": 60
       }
     },
@@ -426,15 +426,15 @@
           "toma": "entrada"
         }
       },
-      "fecha": "2026-12-28",
-      "huella": "f542a2760e17"
+      "fecha": "2026-12-30",
+      "huella": "20ccb7918492"
     }
   },
   "entrada-vertical": {
     "fotograma": {
       "estable": {
-        "fecha": "2026-12-28",
-        "huella": "9f1e5d0ebe41",
+        "fecha": "2026-12-30",
+        "huella": "90cf2a6c18f8",
         "n": 60
       }
     },
@@ -474,8 +474,8 @@
           "toma": "entrada"
         }
       },
-      "fecha": "2026-12-28",
-      "huella": "3aa9dda526ad"
+      "fecha": "2026-12-30",
+      "huella": "ed511c59548a"
     }
   }
 }

@@ -1,0 +1,121 @@
+{
+  "schema": "gvag.entrega/1",
+  "escena": "faro",
+  "plano": "entrada-cuadrado",
+  "motor": {
+    "version": "5.2.6",
+    "controlador": "vulkan"
+  },
+  "huella": "91ff5e7814ec",
+  "nivel": "estable",
+  "valores": {
+    "porcentaje": 100,
+    "muestras": 16
+  },
+  "semilla": 7,
+  "size": [
+    1080,
+    1080
+  ],
+  "fps": 30,
+  "frames": 150,
+  "background": "opaque",
+  "tiempos": {
+    "toma": "entrada",
+    "linterna": [
+      0,
+      14
+    ],
+    "barrido": [
+      12,
+      84
+    ],
+    "haz": {
+      "desde": -60,
+      "hasta": 108,
+      "medio": 3.5,
+      "baja": 10
+    },
+    "apaga": [
+      84,
+      98
+    ],
+    "ola": [
+      114,
+      149
+    ]
+  },
+  "segundos_por_fotograma": 9.224,
+  "carpeta": "entregas/faro/entrada-cuadrado/estable-91ff5e7814ec",
+  "capas": {
+    "fondo": {
+      "desde": 0,
+      "hasta": 149,
+      "color": "RGB"
+    },
+    "haz": {
+      "desde": 0,
+      "hasta": 149,
+      "color": "RGBA"
+    },
+    "ola": {
+      "desde": 114,
+      "hasta": 149,
+      "color": "RGBA"
+    },
+    "ola-mascara": {
+      "desde": 114,
+      "hasta": 149,
+      "color": "gris"
+    },
+    "ola-borde": {
+      "desde": 114,
+      "hasta": 149,
+      "color": "gris"
+    }
+  },
+  "video": "video.mp4",
+  "montaje": {
+    "orden": [
+      "fondo",
+      "haz",
+      "vídeo, donde ola-mascara es blanca",
+      "ola"
+    ],
+    "alfa": "recto",
+    "mezcla": "sRGB",
+    "ola sobre el vídeo": "sus bordes a medias casan con el Render en luz lineal",
+    "ola-borde": "blanco en el canto, para teñirlo"
+  },
+  "zonas": [
+    {
+      "nombre": "nombre",
+      "caja": [
+        60,
+        60,
+        1020,
+        500
+      ],
+      "tramo": [
+        85,
+        113
+      ],
+      "maximo": 40
+    }
+  ],
+  "medidas": {
+    "tope_pct_a_mas_de_2": 0.05,
+    "peor_pct_a_mas_de_2": 0.02083,
+    "peor_fotograma": 145,
+    "maximo": 49
+  },
+  "sumas_sha256": "525824319eb70ac9037b17e25c9a905cc0ac7351b5736a03e2e223042d5da3c9",
+  "origen": [
+    "Toda la geometría, los materiales y el movimiento son propios del proyecto, hechos a mano en código.",
+    "No lleva ningún Modelo, textura, fotografía ni movimiento de terceros: las fotos de Wikimedia Commons solo se miraron.",
+    "El faro está modelado a partir de la Torre de Hércules (A Coruña), obra del siglo XVIII.",
+    "La consola es una portátil genérica dibujada a mano, sin logotipos ni rótulos.",
+    "Uso comercial, público y continuado permitido por el dueño del proyecto para los vídeos de Galivelop.",
+    "Blender es GPL, y eso no afecta a las imágenes que saca."
+  ]
+}

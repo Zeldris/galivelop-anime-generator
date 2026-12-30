@@ -4,7 +4,7 @@
 
 **Objetivo:** que el nombre no se vea ya puesto, sino que aparezca con el barrido diagonal de la luz, como en el `cierre`.
 
-**Estado:** `entrada` apaisada con Render `estable` entero, Medidas bien y Entrega `estable-60609fc29ed8` (2026-12-30). La vertical y la cuadrada no se han tocado: la opción b elegida por la persona no se puede cumplir (abajo) y falta otra decisión.
+**Estado:** `entrada` apaisada entregada (`estable-60609fc29ed8`) y `entrada-cuadrado` con Entrega `estable-91ff5e7814ec` hecha, sin entregar por `gvsd`. `entrada-vertical` tiene Render `estable` entero pero no pasa las Medidas (parpadeo) y no tiene capas: falta una decisión de la persona (2026-12-30, abajo).
 
 ## Medido
 
@@ -34,3 +34,10 @@ La persona eligió la opción b para las dos (2026-12-30): el haz plano del `cie
 ## Vertical y cuadrada (la persona, 2026-12-30: opción a)
 
 No se toca la Escena. La cortinilla diagonal de esos dos formatos la pone `video-generator`: Petición `P-38g8ff`.
+
+## Capas de la vertical y la cuadrada (P-mhkyd0, 2026-12-30)
+
+- Sí de la persona a los dos Renders. Previos apuntados: `previo-ed511c59548a` (vertical) y `previo-20ccb7918492` (cuadrada), los que usó `video-generator` en sus vídeos. Sí del fotograma 60 en `estable`.
+- Cuadrada: Render `estable-91ff5e7814ec`, Medidas bien (0 repetidos, 0 vacíos, saltos 18,63 de 30, pico 2,15 de 10, parpadeo 0,00 de 0,5, ruido 0,96 de 3). Entrega en `entregas/faro/entrada-cuadrado.json` y `.sha256`; `bin/gvag entrega` da 409 archivos bien; montaje a más de 2 niveles del Render en el 0,02083 % como mucho (tope 0,05 %).
+- Vertical: Render `estable-90cf2a6c18f8` (150 fotogramas y vídeo), pero **parpadeo 4,64 de 0,5** en el fotograma 142; las demás Medidas, bien. No es del Render: su Previo aprobado da la misma cifra. Es la ola: la luz media baja del 141 al 142 (162 a 158) entre dos subidas. Las capas no se han sacado.
+- Salidas posibles, a decidir: (a) apuntar en `escenas/faro/medidas.json` un tope de parpadeo propio para `entrada-vertical` si la persona da por bueno el movimiento (no cambia la huella: solo faltarían `capas`); (b) corregir la ola en la Escena (cambia las huellas y pide síes y Render nuevos).
