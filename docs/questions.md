@@ -506,3 +506,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a: conserva el haz que gira, ya aprobado, y solo cambia dónde arranca; pide Previo y Render de las tres entradas
 - Answer: a
 - Answered: 2026-12-29
+
+## Q-57
+- Refs: GVAG-46
+- Status: open
+- Asked: 2026-12-30
+- Question: ¿Aceptamos P-ty62py (video-generator): animar la apertura de Tarkor (el niño cae de rodillas y grita, siempre de espaldas; tormenta de arena en la hondonada), en clips de 1920x1080 o más?
+- Recommendation: Aceptar: la escena de Tarkor sigue a los dibujos ya aprobados; antes, pedir a image-generator la postura de rodillas y capas
