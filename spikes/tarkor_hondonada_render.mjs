@@ -27,7 +27,7 @@ try {
   await page.evaluate((s) => window.lista(s), ['1-cielo', '2-montanas', '3-hondonada', '4-primer-plano'].map(url));
   const foto = async (seg) => Buffer.from(await page.evaluate((t) => window.video.foto(t), seg), 'base64');
   const hoja = (entrada, filtro) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...entrada, '-vf',
-    `${filtro}scale=640:-1,tile=2x4:padding=4`, '-frames:v', '1', join(salida, 'tarkor-hondonada-hoja.png')]);
+    `${filtro}scale=640:-1,tile=3x4:padding=4`, '-frames:v', '1', join(salida, 'tarkor-hondonada-hoja.png')]);
   if (fotos) {
     for (const [i, seg] of fotos.split(',').map(Number).entries()) writeFileSync(join(salida, `foto-${i}.jpg`), await foto(seg));
     hoja(['-i', join(salida, 'foto-%d.jpg')], '');
@@ -44,7 +44,7 @@ try {
   ff.stdin.end();
   const [codigo] = await fin;
   if (codigo) fallos.push(`ffmpeg salió con ${codigo}`);
-  hoja(['-i', mp4], `select='${[.5, 2.2, 3.4, 4.4, 5, 5.6, 6.2, 7.4].map((seg) => `eq(n,${Math.round(seg * FPS)})`).join('+')}',`);
+  hoja(['-i', mp4], `select='${[1, 2.5, 3, 3.5, 4, 4.5, 5.2, 5.6, 6, 6.5, 7, 7.7].map((seg) => `eq(n,${Math.round(seg * FPS)})`).join('+')}',`);
   }
 } finally {
   await browser.close();

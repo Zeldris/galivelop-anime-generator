@@ -15,9 +15,10 @@ const gl = cv.getContext('webgl', { preserveDrawingBuffer: true, alpha: false })
 const ctx = document.getElementById('granos').getContext('2d');
 
 const suave = (a, b, t) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
-// Fuerza de la tormenta: a rachas, afloja en «los Maktor» (4,5-5,1 s) y se cierra antes del fundido.
-const fuerza = (t) => .95 + .05 * Math.sin(2 * Math.PI * t / 1.7 + .3) - .10 * Math.exp(-(((t - 1.7) / .4) ** 2))
-  - .80 * suave(3.6, 4.5, t) + .80 * suave(5.1, 6.15, t);
+// Fuerza media de la tormenta (luz, granos y temblor). Se va de 2 a 4,5 s, limpio en «los Maktor» (4,5-5,1 s) y vuelve
+// hasta 7 s, ya en el fundido. Cada zona y cada capa lleva su propio retraso: ver cerrado().
+const fuerza = (t) => .95 + .05 * Math.sin(2 * Math.PI * t / 1.7 + .3) * (1 - suave(1.6, 2.4, t))
+  - .87 * suave(2.1, 4.4, t) + .87 * suave(5.2, 7, t);
 
 // Vida en las cuevas (fuegos y humo). Apagada: según el lore, en ellas no vive nadie.
 const VIDA_CUEVAS = false;
@@ -46,14 +47,14 @@ const PASOS = [
   ['cielo', 'col = texel(c0, p0).rgb;'],
   ['polvo lejano', `col = bruma(col, q, .46, 0., r0);
     col = nubes(col, q, vec2(1150., 520.), 170., 3., .72, r0);`],
-  ['montañas', 'm = texel(c1, p1); col = mix(col, m.rgb, m.a);'],
+  ['montañas', 'm = texel(c1, p1); col = mix(col, silueta(m.rgb, r0), m.a);'],
   ['Zense muy lejanas, sombras entre la arena', SOMBRAS.map(([x, y, rx, ry, r, f, w]) =>
     `col = ronda(col, p1, vec4(${vec2js(x, y, rx, ry)}), ${r.toFixed(1)}, ${f.toFixed(2)}, ${w.toFixed(2)});`).join('\n')],
   ['polvo sobre el llano', `col = bruma(col, q, .34, 0., r0);
     col = nubes(col, q, vec2(700., 420.), 330., 11., .82, r0);`],
-  ['hondonada', `m = texel(c2, p2); col = mix(col, m.rgb, m.a);
+  ['hondonada', `m = texel(c2, p2); col = mix(col, silueta(m.rgb, r1), m.a);
     // La roca de la izquierda está cortada en su capa: va con la hondonada y se vela como ella.
-    m = texel(c3, p2); col = mix(col, m.rgb, m.a * izquierda(p2));`],
+    m = texel(c3, p2); col = mix(col, silueta(m.rgb, r1), m.a * izquierda(p2));`],
   ['arena a ras del suelo', 'col = rastra(col, p2);'],
   ['Ruptidar bajo la arena', RUPTIDAR.map(([x, y, a, vel], i) =>
     `col = ruptidar(col, p2, vec2(${vec2js(x, y)}), ${a.toFixed(3)}, ${vel.toFixed(1)}, ${(i * 1.9 + .4).toFixed(1)});`).join('\n')],
@@ -61,13 +62,13 @@ const PASOS = [
     `col = cueva(col, p2, vec2(${vec2js(x, y)}), ${(i * 2.3).toFixed(1)});`).join('\n')]] : []),
   ['arena que cae por las paredes', `${caidas(CAIDAS_HONDONADA, 'p2', '1.', 1)}\n${caidas(CAIDAS_IZQUIERDA, 'p2', '1.', 40)}`],
   ['nubes dentro de la hondonada', `col = bruma(col, q, .30, .1, r1);
-    col = nubes(col, q, vec2(820., 520.), 560., 23., .88, r1);
-    col = nubes(col, q, vec2(360., 240.), 860., 41., .60, r1);`],
-  ['primer plano', 'm = texel(c3, p3); col = mix(col, m.rgb, m.a * (1. - izquierda(p3)));'],
+    col = nubes(col, q, vec2(820., 520.), 430., 23., .88, r1);
+    col = nubes(col, q, vec2(360., 240.), 640., 41., .60, r1);`],
+  ['primer plano', 'm = texel(c3, p3); col = mix(col, silueta(m.rgb, r2 * vec3(1., 1., .6)), m.a * (1. - izquierda(p3)));'],
   ['arena que cae de las rocas', caidas(CAIDAS_CERCA, 'p3', '1.', 70)],
-  ['nubes por delante', 'col = nubes(col, p3, vec2(620., 400.), 1250., 71., .74, r2);'],
-  ['arena desenfocada junto a la cámara', `col = cercana(col, v, vec2(760., 430.), 2100., 97., .78, r2);
-    col = cercana(col, v, vec2(360., 230.), 2900., 131., .52, r2);`],
+  ['nubes por delante', 'col = nubes(col, p3, vec2(620., 400.), 880., 71., .74, r2);'],
+  ['arena desenfocada junto a la cámara', `col = cercana(col, v, vec2(760., 430.), 1450., 97., .78, r2);
+    col = cercana(col, v, vec2(360., 230.), 2000., 131., .52, r2);`],
   ['luz', 'col = luz(col, q);'],
 ];
 
@@ -106,18 +107,31 @@ float racha(vec2 q, float vel, float escala, float semilla){
   p += .35 * (vec2(ruido(p * 2.1 + t * .3), ruido(p * 2.1 + 4.4)) - .5);
   return smoothstep(.30, .68, .75 * ruido(p) + .25 * ruido(p * 2.7 + 8.1));
 }
-// Fuerza de la tormenta en cada punto.
-float local(float r){ return clamp(s * mix(.66, 1.12, r), 0., 1.08); }
+// Cuánta tormenta queda en q. Se va con el viento, de izquierda a derecha y antes la arena cercana; vuelve por la izquierda
+// y tapa antes el fondo. prof: 0 lejos, 1 cerca. x: nubes; y: neblina, que se levanta después y deja ver las siluetas.
+vec2 cerrado(vec2 q, float prof){
+  float T = t - 20.;
+  float x = clamp(q.x / 2688. + .5 * (ruido(vec2(q.y / 380. + prof * 7., t * .35)) - .5), 0., 1.);
+  float ida = smoothstep(0., 1., (T - 2. - .7 * x - .25 * (1. - prof)) / 1.55);
+  float vuelta = smoothstep(0., 1., (T - 5.1 - .5 * x - .25 * prof) / 1.15);
+  float alza = smoothstep(0., 1., (T - 2.6 - .35 * x) / 1.55);
+  float baja = smoothstep(0., 1., (T - 5.1 - .3 * x) / 1.0);
+  return vec2(.96 - .92 * ida + .92 * vuelta, 1. - .97 * alza + .97 * baja);
+}
+// r: racha, nubes y neblina de una profundidad.
+vec3 aire(vec2 q, float vel, float escala, float semilla, float prof){ return vec3(racha(q, vel, escala, semilla), cerrado(q, prof)); }
+float local(vec3 r){ return clamp(r.y * mix(.66, 1.12, r.x), 0., 1.08); }
+// Lo que hay tras la neblina se queda en sombra.
+vec3 silueta(vec3 c, vec3 r){ return mix(c, vec3(.27, .155, .10) * (.75 + .5 * dot(c, vec3(.33))), .74 * r.z); }
 
 // Polvo suelto.
-vec3 bruma(vec3 col, vec2 q, float fuerte, float hondo, float r){
-  float s = local(r);
+vec3 bruma(vec3 col, vec2 q, float fuerte, float hondo, vec3 r){
   float n = fbm3(vec2(q.x - 380. * t, q.y) / vec2(1400., 800.));
-  return mix(col, tono(q, .50 + .35 * n - hondo * .5 - .22 * r), clamp(fuerte * s * s * (.55 + .9 * n), 0., .85));
+  return mix(col, tono(q, .50 + .35 * n - hondo * .5 - .16 * r.x * r.y), clamp(fuerte * r.z * (.95 + .5 * n), 0., .85));
 }
 
 // Nubes de arena: bultos con la cara al sol clara y la panza oscura. Con la calma quedan pocas y sueltas.
-vec3 nubes(vec3 col, vec2 q, vec2 escala, float vel, float semilla, float tapa, float r){
+vec3 nubes(vec3 col, vec2 q, vec2 escala, float vel, float semilla, float tapa, vec3 r){
   float s = local(r), x = q.x - vel * t;
   vec2 p = vec2(x, q.y + .06 * x) / escala + semilla;
   p += .45 * (vec2(fbm3(p * 1.5 + vec2(0., t * .3)), fbm3(p * 1.5 + 5.2 - vec2(t * .25, 0.))) - .5);
@@ -125,12 +139,12 @@ vec3 nubes(vec3 col, vec2 q, vec2 escala, float vel, float semilla, float tapa, 
   float sol = .72 * fbm3(p + vec2(-.18, -.30)) + .28 * bultos((p + vec2(-.07, -.11)) * 2.3);
   float corte = mix(.66, .43, s);
   float a = smoothstep(corte, corte + .2, d) * tapa * smoothstep(.02, .8, s);
-  float claro = clamp(.66 + (d - sol) * 4.2 - .30 * r, 0., 1.);
-  return mix(col, tono(q, claro) * mix(1.06, .78, r * s), a);
+  float claro = clamp(.66 + (d - sol) * 4.2 - .30 * r.x, 0., 1.);
+  return mix(col, tono(q, claro) * mix(1.06, .78, r.x * s), a);
 }
 
 // Arena pegada al objetivo: masas grandes, blandas y rápidas, más densas a la derecha y abajo.
-vec3 cercana(vec3 col, vec2 v, vec2 escala, float vel, float semilla, float tapa, float r){
+vec3 cercana(vec3 col, vec2 v, vec2 escala, float vel, float semilla, float tapa, vec3 r){
   float s = local(r);
   vec2 q = v * 2600. / (1. + .35 * e);
   float x = q.x - vel * t;
@@ -257,7 +271,7 @@ void main(){
   vec2 q = vec2(1344., 768.) + v * 2600.;
   // El viento sacude la cámara, muy poco.
   q += 9. * s * (vec2(ruido(vec2(t * 2.3, 1.)), ruido(vec2(t * 2.1, 9.))) - .5);
-  float r0 = racha(q, 300., 1300., 3.), r1 = racha(q, 620., 1100., 17.), r2 = racha(q, 1300., 1500., 29.);
+  vec3 r0 = aire(q, 260., 1300., 3., 0.), r1 = aire(q, 480., 1100., 17., .5), r2 = aire(q, 950., 1500., 29., 1.);
   // La arena tiembla la imagen lejana, apenas.
   vec2 h = q + s * 3. * (vec2(ruido(q / 60. - vec2(t * 9., 0.)), ruido(q / 60. + 31. - vec2(t * 9., 0.))) - .5);
   vec2 p0 = plano(h, .015, 6.), p1 = plano(h, .04, 12.), p2 = plano(h, .10, 10.), p3 = plano(q, .19, 100.);
@@ -313,8 +327,8 @@ const MOTAS = [mota('226,180,124'), mota('150,92,56')];
 function granos(t, s) {
   ctx.setTransform(ANCHO / 960, 0, 0, ANCHO / 960, 0, 0);
   ctx.clearRect(0, 0, 960, 540);
-  for (const [n, vel, radio, alfa, corre] of [[650, 430, 1.0, .55, 1.6], [220, 800, 2.0, .5, 1.8],
-    [70, 1250, 7, .4, 2.0], [16, 1700, 20, .3, 1.8]]) {
+  for (const [n, vel, radio, alfa, corre] of [[650, 340, 1.0, .55, 1.6], [220, 600, 2.0, .5, 1.8],
+    [70, 900, 7, .4, 2.0], [16, 1200, 20, .3, 1.8]]) {
     for (let i = 0; i < n; i++) {
       const v = vel * (.65 + .7 * azar(i, vel)), fase = azar(i, 7 + vel) * 6.28;
       const x = vuelta(azar(i, 1 + vel) * 1100 + v * t, 1100) - 70;
