@@ -554,7 +554,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-62
 - Refs: GVAG-47
-- Status: open
+- Status: answered
 - Asked: 2026-12-31
 - Question: Tormenta de la hondonada, sexto Previo (gvag-47/previo-6), con el plano de 11 s: ¿das el sí para el Render del clip entero a 1920x1080?
 - Recommendation: Sí: unos 4 s de hondonada despejada, con la ida y la vuelta más lentas; antes del clip entero se revisan dos fotogramas a 1920x1080
+- Answer: Muchísimo mejor; falta que las cascadas de arena de las paredes no sean todas iguales: más grandes y fuertes según el viento, y más pequeñas cuanto más lejos
+- Answered: 2026-12-31
