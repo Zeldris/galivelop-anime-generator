@@ -542,3 +542,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí, y pasar al clip de 1920x1080; las Zense de cerca se añaden solo si sus fijas (P-3t08pr) llegan antes del 5 de enero
 - Answer: Gusta, pero la transición tiene que ser más lenta, fluida y progresiva: primero se ven las sombras, luego se va la tormenta y se ve todo, y vuelve igual de despacio; los detalles se tienen que apreciar con claridad
 - Answered: 2026-12-31
+
+## Q-61
+- Refs: GVAG-47
+- Status: open
+- Asked: 2026-12-31
+- Question: Tormenta de la hondonada, quinto Previo (gvag-47/previo-5), con la ida y la vuelta más lentas: ¿das el sí para el Render del clip entero a 1920x1080?
+- Recommendation: Sí: la ida y la vuelta ya pasan por las sombras; antes del clip entero se revisan dos fotogramas a 1920x1080
