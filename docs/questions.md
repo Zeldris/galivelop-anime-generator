@@ -533,3 +533,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a: conserva los dos pasos y pide también la pose alzando
 - Answer: a
 - Answered: 2026-12-31
+
+## Q-60
+- Refs: GVAG-47
+- Status: open
+- Asked: 2026-12-31
+- Question: Tormenta de la hondonada, tercer Previo (gvag-47/previo-3) y sus dos fotogramas a 1920x1080 (gvag-47/previo-3-1080): ¿das el sí para el Render del clip entero?
+- Recommendation: Sí, y pasar al clip de 1920x1080; las Zense de cerca se añaden solo si sus fijas (P-3t08pr) llegan antes del 5 de enero
