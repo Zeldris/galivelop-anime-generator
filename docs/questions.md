@@ -545,7 +545,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-61
 - Refs: GVAG-47
-- Status: open
+- Status: answered
 - Asked: 2026-12-31
 - Question: Tormenta de la hondonada, quinto Previo (gvag-47/previo-5), con la ida y la vuelta más lentas: ¿das el sí para el Render del clip entero a 1920x1080?
 - Recommendation: Sí: la ida y la vuelta ya pasan por las sombras; antes del clip entero se revisan dos fotogramas a 1920x1080
+- Answer: Todavía no: 2 o 3 segundos más de hondonada sin tormenta, porque casi no da tiempo a apreciar nada y el cambio sigue pareciendo muy rápido
+- Answered: 2026-12-31
