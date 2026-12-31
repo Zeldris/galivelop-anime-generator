@@ -45,4 +45,5 @@
 - **Respuesta de la persona al séptimo Previo (2026-12-31):** casi. Último retoque: los tres Ruptidar se montan en las paredes; que vayan solo por la arena y con mejores físicas.
 - **Octava pasada, hecha** (`gvag-47/previo-8/`, 12 s, sin saltos; mirada en fotogramas, no en movimiento): cada Ruptidar va por un arco sobre arena libre (medido con la cámara y el primer plano en todo el tramo visible), sale y se hunde dentro del suelo, avanza a empujones, más despacio y más pequeño cuanto más lejos, y el surco se desmorona.
 - **Previo aprobado por la persona (2026-12-31):** el octavo.
-- **Siguiente:** clip entero a 1920×1080 en `gvag-47/clip-tormenta/`, comprobarlo y entregarlo en P-ty62py con su duración exacta.
+- **Clip de la tormenta, hecho (2026-12-31):** `gvag-47/clip-tormenta/tarkor-hondonada-tormenta.mp4`, 1920×1080, 30 fps, 360 fotogramas, 12,0 s (plano de 11 s y 0,5 s de más a cada lado), sha256 `d5a0888f6dc774b4…`. Sin saltos, negros ni congelados; mirado en fotogramas. Sale de `spike/gvag-47-tormenta` en `ee1b726`. Color en rango completo. Avisado en el hilo de P-ty62py, sin cerrar la Petición.
+- **Siguiente:** el niño, cuando lleguen las poses de P-hrfeqw; con los dos clips, la Entrega de P-ty62py.
