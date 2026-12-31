@@ -563,7 +563,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-63
 - Refs: GVAG-47
-- Status: open
+- Status: answered
 - Asked: 2026-12-31
 - Question: Tormenta de la hondonada, séptimo Previo (gvag-47/previo-7), con las cascadas de arena distintas: ¿das el sí para el Render del clip entero a 1920x1080?
 - Recommendation: Sí: cortinas anchas en la pared izquierda, hilos al fondo y soplos a la derecha, con el ritmo que ya gustó; antes del clip entero se revisan dos fotogramas a 1920x1080
+- Answer: Casi: último retoque, los Ruptidar (los tres surcos de arena) se montan en las paredes; que se muevan solo por la arena de la hondonada y con mejores físicas
+- Answered: 2026-12-31
