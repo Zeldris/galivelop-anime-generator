@@ -572,7 +572,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-64
 - Refs: GVAG-47
-- Status: open
+- Status: answered
 - Asked: 2026-12-31
 - Question: Tormenta de la hondonada, octavo Previo (gvag-47/previo-8), con los Ruptidar solo por la arena: ¿das el sí para el Render del clip entero a 1920x1080?
 - Recommendation: Sí: los tres Ruptidar van solo por arena libre, y ritmo y cascadas no cambian; antes del clip entero se revisan dos fotogramas a 1920x1080
+- Answer: Sí: «lo tenemos! gran trabajo». Se saca el clip entero a 1920x1080
+- Answered: 2026-12-31

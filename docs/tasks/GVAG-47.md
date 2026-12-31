@@ -44,4 +44,5 @@
 - **Séptima pasada, hecha** (`gvag-47/previo-7/`, 12 s, sin saltos; mirada en fotogramas, no en movimiento): el viento entra por la izquierda. Cortinas anchas en la pared izquierda, que es la cercana; hilos finos y lentos en la del fondo; soplos en la derecha. Las rachas las avivan una tras otra y tras la tormenta se agotan. Los tiempos no cambian.
 - **Respuesta de la persona al séptimo Previo (2026-12-31):** casi. Último retoque: los tres Ruptidar se montan en las paredes; que vayan solo por la arena y con mejores físicas.
 - **Octava pasada, hecha** (`gvag-47/previo-8/`, 12 s, sin saltos; mirada en fotogramas, no en movimiento): cada Ruptidar va por un arco sobre arena libre (medido con la cámara y el primer plano en todo el tramo visible), sale y se hunde dentro del suelo, avanza a empujones, más despacio y más pequeño cuanto más lejos, y el surco se desmorona.
-- **Siguiente:** el sí de la persona al octavo Previo; después, dos fotogramas a 1920×1080 y el clip con `node spikes/tarkor_hondonada_render.mjs CAPAS SALIDA 1920`.
+- **Previo aprobado por la persona (2026-12-31):** el octavo.
+- **Siguiente:** clip entero a 1920×1080 en `gvag-47/clip-tormenta/`, comprobarlo y entregarlo en P-ty62py con su duración exacta.
