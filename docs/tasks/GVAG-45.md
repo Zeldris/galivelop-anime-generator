@@ -4,7 +4,7 @@
 
 **Objetivo:** que el nombre no se vea ya puesto, sino que aparezca con el barrido diagonal de la luz, como en el `cierre`.
 
-**Estado:** `entrada` apaisada entregada (`estable-60609fc29ed8`) y `entrada-cuadrado` con Entrega `estable-91ff5e7814ec` hecha, sin entregar por `gvsd`. `entrada-vertical` tiene Render `estable` entero pero no pasa las Medidas (parpadeo) y no tiene capas: falta una decisión de la persona (2026-12-30, abajo).
+**Estado:** las tres entradas tienen Entrega: apaisada `estable-60609fc29ed8`, cuadrada `estable-91ff5e7814ec` y vertical `estable-90cf2a6c18f8`. Las dos últimas van en P-mhkyd0. Falta el test de la primera casilla de aceptación (`docs/records/pending.md`).
 
 ## Medido
 
@@ -48,3 +48,7 @@ La persona acepta el parpadeo de la ola en `entrada-vertical` (4,64 frente a 0,5
 `escenas/faro/medidas.json`. Parado para reiniciar la consola, mientras esperaba turno de GPU. Falta:
 `gvag capas faro/entrada-vertical --nivel estable`, dejar Ficha y sumas como la cuadrada, commit, push y entregar
 las dos con `gvsd deliver P-mhkyd0`.
+
+## Entrega de la vertical (2026-12-31)
+
+Capas de `estable-90cf2a6c18f8` en `entregas/faro/entrada-vertical.json` y `.sha256`: 150 fotogramas de `fondo` y `haz`, 36 de `ola`, `ola-mascara` y `ola-borde`, y `video.mp4`. Montaje a más de 2 niveles del Render en el 0,01591 % como mucho (tope 0,05 %). La cortinilla del nombre (P-38g8ff) está entregada y cerrada.
