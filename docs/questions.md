@@ -560,3 +560,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí: unos 4 s de hondonada despejada, con la ida y la vuelta más lentas; antes del clip entero se revisan dos fotogramas a 1920x1080
 - Answer: Muchísimo mejor; falta que las cascadas de arena de las paredes no sean todas iguales: más grandes y fuertes según el viento, y más pequeñas cuanto más lejos
 - Answered: 2026-12-31
+
+## Q-63
+- Refs: GVAG-47
+- Status: open
+- Asked: 2026-12-31
+- Question: Tormenta de la hondonada, séptimo Previo (gvag-47/previo-7), con las cascadas de arena distintas: ¿das el sí para el Render del clip entero a 1920x1080?
+- Recommendation: Sí: cortinas anchas en la pared izquierda, hilos al fondo y soplos a la derecha, con el ritmo que ya gustó; antes del clip entero se revisan dos fotogramas a 1920x1080
