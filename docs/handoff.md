@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/gvag-45-entrada`, que sale de `claude/gvag-44-ola` → PR → `v/0.2.0` |
-| **Fase / tarea** | **0.2.0 abierta** (`v/0.2.0`, desde `main`). GVAG-9 a 14, hechas y traídas de `gvag-9-encargo`. Siguen GVAG-36, 44, 45 y 46; GVAG-43 (0.3.0), sin empezar. Presupuesto de compactaciones: 1 |
+| **Rama** | `claude/gvag-45-formatos` (árbol de trabajo `p-mhkyd0`), que sale de `v/0.2.0` y ya lleva dentro `claude/gvag-47-tarkor` → PR → `v/0.2.0`. La tormenta, en `spike/gvag-47-tormenta`, que no se fusiona |
+| **Fase / tarea** | **0.2.0 abierta** (`v/0.2.0`, desde `main`). GVAG-9 a 14 y 44, hechas. En curso GVAG-45 (Entrega de P-mhkyd0) y GVAG-47 (Tarkor). Siguen GVAG-48 (dado, objetivo 2027-01-07), 46 y 36; GVAG-43 (0.3.0), sin empezar. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | `gvag-9-encargo` (GVAG-9 a 14) fusionada con `main` en `claude/gvag-9-a-020`, check en verde (2026-12-29) |
-| **Siguiente paso** | PR #16 (`claude/gvag-45-entrada` → `v/0.2.0`): fusionar con el CI verde y el sí de la persona. Falta Q-57 (¿aceptar `P-ty62py`, Tarkor?) y la cortinilla de vertical y cuadrada (`P-38g8ff`). Después: Entrega de P-nza5wd (sonido de la intro); GVAG-36 (parada en 395 de 539, solo si la persona lo pide; `noche.sh`; mirar 364-538); GVAG-46 cuando lleguen los dibujos (2027-01-10). `spike/gvag-animar-fija` no se fusiona. Antes del Render entero de GVAG-13, excepción en `medidas.json`. `agent/GVAG-7-capas` se puede borrar cuando la persona lo diga |
+| **Siguiente paso** | **1.** P-mhkyd0: las dos Entregas están subidas; si `gvsd show P-mhkyd0` no dice `delivered`, `gvsd deliver` con el commit de las Fichas. **2.** GVAG-47: tercera pasada de la tormenta, con los tiempos del 2026-12-31 (`docs/tasks/GVAG-47.md`); clips el 2027-01-06. El niño espera las poses de P-hrfeqw, sin fecha segura. **3.** GVAG-48: fotograma del dado para la persona. P-38g8ff (cortinilla), cerrada el 2026-12-31. GVAG-46, cuando lleguen los dibujos (2027-01-10). GVAG-36, parada en 395 de 539, solo si la persona lo pide (`noche.sh`; mirar 364-538). `spike/gvag-animar-fija` no se fusiona. Antes del Render entero de GVAG-13, excepción en `medidas.json`. `agent/GVAG-7-capas` se puede borrar cuando la persona lo diga |
 | **Check** | `bash .claude/gw/scripts/check.sh`: verde |
 
 ## Para la próxima publicación

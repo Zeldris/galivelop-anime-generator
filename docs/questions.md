@@ -509,7 +509,27 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-57
 - Refs: GVAG-46
-- Status: open
+- Status: answered
 - Asked: 2026-12-30
 - Question: ¿Aceptamos P-ty62py (video-generator): animar la apertura de Tarkor (el niño cae de rodillas y grita, siempre de espaldas; tormenta de arena en la hondonada), en clips de 1920x1080 o más?
 - Recommendation: Aceptar: la escena de Tarkor sigue a los dibujos ya aprobados; antes, pedir a image-generator la postura de rodillas y capas
+- Answer: si
+- Answered: 2026-12-30
+
+## Q-58
+- Refs: GVAG-48
+- Status: answered
+- Asked: 2026-12-31
+- Question: ¿Aceptamos P-8krm3a (video-generator): dado de hueso en 3D, tres caídas (4, 3 y 14)?
+- Recommendation: Sí, detrás de los clips de Tarkor; el 7 de enero como objetivo y un fotograma antes de animar
+- Answer: si
+- Answered: 2026-12-31
+
+## Q-59
+- Refs: GVAG-47
+- Status: answered
+- Asked: 2026-12-31
+- Question: Caída del niño de Tarkor (P-hrfeqw): ¿a) tres poses clave mejor pintadas, con la caída tapada con polvo o cambio de plano y el grito más cercano, o b) esperar la caída dibujada?
+- Recommendation: a: conserva los dos pasos y pide también la pose alzando
+- Answer: a
+- Answered: 2026-12-31
