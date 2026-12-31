@@ -44,7 +44,7 @@ try {
   ff.stdin.end();
   const [codigo] = await fin;
   if (codigo) fallos.push(`ffmpeg salió con ${codigo}`);
-  hoja(['-i', mp4], `select='${[1, 2.5, 3, 3.5, 4, 4.5, 5.2, 5.6, 6, 6.5, 7, 7.7].map((seg) => `eq(n,${Math.round(seg * FPS)})`).join('+')}',`);
+  hoja(['-i', mp4], `select='${[1, 2.5, 3.5, 4.2, 5, 5.6, 7, 8.6, 9.4, 10, 10.8, 11.7].map((seg) => `eq(n,${Math.round(seg * FPS)})`).join('+')}',`);
   }
 } finally {
   await browser.close();

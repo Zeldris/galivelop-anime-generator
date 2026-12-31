@@ -6,8 +6,8 @@
 <style>html,body{margin:0;width:100vw;height:100vh;overflow:hidden;background:#000}canvas{position:absolute;left:0;top:0;width:100vw;height:100vh}</style></head>
 <body><canvas id="gl"></canvas><canvas id="granos"></canvas>
 <script>
-// Tiempos de la voz (31-12): 6,2 s y 0,8 s de fundido; afloja entre 4,5 y 5,1 s. COLA: segundos de más a cada lado.
-const PLANO = 7, COLA = .5, D = PLANO + 2 * COLA, W = 2688, H = 1536;
+// La voz (31-12) dice «los Maktor» entre 4,5 y 5,1 s; la persona pidió 2-3 s más de hondonada limpia: 7 s pasan a 11. COLA: segundos de más a cada lado.
+const PLANO = 11, COLA = .5, D = PLANO + 2 * COLA, W = 2688, H = 1536;
 const ANCHO = +(new URLSearchParams(location.search).get('w') || 960), ALTO = ANCHO * 9 / 16;
 const cv = document.getElementById('gl');
 for (const c of document.querySelectorAll('canvas')) { c.width = ANCHO; c.height = ALTO; }
@@ -15,10 +15,10 @@ const gl = cv.getContext('webgl', { preserveDrawingBuffer: true, alpha: false })
 const ctx = document.getElementById('granos').getContext('2d');
 
 const suave = (a, b, t) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
-// Fuerza media de la tormenta (luz, granos y temblor). Se va de 1,2 a 4,5 s, limpio en «los Maktor» (4,5-5,1 s) y vuelve
-// hasta 7,4 s, ya en el fundido. Cada zona y cada capa lleva su propio retraso: ver cerrado().
+// Fuerza media de la tormenta (luz, granos y temblor). Se va de 1,2 a 5,2 s, con la hondonada asomando en «los Maktor»,
+// limpio de 5,2 a 8,2 s y vuelve hasta 11,3 s, ya en el fundido. Cada zona lleva su propio retraso: ver cerrado().
 const fuerza = (t) => .95 + .05 * Math.sin(2 * Math.PI * t / 1.7 + .3) * (1 - suave(1.6, 2.4, t))
-  - .87 * suave(1.6, 4.5, t) + .87 * suave(5.1, 7.4, t);
+  - .87 * suave(1.6, 5.2, t) + .87 * suave(8.4, 11.3, t);
 
 // Vida en las cuevas (fuegos y humo). Apagada: según el lore, en ellas no vive nadie.
 const VIDA_CUEVAS = false;
@@ -114,10 +114,10 @@ float pausado(float u){ u = clamp(u, 0., 1.); return u + .1 * sin(6.2832 * u); }
 vec2 cerrado(vec2 q, float prof){
   float T = t - 20.;
   float x = clamp(q.x / 2688. + .5 * (ruido(vec2(q.y / 380. + prof * 7., t * .35)) - .5), 0., 1.);
-  float ida = pausado((T - 1.2 - .6 * x - .2 * (1. - prof)) / 2.4);
-  float vuelta = pausado((T - 5. - .5 * x - .2 * prof) / 2.1);
-  float alza = smoothstep(0., 1., (T - 2.5 - .3 * x) / 1.9);
-  float baja = smoothstep(0., 1., (T - 5. - .2 * x) / 1.7);
+  float ida = pausado((T - 1.2 - .6 * x - .2 * (1. - prof)) / 3.1);
+  float vuelta = pausado((T - 8.2 - .6 * x - .2 * prof) / 2.7);
+  float alza = smoothstep(0., 1., (T - 2.9 - .3 * x) / 2.3);
+  float baja = smoothstep(0., 1., (T - 8.2 - .3 * x) / 2.3);
   return vec2(.96 - .92 * ida + .92 * vuelta, 1. - .97 * alza + .97 * baja);
 }
 // r: racha, nubes y neblina de una profundidad.
