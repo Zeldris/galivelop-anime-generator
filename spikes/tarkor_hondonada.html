@@ -24,11 +24,14 @@ const fuerza = (t) => .95 + .05 * Math.sin(2 * Math.PI * t / 1.7 + .3) * (1 - su
 const VIDA_CUEVAS = false;
 const CUEVAS = [[882, 958], [712, 964], [437, 1032], [1429, 905], [1969, 927]];
 
-// Arena que cae: [x, y del borde en la imagen, ancho, caída]. Van pegadas a su capa.
-const CAIDAS_HONDONADA = [[400, 722, 30, 210], [815, 692, 24, 260], [1215, 692, 20, 190], [1600, 726, 26, 240],
-  [2085, 718, 22, 200], [378, 862, 16, 170], [1010, 1000, 12, 90], [1700, 960, 18, 150]];
-const CAIDAS_CERCA = [[2005, 1225, 22, 260], [2285, 912, 18, 300], [1235, 1305, 16, 150], [790, 1372, 20, 130]];
-const CAIDAS_IZQUIERDA = [[215, 1100, 20, 260], [105, 985, 14, 190]];
+// Arena que cae: [x, y del borde en la imagen, ancho, caída, fuerza, velocidad, deriva, constancia]. Van pegadas a su capa.
+// El viento entra por la izquierda: la pared de ese lado, además la más cercana, suelta cortinas anchas; la del fondo, hilos
+// finos y lentos; la de la derecha recibe el viento de cara y solo pierde algún soplo. Constancia: 1 no para, 0 va a ratos.
+const CAIDAS_HONDONADA = [[428, 990, 62, 135, 1.35, 330, .10, .95], [262, 744, 48, 175, 2.1, 300, .22, .85],
+  [462, 884, 26, 105, 1.6, 280, .30, .5], [757, 690, 15, 195, 1.1, 190, .34, .6], [934, 688, 7, 120, .7, 165, .5, .2],
+  [1172, 690, 10, 185, .95, 170, .42, .35], [1492, 706, 6, 75, .55, 150, .8, .05], [1806, 728, 8, 95, .55, 160, .7, .1]];
+const CAIDAS_CERCA = [[2005, 1225, 34, 230, 1.0, 420, .35, .5], [2285, 912, 13, 340, .8, 460, .25, .15],
+  [1235, 1305, 9, 110, .7, 380, .6, .3], [790, 1372, 30, 120, 1.1, 400, .5, .7]];
 
 // Ruptidar (reptiles de 30-60 cm bajo la arena): x, y por donde van en el segundo 4,8, rumbo sobre el suelo (rad) y
 // píxeles por segundo. Solo se ve la arena que mueven.
@@ -38,8 +41,8 @@ const SOMBRAS = [[1180, 400, 270, 60, 66, .5, .62], [820, 520, 150, 34, 38, 0, .
   [1500, 520, 150, 32, 44, 4.2, .66], [1620, 330, 200, 46, 34, 1.2, .42], [1850, 450, 130, 32, 26, 2.9, .52]];
 
 const vec2js = (...v) => v.map((n) => n.toFixed(1)).join(', ');
-const caidas = (lista, p, mascara, base) => lista.map(([x, y, w, l], i) =>
-  `col = echa(col, ${p}, vec4(${vec2js(x, y, w, l)}), ${(base + i * 3.7).toFixed(1)}, ${mascara});`).join('\n');
+const caidas = (lista, p, mascara, base) => lista.map(([x, y, w, l, ...m], i) =>
+  `col = echa(col, ${p}, vec4(${vec2js(x, y, w, l)}), vec4(${m.map((n) => n.toFixed(2)).join(', ')}), ${(base + i * 3.7).toFixed(1)}, ${mascara});`).join('\n');
 
 // Los pasos, de atrás adelante. Para meter una capa animada (aves, estandartes) se añade aquí un paso entre los dos que
 // toque; dentro valen col, v (pantalla), q (encuadre quieto) y p0..p3 (coordenadas de cada capa en la imagen).
@@ -60,7 +63,7 @@ const PASOS = [
     `col = ruptidar(col, p2, vec2(${vec2js(x, y)}), ${a.toFixed(3)}, ${vel.toFixed(1)}, ${(i * 1.9 + .4).toFixed(1)});`).join('\n')],
   ...(VIDA_CUEVAS ? [['fuegos y humo de las cuevas', CUEVAS.map(([x, y], i) =>
     `col = cueva(col, p2, vec2(${vec2js(x, y)}), ${(i * 2.3).toFixed(1)});`).join('\n')]] : []),
-  ['arena que cae por las paredes', `${caidas(CAIDAS_HONDONADA, 'p2', '1.', 1)}\n${caidas(CAIDAS_IZQUIERDA, 'p2', '1.', 40)}`],
+  ['arena que cae por las paredes', caidas(CAIDAS_HONDONADA, 'p2', '1.', 1)],
   ['nubes dentro de la hondonada', `col = bruma(col, q, .30, .1, r1);
     col = nubes(col, q, vec2(820., 520.), 430., 23., .88, r1);
     col = nubes(col, q, vec2(360., 240.), 640., 41., .60, r1);`],
@@ -158,20 +161,28 @@ vec3 cercana(vec3 col, vec2 v, vec2 escala, float vel, float semilla, float tapa
   return mix(col, mix(vec3(.50, .29, .18), vec3(.83, .62, .42), smoothstep(.5, .85, fbm3(p + vec2(.2, .3)))), a);
 }
 
-// Arena que se desprende de un borde y cae en hilos, abriéndose y llevada por el viento. c: x, y, ancho, caída.
-vec3 echa(vec3 col, vec2 p, vec4 c, float semilla, float mascara){
-  float dy = p.y - c.y, u = dy / c.w;
-  if (dy < -10. || u > 1.) return col;
-  float ux = max(u, 0.);
-  float dx = (p.x - c.x - .45 * c.w * ux * ux) / (c.z * (1. + 2.4 * ux));
+// Arena que se desprende de un borde. c: x, y, ancho, caída. m: fuerza, velocidad, deriva y constancia.
+// La racha cruza la hondonada de izquierda a derecha y las va avivando una tras otra; tras la tormenta se van agotando.
+vec3 echa(vec3 col, vec2 p, vec4 c, vec4 m, float semilla, float mascara){
+  float racha = smoothstep(.32, .68, ruido(vec2((t - c.x / 1100.) * .75, semilla * .13)));
+  float propio = smoothstep(.40, .62, ruido(vec2(t * .55 + semilla * 5.1, semilla)));
+  float vivo = mix(propio, 1., m.w) * (.45 + .75 * racha) * (1. - .4 * smoothstep(25., 28.2, t) + .4 * smoothstep(28.4, 29.5, t));
+  float borde = (ruido(vec2(p.x / 13. + semilla, semilla)) - .5) * min(c.z * .5, 16.);
+  float dy = p.y - c.y - borde, u = dy / c.w;
+  if (dy < -10. || u > 1.15 || vivo < .02) return col;
+  float ux = max(u, 0.), abre = 1. + mix(2.6, .5, smoothstep(10., 45., c.z)) * ux;
+  float onda = (ruido(vec2(u * 2.2 - t * 1.1, semilla)) - .5) * min(c.z, 14.) * 1.1 * ux;
+  float x = p.x - c.x - m.z * c.w * ux * ux * (.55 + .8 * racha) - onda;
+  float dx = x / (c.z * abre);
   if (abs(dx) > 2.2) return col;
-  float caido = dy - 310. * t;
-  float hilos = fbm3(vec2(dx * 3.2 + semilla, caido / 95.));
-  float grumo = fbm3(vec2(dx * 1.4 - semilla, caido / 45.));
-  float golpe = .5 + .5 * smoothstep(.25, .7, ruido(vec2(t * 1.6 - u * 1.4 + semilla, semilla)));
-  float a = exp(-dx * dx * 1.3) * smoothstep(-10., 8., dy) * pow(1. - ux, .7)
-    * smoothstep(.22, .70, .6 * hilos + .4 * grumo) * golpe * mascara;
-  return mix(col, mix(vec3(.70, .45, .29), vec3(.90, .70, .47), grumo), clamp(.42 * a, 0., .45));
+  float grano = m.y / 310., caido = (dy - m.y * t) / grano;
+  float lado = x / (abre * grano);              // en píxeles: una cortina ancha son muchos hilos, no uno estirado
+  float hilos = fbm3(vec2(lado / 6. + semilla, caido / 62.));
+  float grumo = fbm3(vec2(lado / 17. - semilla, caido / 34.));
+  float hueco = mix(1., smoothstep(.30, .56, ruido(vec2(lado / 30. + semilla * 2., t * .45))), smoothstep(18., 45., c.z));
+  float a = exp(-dx * dx * 1.3) * smoothstep(-10., 8., dy) * pow(max(1. - ux / 1.15, 0.), .7)
+    * smoothstep(.26, .68, .5 * hilos + .5 * grumo) * (.25 + .75 * hueco) * vivo * mascara;
+  return mix(col, mix(vec3(.70, .45, .29), vec3(.90, .70, .47), grumo), clamp(.46 * m.x * a, 0., .62));
 }
 
 // Arena que corre a ras del fondo de la hondonada, en lenguas finas.
