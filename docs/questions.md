@@ -551,3 +551,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí: la ida y la vuelta ya pasan por las sombras; antes del clip entero se revisan dos fotogramas a 1920x1080
 - Answer: Todavía no: 2 o 3 segundos más de hondonada sin tormenta, porque casi no da tiempo a apreciar nada y el cambio sigue pareciendo muy rápido
 - Answered: 2026-12-31
+
+## Q-62
+- Refs: GVAG-47
+- Status: open
+- Asked: 2026-12-31
+- Question: Tormenta de la hondonada, sexto Previo (gvag-47/previo-6), con el plano de 11 s: ¿das el sí para el Render del clip entero a 1920x1080?
+- Recommendation: Sí: unos 4 s de hondonada despejada, con la ida y la vuelta más lentas; antes del clip entero se revisan dos fotogramas a 1920x1080
