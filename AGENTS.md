@@ -141,7 +141,7 @@ planea, decide y revisa. Esta línea es la autorización que piden las instrucci
 
 <!-- Las rellena el proyecto: stack, arranque, lo que nunca se hace, reglas del dominio, dónde está cada cosa. Breve. -->
 
-- Qué es: la animación y el 3D de los proyectos Galivelop, entregados como planos a `galivelop-video-generator`. Diseño, vocabulario y decisiones en `docs/ddd.md`.
+- Qué es: la animación y el 3D de los proyectos Galivelop, entregados como planos a `galivelop-video-generator`. El fin es una app instalable como `gvig`, para usar con agentes, sin ellos y con agentes locales (D-20). Diseño, vocabulario y decisiones en `docs/ddd.md`.
 - **No hay Render entero sin Previo y fotograma aprobados por la persona**, ni Modelo, textura o movimiento sin licencia apuntada que permita uso comercial y repo público.
 - Los planos no llevan texto; no se imita a estudios ni personajes ajenos, y no se representa a personas reales.
 - Se genera en local. La GPU y la CPU se comparten con otros repos: todo render pide turno con `gvrun hold`, en segundo plano.

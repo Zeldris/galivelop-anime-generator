@@ -14,6 +14,9 @@ propio sitio donde probar y aprender.
 **Hecho cuando** otro repo pide un plano por `gvsd` y recibe sus fotogramas, con la duración y el encuadre exactos, aprobados por la persona y con
 lo necesario para volver a sacarlos.
 
+**A dónde va** (D-20): por ahora se centra en hacer contenidos para Galivelop, pero el fin es una herramienta como `gvig`: una app instalable que
+cualquiera pueda usar con agentes, sin ellos y con agentes locales. Lo que se aprende en cada encargo se deja como orden o parámetro reutilizable.
+
 ## 2. Lenguaje del dominio
 
 | Término | Qué es |
@@ -210,3 +213,5 @@ versión que compara las tres vías de Personaje, y la 5 está contestada (D-11)
 - **D-18** (persona, 2026-12-25, Q-14): el aspecto de Galivelop es el **grabado**, línea clara sobre noche que engorda con la luz (`docs/tasks/GVAG-4.md`).
 - **D-19** (persona, 2026-12-25, Q-15): el 3D cabe en la marca Galivelop, solo en vídeo y con reglas: tintas de la marca, línea grabada y sin brillos de
   plástico. La persona quiere también imágenes fijas así, hechas por `galivelop-image-generator` (P-z3bfyc); si la regla se amplía a ellas se decide allí.
+- **D-20** (persona, 2026-12-31): el repo no es solo para hacer piezas para la persona. Será una app instalable como `gvig`, para usar con agentes,
+  sin ellos y con agentes locales. No cambia lo que está en curso; las versiones del roadmap que lo recojan se proponen aparte.
