@@ -4,17 +4,20 @@
      Todo sale de t, sin estado entre fotogramas. -->
 <html lang="es"><head><meta charset="utf-8"><meta name="gw-size" content="960x540">
 <style>html,body{margin:0;width:100vw;height:100vh;overflow:hidden;background:#000}canvas{position:absolute;left:0;top:0;width:100vw;height:100vh}</style></head>
-<body><canvas id="gl" width="960" height="540"></canvas><canvas id="granos" width="960" height="540"></canvas>
+<body><canvas id="gl"></canvas><canvas id="granos"></canvas>
 <script>
-const D = 5, W = 2688, H = 1536;
+// Tiempos de la voz (31-12): 6,2 s y 0,8 s de fundido; afloja entre 4,5 y 5,1 s. COLA: segundos de más a cada lado.
+const PLANO = 7, COLA = .5, D = PLANO + 2 * COLA, W = 2688, H = 1536;
+const ANCHO = +(new URLSearchParams(location.search).get('w') || 960), ALTO = ANCHO * 9 / 16;
 const cv = document.getElementById('gl');
+for (const c of document.querySelectorAll('canvas')) { c.width = ANCHO; c.height = ALTO; }
 const gl = cv.getContext('webgl', { preserveDrawingBuffer: true, alpha: false });
 const ctx = document.getElementById('granos').getContext('2d');
 
 const suave = (a, b, t) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
-// Fuerza de la tormenta: a tope, afloja hacia el final del primer párrafo de la voz (3,8 s) y vuelve a cerrarse.
-const fuerza = (t) => .93 + .07 * Math.sin(2 * Math.PI * t / 1.9 + .3) * (1 - suave(2.3, 3, t))
-  - .75 * suave(2.4, 3.7, t) + .36 * suave(4.35, 5.3, t);
+// Fuerza de la tormenta: a rachas, afloja en «los Maktor» (4,5-5,1 s) y se cierra antes del fundido.
+const fuerza = (t) => .95 + .05 * Math.sin(2 * Math.PI * t / 1.7 + .3) - .10 * Math.exp(-(((t - 1.7) / .4) ** 2))
+  - .80 * suave(3.6, 4.5, t) + .80 * suave(5.1, 6.15, t);
 
 // Vida en las cuevas (fuegos y humo). Apagada: según el lore, en ellas no vive nadie.
 const VIDA_CUEVAS = false;
@@ -26,15 +29,12 @@ const CAIDAS_HONDONADA = [[400, 722, 30, 210], [815, 692, 24, 260], [1215, 692, 
 const CAIDAS_CERCA = [[2005, 1225, 22, 260], [2285, 912, 18, 300], [1235, 1305, 16, 150], [790, 1372, 20, 130]];
 const CAIDAS_IZQUIERDA = [[215, 1100, 20, 260], [105, 985, 14, 190]];
 
-// Ruptidar (reptiles de 30-60 cm bajo la arena): x, y por donde van en el segundo 3,7, rumbo (rad) y píxeles por segundo.
-// Más grandes que su escala real a esa distancia, para que se lean.
-const RUPTIDAR = [[830, 1150, -.12, 120], [1560, 1125, 3.3, 100], [1130, 1265, .10, 140], [1330, 1045, 2.85, 75]];
-// Zense Ceniza, lejanas: centro de su círculo, radios, media envergadura, fase y vueltas (rad/s).
-const ZENSE = [[1150, 400, 300, 75, 165, .5, .80], [1760, 520, 170, 45, 88, 3.6, .95]];
-
-// Muy lejanas, como sombras entre la arena: centro, radios, media envergadura, fase y vueltas.
-const SOMBRAS = [[820, 520, 150, 34, 38, 0, .55], [980, 470, 210, 46, 30, 2.1, .48], [1420, 560, 130, 28, 26, 4.2, .66],
-  [1560, 330, 240, 52, 34, 1.2, .42], [660, 380, 120, 30, 24, 5.1, .60], [1900, 430, 160, 36, 28, 2.9, .52]];
+// Ruptidar (reptiles de 30-60 cm bajo la arena): x, y por donde van en el segundo 4,8, rumbo sobre el suelo (rad) y
+// píxeles por segundo. Solo se ve la arena que mueven.
+const RUPTIDAR = [[900, 1150, .22, 135], [1500, 1120, 2.95, 105], [1190, 1265, -.30, 150]];
+// Zense Ceniza, solo lejanas, como sombras entre la arena: centro, radios, media envergadura, fase y vueltas (rad/s).
+const SOMBRAS = [[1180, 400, 270, 60, 66, .5, .62], [820, 520, 150, 34, 38, 0, .55], [980, 470, 210, 46, 30, 2.1, .48],
+  [1500, 520, 150, 32, 44, 4.2, .66], [1620, 330, 200, 46, 34, 1.2, .42], [1850, 450, 130, 32, 26, 2.9, .52]];
 
 const vec2js = (...v) => v.map((n) => n.toFixed(1)).join(', ');
 const caidas = (lista, p, mascara, base) => lista.map(([x, y, w, l], i) =>
@@ -44,32 +44,30 @@ const caidas = (lista, p, mascara, base) => lista.map(([x, y, w, l], i) =>
 // toque; dentro valen col, v (pantalla), q (encuadre quieto) y p0..p3 (coordenadas de cada capa en la imagen).
 const PASOS = [
   ['cielo', 'col = texel(c0, p0).rgb;'],
-  ['polvo lejano', `col = bruma(col, q, .46, 0.);
-    col = nubes(col, q, vec2(1150., 520.), 170., 3., .72);`],
+  ['polvo lejano', `col = bruma(col, q, .46, 0., r0);
+    col = nubes(col, q, vec2(1150., 520.), 170., 3., .72, r0);`],
   ['montañas', 'm = texel(c1, p1); col = mix(col, m.rgb, m.a);'],
   ['Zense muy lejanas, sombras entre la arena', SOMBRAS.map(([x, y, rx, ry, r, f, w]) =>
-    `col = ronda(col, p1, vec4(${vec2js(x, y, rx, ry)}), ${r.toFixed(1)}, ${f.toFixed(2)}, ${w.toFixed(2)}, 1.);`).join('\n')],
-  ['polvo sobre el llano', `col = bruma(col, q, .34, 0.);
-    col = nubes(col, q, vec2(700., 380.), 330., 11., .78);`],
-  ['Zense Ceniza en círculo', ZENSE.map(([x, y, rx, ry, r, f, w]) =>
-    `col = ronda(col, p1, vec4(${vec2js(x, y, rx, ry)}), ${r.toFixed(1)}, ${f.toFixed(2)}, ${w.toFixed(2)}, 0.);`).join('\n')],
+    `col = ronda(col, p1, vec4(${vec2js(x, y, rx, ry)}), ${r.toFixed(1)}, ${f.toFixed(2)}, ${w.toFixed(2)});`).join('\n')],
+  ['polvo sobre el llano', `col = bruma(col, q, .34, 0., r0);
+    col = nubes(col, q, vec2(700., 420.), 330., 11., .82, r0);`],
   ['hondonada', `m = texel(c2, p2); col = mix(col, m.rgb, m.a);
     // La roca de la izquierda está cortada en su capa: va con la hondonada y se vela como ella.
     m = texel(c3, p2); col = mix(col, m.rgb, m.a * izquierda(p2));`],
+  ['arena a ras del suelo', 'col = rastra(col, p2);'],
   ['Ruptidar bajo la arena', RUPTIDAR.map(([x, y, a, vel], i) =>
     `col = ruptidar(col, p2, vec2(${vec2js(x, y)}), ${a.toFixed(3)}, ${vel.toFixed(1)}, ${(i * 1.9 + .4).toFixed(1)});`).join('\n')],
   ...(VIDA_CUEVAS ? [['fuegos y humo de las cuevas', CUEVAS.map(([x, y], i) =>
     `col = cueva(col, p2, vec2(${vec2js(x, y)}), ${(i * 2.3).toFixed(1)});`).join('\n')]] : []),
   ['arena que cae por las paredes', `${caidas(CAIDAS_HONDONADA, 'p2', '1.', 1)}\n${caidas(CAIDAS_IZQUIERDA, 'p2', '1.', 40)}`],
-  ['nubes dentro de la hondonada', `col = bruma(col, q, .30, .1);
-    col = nubes(col, q, vec2(880., 430.), 520., 23., .80);
-    col = nubes(col, q, vec2(380., 210.), 820., 41., .62);`],
+  ['nubes dentro de la hondonada', `col = bruma(col, q, .30, .1, r1);
+    col = nubes(col, q, vec2(820., 520.), 560., 23., .88, r1);
+    col = nubes(col, q, vec2(360., 240.), 860., 41., .60, r1);`],
   ['primer plano', 'm = texel(c3, p3); col = mix(col, m.rgb, m.a * (1. - izquierda(p3)));'],
   ['arena que cae de las rocas', caidas(CAIDAS_CERCA, 'p3', '1.', 70)],
-  ['nubes por delante', 'col = nubes(col, p3, vec2(520., 300.), 1150., 71., .66);'],
-  ['Zense que pasa cerca', 'col = pasada(col, q);'],
-  ['arena desenfocada junto a la cámara', `col = cercana(col, v, vec2(760., 430.), 2100., 97., .78);
-    col = cercana(col, v, vec2(360., 230.), 2900., 131., .52);`],
+  ['nubes por delante', 'col = nubes(col, p3, vec2(620., 400.), 1250., 71., .74, r2);'],
+  ['arena desenfocada junto a la cámara', `col = cercana(col, v, vec2(760., 430.), 2100., 97., .78, r2);
+    col = cercana(col, v, vec2(360., 230.), 2900., 131., .52, r2);`],
   ['luz', 'col = luz(col, q);'],
 ];
 
@@ -102,27 +100,38 @@ vec3 tono(vec2 q, float claro){
   return mix(col, vec3(.95, .76, .48), .45 * alSol(q));
 }
 
-// Polvo parejo, sin forma.
-vec3 bruma(vec3 col, vec2 q, float fuerte, float hondo){
+// Frentes de arena: muros densos que cruzan el cuadro y claros entre ellos. 0 = claro, 1 = muro.
+float racha(vec2 q, float vel, float escala, float semilla){
+  vec2 p = vec2(q.x - vel * t + .45 * q.y, q.y - .10 * vel * t) / escala + semilla;
+  p += .35 * (vec2(ruido(p * 2.1 + t * .3), ruido(p * 2.1 + 4.4)) - .5);
+  return smoothstep(.30, .68, .75 * ruido(p) + .25 * ruido(p * 2.7 + 8.1));
+}
+// Fuerza de la tormenta en cada punto.
+float local(float r){ return clamp(s * mix(.66, 1.12, r), 0., 1.08); }
+
+// Polvo suelto.
+vec3 bruma(vec3 col, vec2 q, float fuerte, float hondo, float r){
+  float s = local(r);
   float n = fbm3(vec2(q.x - 380. * t, q.y) / vec2(1400., 800.));
-  return mix(col, tono(q, .42 + .35 * n - hondo * .5), clamp(fuerte * s * s * (.55 + .9 * n), 0., .85));
+  return mix(col, tono(q, .50 + .35 * n - hondo * .5 - .22 * r), clamp(fuerte * s * s * (.55 + .9 * n), 0., .85));
 }
 
 // Nubes de arena: bultos con la cara al sol clara y la panza oscura. Con la calma quedan pocas y sueltas.
-vec3 nubes(vec3 col, vec2 q, vec2 escala, float vel, float semilla, float tapa){
-  float x = q.x - vel * t;
+vec3 nubes(vec3 col, vec2 q, vec2 escala, float vel, float semilla, float tapa, float r){
+  float s = local(r), x = q.x - vel * t;
   vec2 p = vec2(x, q.y + .06 * x) / escala + semilla;
   p += .45 * (vec2(fbm3(p * 1.5 + vec2(0., t * .3)), fbm3(p * 1.5 + 5.2 - vec2(t * .25, 0.))) - .5);
   float grande = fbm3(p), d = .72 * grande + .28 * bultos(p * 2.3);
   float sol = .72 * fbm3(p + vec2(-.18, -.30)) + .28 * bultos((p + vec2(-.07, -.11)) * 2.3);
   float corte = mix(.66, .43, s);
   float a = smoothstep(corte, corte + .2, d) * tapa * smoothstep(.02, .8, s);
-  float claro = clamp(.58 + (d - sol) * 3.2, 0., 1.);
-  return mix(col, tono(q, claro), a);
+  float claro = clamp(.66 + (d - sol) * 4.2 - .30 * r, 0., 1.);
+  return mix(col, tono(q, claro) * mix(1.06, .78, r * s), a);
 }
 
 // Arena pegada al objetivo: masas grandes, blandas y rápidas, más densas a la derecha y abajo.
-vec3 cercana(vec3 col, vec2 v, vec2 escala, float vel, float semilla, float tapa){
+vec3 cercana(vec3 col, vec2 v, vec2 escala, float vel, float semilla, float tapa, float r){
+  float s = local(r);
   vec2 q = v * 2600. / (1. + .35 * e);
   float x = q.x - vel * t;
   vec2 p = vec2(x, q.y + .12 * x) / escala + semilla;
@@ -146,7 +155,17 @@ vec3 echa(vec3 col, vec2 p, vec4 c, float semilla, float mascara){
   float golpe = .5 + .5 * smoothstep(.25, .7, ruido(vec2(t * 1.6 - u * 1.4 + semilla, semilla)));
   float a = exp(-dx * dx * 1.3) * smoothstep(-10., 8., dy) * pow(1. - ux, .7)
     * smoothstep(.22, .70, .6 * hilos + .4 * grumo) * golpe * mascara;
-  return mix(col, mix(vec3(.70, .45, .29), vec3(.90, .70, .47), grumo), clamp(.9 * a, 0., .75));
+  return mix(col, mix(vec3(.70, .45, .29), vec3(.90, .70, .47), grumo), clamp(.42 * a, 0., .45));
+}
+
+// Arena que corre a ras del fondo de la hondonada, en lenguas finas.
+vec3 rastra(vec3 col, vec2 p){
+  float m = 1. - smoothstep(.70, 1.05, length((p - vec2(1120., 1180.)) / vec2(720., 175.)));
+  if (m <= 0.) return col;
+  float y = p.y + 26. * ruido(vec2((p.x - 260. * t) / 240., p.y / 80.));
+  float lengua = smoothstep(.50, .80, fbm3(vec2((p.x - 640. * t) / 330., y / 15.)));
+  float mancha = smoothstep(.35, .75, ruido(vec2((p.x - 520. * t) / 520., p.y / 130. + 3.)));
+  return mix(col, vec3(.84, .58, .37), .50 * m * lengua * mancha);
 }
 
 // Fuego dentro de la boca de la cueva y humo que sale por arriba; solo cuando afloja.
@@ -162,96 +181,60 @@ vec3 cueva(vec3 col, vec2 p, vec2 c, float semilla){
   return mix(col, vec3(.36, .30, .28), .8 * humo * calma);
 }
 
-// El surco de un Ruptidar: un lomo sinuoso de arena que avanza, abulta en la cabeza y se borra por detrás.
+// El surco de un Ruptidar: un canal hundido con los bordes levantados, que se borra por detrás, y el bulto de arena que
+// empuja delante. No pinta nada encima: solo aclara y oscurece la arena según le da el sol.
 vec3 ruptidar(vec3 col, vec2 p, vec2 en, float rumbo, float vel, float semilla){
-  float calma = 1. - smoothstep(.3, .75, s);
-  vec2 dir = vec2(cos(rumbo), sin(rumbo)), d = p - en;
-  float u = dot(d, dir), l = dot(d, vec2(-dir.y, dir.x));
-  float cabeza = vel * (t - 3.7);
-  float atras = (cabeza - u) / vel;          // segundos desde que pasó
-  if (atras < -.2 || atras > 2.4 || abs(l) > 60.) return col;
-  l -= 13. * sin(u / 24. + semilla) + 5. * sin(u / 61. + semilla * 2.);
-  l *= 1.15;                                  // el suelo se ve en escorzo
-  float lomo = exp(-atras * atras / .03);     // la cabeza
-  float ancho = 7. + 6. * lomo;
-  float x = l / ancho;
-  float vivo = smoothstep(-.2, 0., atras) * (1. - smoothstep(.7, 2.4, atras)) * calma;
-  float arriba = dir.x > 0. ? -1. : 1.;       // cara que mira al sol
-  float cara = x * arriba * exp(-x * x * .9) * 2.3;
-  col += vec3(.11, .065, .035) * max(cara, 0.) * vivo * (1. + .5 * lomo);
-  col *= 1. - .34 * max(-cara, 0.) * vivo * (1. + .4 * lomo);
-  // Polvillo que levanta la cabeza.
-  vec2 h = d - dir * cabeza; h.y += 7.;
-  float polvo = exp(-dot(h * vec2(.7, 1.4), h * vec2(.7, 1.4)) / 260.) * smoothstep(.35, .7, fbm3(p / 11. - vec2(t * 3., t)));
-  return mix(col, vec3(.74, .48, .31), .65 * polvo * calma);
+  float calma = 1. - smoothstep(.35, .8, s);
+  vec2 d = (p - en) * vec2(1., 2.6);          // el suelo, visto en escorzo
+  vec2 dir = vec2(cos(rumbo), sin(rumbo)), nor = vec2(-dir.y, dir.x), haciaSol = vec2(-.55, -.83);
+  float u = dot(d, dir), l = dot(d, nor), cabeza = vel * (t - 24.8);
+  float atras = (cabeza - u) / vel;           // segundos desde que pasó
+  if (calma <= 0. || atras < -.4 || atras > 5. || abs(l) > 90.) return col;
+  l -= 22. * sin(u / 40. + semilla) + 14. * sin(u / 97. + semilla * 2.);
+  float x = l / (9.5 * (.75 + .5 * ruido(vec2(u / 13., semilla))));
+  float hondo = exp(-x * x), b = abs(x) - 1.75, borde = .6 * exp(-2.4 * b * b);
+  float cuesta = 2. * x * hondo - 4.8 * b * sign(x) * borde;
+  float vivo = smoothstep(0., .15, atras) * (1. - smoothstep(.8, 3.6, atras)) * calma;
+  col *= 1. + vivo * (-.24 * cuesta * dot(nor, haciaSol) - .19 * hondo + .10 * borde);
+  vec2 k = vec2((u - cabeza) / 24., l / 15.);
+  float bulto = exp(-dot(k, k)) * calma;
+  col *= 1. + .55 * bulto * dot(k, vec2(dot(dir, haciaSol), dot(nor, haciaSol)));
+  vec2 h = vec2(u - cabeza + 14., l) / vec2(34., 26.);
+  float polvo = exp(-dot(h, h)) * smoothstep(.40, .75, fbm3(p / 10. - vec2(t * 4., t)));
+  return mix(col, vec3(.76, .50, .32), .38 * polvo * calma);
 }
 
-// Zense Ceniza, PROVISIONAL (quizá lleguen fijas de image-generator: se cambia esta función y su paso en PASOS).
-// No es un buitre: alas de membrana rasgada en puntas, garras en la articulación, collar erizado, pico ganchudo y cola rota.
+// Zense Ceniza, silueta para las lejanas. La que pase cerca será con las fijas de image-generator (P-3t08pr).
+// Planea con las alas quebradas en la articulación, el borde rasgado y una garra apenas apuntada.
 float tri(vec2 p, vec2 a, vec2 b, float g){       // púa que se afila de a (grosor g) a b
   vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0., 1.);
   return g * (1. - h) - length(pa - ba * h);
 }
 // pos y R en píxeles de la imagen; rumbo: hacia dónde mira (+1 derecha); ancho: cuánto ala se ve; vis: opacidad.
-// borde: blandura del contorno en píxeles. Las muy grandes llevan además plumaje y varillas en la membrana.
+// borde: blandura del contorno en píxeles.
 vec3 zense(vec3 col, vec2 p, vec2 pos, float R, float rumbo, float ancho, float banca, float aleteo, float vis, float borde){
   vec2 d = (p - pos) / R;
   if (vis <= 0. || abs(d.x) > 1.3 || abs(d.y) > .9) return col;
   d = mat2(cos(banca), sin(banca), -sin(banca), cos(banca)) * d;
-  vec2 w = vec2(abs(d.x) / ancho, d.y);       // ala, plegada en espejo
-  float x = w.x;
-  // Borde de ataque quebrado en la articulación (x = .45); la punta cae.
-  float eje = x < .45 ? -.02 - .50 * x : -.245 + (x - .45) * (.34 - aleteo * 2.) + .25 * (x - .45) * (x - .45);
-  // Membrana: paños curvos entre dedos acabados en punta, con desgarros.
-  float pano = fract(x * 4.6 + .15);
-  float punta = pow(abs(pano - .5) * 2., 2.2);
-  float cuerda = .15 + .24 * punta * (1. - .35 * x) + .08 * (1. - x) - .09 * step(.80, ruido(vec2(x * 23., 3.))) ;
-  float ala = min(min(d.y - eje + .030, eje + cuerda * (1. - .45 * x * x) - d.y), 1.02 - x);
-  // Garras que salen de la articulación y la uña de la punta.
-  float garra = max(max(tri(w, vec2(.45, -.245), vec2(.50, -.47), .040), tri(w, vec2(.45, -.245), vec2(.59, -.40), .035)),
-    max(tri(w, vec2(.45, -.245), vec2(.36, -.42), .030), tri(w, vec2(1.0, eje), vec2(1.09, eje + .17), .030)));
-  // Cuerpo y collar de plumas erizadas.
-  float cuerpo = .16 * (1. - length((d - vec2(0., .04)) / vec2(.12, .21)));
-  vec2 c = d - vec2(0., -.10); float ang = atan(c.y, c.x);
-  float collar = .105 + .055 * pow(abs(sin(ang * 8.)), 3.) - length(c * vec2(1., 1.15));
-  // Cabeza de perfil con pico grande que se curva hacia abajo.
-  vec2 h = vec2(d.x * rumbo, d.y);
-  float testa = .075 - length(h - vec2(.07, -.22));
-  float pico = max(tri(h, vec2(.11, -.235), vec2(.27, -.195), .050), tri(h, vec2(.255, -.205), vec2(.245, -.085), .028));
-  // Cola en abanico, rota en plumas de distinto largo.
-  float ac = atan(d.x, d.y - .08), largo = .34 + .15 * ruido(vec2(floor(ac * 9.) + 4., 1.)) + .05 * abs(fract(ac * 9.) - .5);
-  float cola = min(min((.62 - abs(ac)) * .12, largo - length(d - vec2(0., .08))),
-    (abs(fract(ac * 3.6) - .5) - .07 * step(.25, d.y)) * .12 + .005);
-  float forma = max(max(max(ala, garra), max(cuerpo, collar)), max(max(testa, pico), cola));
+  float x = abs(d.x) / ancho;                 // ala, plegada en espejo
+  float eje = -.17 * sin(min(x / .42, 1.) * 1.571) + smoothstep(.42, 1., x) * (.16 - 1.6 * aleteo);
+  float rasgado = .045 * (abs(fract(x * 4.6 + .2) - .5) * 4. - 1.) * smoothstep(.15, .4, x);
+  float ala = min(min(d.y - eje, eje + .20 * pow(max(1. - x, 0.), .6) + rasgado - d.y), 1. - x);
+  float garra = tri(vec2(x, d.y), vec2(.42, -.16), vec2(.49, -.27), .022);
+  float cuerpo = .06 * (1. - length((d - vec2(0., .05)) / vec2(.065, .17)));
+  float pico = tri(vec2(d.x * rumbo, d.y), vec2(.02, -.06), vec2(.17, -.09), .055);
+  float cola = min((.38 - abs(atan(d.x, d.y - .08))) * .14, .33 - length(d - vec2(0., .08)));
+  float forma = max(max(ala, garra), max(max(cuerpo, pico), cola));
   float aa = borde / R;
-  vec3 negro = vec3(.13, .08, .075);
-  if (R > 300.) {
-    float varilla = 1. - smoothstep(.0, .09, abs(pano - .5));
-    // plumas en el cuerpo y el borde de ataque, a lo largo del ala; membrana más cálida, a contraluz, con sus dedos
-    float membrana = smoothstep(.05, .13, d.y - eje) * smoothstep(.14, .24, x);
-    vec3 pluma = mix(vec3(.07, .045, .042), vec3(.15, .095, .072), ruido(vec2(x * 70. - d.y * 25., (d.y - eje) * 22.)));
-    vec3 piel = mix(vec3(.23, .12, .075), vec3(.34, .18, .10), fbm3(d * 7.)) * (1. - .55 * varilla);
-    negro = mix(pluma, piel, membrana * (1. - step(0., cuerpo)));
-    negro = mix(negro, vec3(.52, .30, .14), .5 * (1. - smoothstep(.0, .022, d.y - eje + .030)) * step(.0, ala) * step(.2, x));
-  }
-  return mix(col, mix(negro, vec3(.62, .42, .28), R > 300. ? .10 : .16), vis * smoothstep(-aa, aa, forma));
+  return mix(col, vec3(.27, .17, .13), vis * smoothstep(-aa, aa, forma));
 }
 
-// En círculo. o: centro y radios. tenue: 0 nítida, 1 sombra que apenas se intuye entre la arena.
-vec3 ronda(vec3 col, vec2 p, vec4 o, float R, float fase, float giro, float tenue){
+// En círculo. o: centro y radios. Se intuye en la tormenta y se define al aflojar; de lado, el ala se ve en escorzo.
+vec3 ronda(vec3 col, vec2 p, vec4 o, float R, float fase, float giro){
   float a = fase + giro * t;
-  float vis = mix(.93 * (1. - smoothstep(.35, .8, s)), .42 * (1. - .6 * smoothstep(.5, 1., s)), tenue);
-  return zense(col, p, o.xy + o.zw * vec2(cos(a), sin(a)), R, sin(a) > 0. ? -1. : 1., .76 + .24 * abs(sin(a)),
-    .20 * cos(a), .07 * sin(t * 2.4 + fase) + .05, vis, mix(1.4, 5., tenue));
-}
-
-// La que pasa junto a la cámara cuando afloja: entra por la izquierda, cruza el cielo y sale por la derecha.
-vec3 pasada(vec3 col, vec2 q){
-  float u = (t - 2.75) / 2.15;
-  if (u <= 0. || u >= 1.) return col;
-  vec2 pos = vec2(-520. + 3650. * u, 400. - 300. * u + 240. * (u - .5) * (u - .5));
-  float R = 390. + 170. * u;
-  return zense(col, q, pos, R, 1., .92, -.13 + .10 * u, .13 * sin(t * 4.6) + .03, .97, 6.);
+  float vis = .55 * (1. - .75 * smoothstep(.4, 1., s));
+  return zense(col, p, o.xy + o.zw * vec2(cos(a), sin(a)), R, sin(a) > 0. ? -1. : 1., .72 + .28 * abs(sin(a)),
+    .34 * cos(a), .09 * sin(t * 2.4 + fase) * smoothstep(.2, .8, sin(t * .9 + fase * 3.)) + .05, vis, 3.5);
 }
 
 // Cerrada, la luz baja; al aflojar, el sol asoma y calienta desde la izquierda.
@@ -262,20 +245,27 @@ vec3 luz(vec3 col, vec2 q){
   vec2 d = q - vec2(420., 230.);
   float r2 = dot(d, d);
   vec3 sol = vec3(1., .80, .46) * claro * (.55 * exp(-r2 / 9000.) + .30 * exp(-r2 / 150000.) + .13 * exp(-r2 / 1400000.));
+  // Haces entre la arena, mientras se abre y se cierra.
+  float haz = smoothstep(.42, .85, ruido(vec2(atan(d.y, d.x) * 5. + 2., t * .3))) * exp(-r2 / 2400000.) * smoothstep(120., 800., sqrt(r2));
+  sol += vec3(1., .78, .48) * .30 * haz * s * (1. - s) * 2.;
   return 1. - (1. - col) * (1. - sol);
 }
 
 void main(){
-  vec2 uv = gl_FragCoord.xy / vec2(960., 540.); uv.y = 1. - uv.y;
+  vec2 uv = gl_FragCoord.xy / vec2(${ANCHO}., ${ALTO}.); uv.y = 1. - uv.y;
   vec2 v = (uv - .5) * vec2(1., 540./960.);         // fracción del ancho desde el centro
   vec2 q = vec2(1344., 768.) + v * 2600.;
+  // El viento sacude la cámara, muy poco.
+  q += 9. * s * (vec2(ruido(vec2(t * 2.3, 1.)), ruido(vec2(t * 2.1, 9.))) - .5);
+  float r0 = racha(q, 300., 1300., 3.), r1 = racha(q, 620., 1100., 17.), r2 = racha(q, 1300., 1500., 29.);
   // La arena tiembla la imagen lejana, apenas.
   vec2 h = q + s * 3. * (vec2(ruido(q / 60. - vec2(t * 9., 0.)), ruido(q / 60. + 31. - vec2(t * 9., 0.))) - .5);
-  vec2 p0 = plano(h, .015, 6.), p1 = plano(h, .04, 12.), p2 = plano(h, .10, 28.), p3 = plano(q, .19, 55.);
+  vec2 p0 = plano(h, .015, 6.), p1 = plano(h, .04, 12.), p2 = plano(h, .10, 10.), p3 = plano(q, .19, 100.);
+  // El pilar deriva hacia dentro para tapar el final de la pared (2170), que detrás sigue en espejo.
   p0.x = min(p0.x, 2170.); p1.x = 2170. - abs(2170. - p1.x); p2.x = 2170. - abs(2170. - p2.x);
   vec3 col; vec4 m;
   ${PASOS.map(([nombre, glsl]) => `// ${nombre}\n${glsl}`).join('\n')}
-  col += (azar(gl_FragCoord.xy + fract(t * 7.31) * 613.) - .5) * (.025 + .025 * s);
+  col += (azar(gl_FragCoord.xy + fract(t * 7.31) * 613.) - .5) * (.014 + .034 * s);
   gl_FragColor = vec4(col, 1.);
 }`;
 
@@ -294,9 +284,9 @@ function prepara(imgs) {
   const a = gl.getAttribLocation(prog, 'a');
   gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
   imgs.forEach((img, i) => {
-    // A la mitad (1344 px): el Previo sale a 960 y así no parpadea el detalle.
-    const c = new OffscreenCanvas(W / 2, H / 2), x = c.getContext('2d');
-    x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, W / 2, H / 2);
+    // En el Previo, a la mitad (1344 px): sale a 960 y así no parpadea el detalle.
+    const k = ANCHO > 960 ? 1 : 2, c = new OffscreenCanvas(W / k, H / k), x = c.getContext('2d');
+    x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, W / k, H / k);
     gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
     for (const [k, v] of [['WRAP_S', 'CLAMP_TO_EDGE'], ['WRAP_T', 'CLAMP_TO_EDGE'], ['MIN_FILTER', 'LINEAR'], ['MAG_FILTER', 'LINEAR']])
       gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + k], gl[v]);
@@ -307,7 +297,7 @@ function prepara(imgs) {
 }
 
 // Avance lento, sin cortes.
-const avance = (t) => .55 * (t / D) + .45 * suave(0, D, t);
+const avance = (t) => { const u = (t + COLA) / D; return 1.3 * (.6 * u + .4 * suave(0, 1, u)); };
 
 // Granos sueltos y, junto al objetivo, motas desenfocadas: redondas y algo corridas, nunca rayas.
 const azar = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
@@ -321,6 +311,7 @@ function mota(rgb) {
 }
 const MOTAS = [mota('226,180,124'), mota('150,92,56')];
 function granos(t, s) {
+  ctx.setTransform(ANCHO / 960, 0, 0, ANCHO / 960, 0, 0);
   ctx.clearRect(0, 0, 960, 540);
   for (const [n, vel, radio, alfa, corre] of [[650, 430, 1.0, .55, 1.6], [220, 800, 2.0, .5, 1.8],
     [70, 1250, 7, .4, 2.0], [16, 1700, 20, .3, 1.8]]) {
@@ -329,7 +320,8 @@ function granos(t, s) {
       const x = vuelta(azar(i, 1 + vel) * 1100 + v * t, 1100) - 70;
       const y = vuelta(azar(i, 2 + vel) * 640 + .12 * v * t + 16 * Math.sin(4 * t + fase), 640) - 50;
       // Con la calma quedan menos.
-      const a = alfa * (.35 + .65 * azar(i, 3 + vel)) * Math.max(0, Math.min(1, (s * 1.25 - azar(i, 4 + vel)) * 4));
+      const a = alfa * (.35 + .65 * azar(i, 3 + vel)) * Math.max(0, Math.min(1, (s * 1.25 - azar(i, 4 + vel)) * 4))
+        * (radio > 5 ? suave(.25, .7, s) : 1);   // las desenfocadas, en calma, parecen manchas
       if (a <= 0) continue;
       const r = radio * (.5 + 1.1 * azar(i, 5 + vel));
       ctx.globalAlpha = a;
@@ -340,13 +332,20 @@ function granos(t, s) {
 
 const carga = (src) => { const f = new Image(); f.src = src; return f.decode().then(() => f); };
 window.lista = (srcs) => Promise.all(srcs.map(carga)).then(prepara);
+const junta = document.createElement('canvas'); junta.width = ANCHO; junta.height = ALTO;
 window.video = {
-  duration: D, poster: 4,
-  seek(t) {
-    const s = fuerza(t);
-    gl.uniform1f(u.e, avance(t)); gl.uniform1f(u.t, t); gl.uniform1f(u.s, s);
+  duration: D, poster: 5.3,
+  // seg: segundo del clip; la escena cuenta desde que empieza el plano.
+  seek(seg) {
+    const t = seg - COLA, s = fuerza(t);
+    gl.uniform1f(u.e, avance(t)); gl.uniform1f(u.t, t + 20); gl.uniform1f(u.s, s);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    granos(t, s);
+    granos(t + 20, s);
+  },
+  foto(seg) {
+    this.seek(seg);
+    const x = junta.getContext('2d'); x.drawImage(cv, 0, 0); x.drawImage(ctx.canvas, 0, 0);
+    return junta.toDataURL('image/jpeg', .97).split(',')[1];
   },
 };
 </script></body></html>
