@@ -33,9 +33,21 @@ const CAIDAS_HONDONADA = [[428, 990, 62, 135, 1.35, 330, .10, .95], [262, 744, 4
 const CAIDAS_CERCA = [[2005, 1225, 34, 230, 1.0, 420, .35, .5], [2285, 912, 13, 340, .8, 460, .25, .15],
   [1235, 1305, 9, 110, .7, 380, .6, .3], [790, 1372, 30, 120, 1.1, 400, .5, .7]];
 
-// Ruptidar (reptiles de 30-60 cm bajo la arena): x, y por donde van en el segundo 4,8, rumbo sobre el suelo (rad) y
-// píxeles por segundo. Solo se ve la arena que mueven.
-const RUPTIDAR = [[900, 1150, .22, 135], [1500, 1120, 2.95, 105], [1190, 1265, -.30, 150]];
+// Ruptidar (reptiles de 30-60 cm bajo la arena): por dónde salen, pasan y se hunden (puntos de la imagen, siempre sobre arena
+// libre: ni pared, ni camino, ni rocas), en qué segundos y su tamaño según la distancia. Solo se ve la arena que mueven.
+const RUPTIDAR = [[[575, 1165], [760, 1172], [985, 1125], 2.3, 9.6, .85], [[1545, 1105], [1360, 1092], [1120, 1125], 3.0, 10.3, .72],
+  [[700, 1285], [950, 1262], [1290, 1222], 2.0, 9.2, 1.15]];
+const ESCORZO = 2.6;                          // el suelo, visto de lado: un metro hacia el fondo ocupa 2,6 veces menos
+// Los tres puntos dan un arco de círculo sobre el suelo: centro, radio, ángulo de salida, sentido y largo.
+function arco([a, b, c]) {
+  const [[x1, y1], [x2, y2], [x3, y3]] = [a, b, c].map(([x, y]) => [x, y * ESCORZO]);
+  const d = 2 * (x1 * (y2 - y3) + x2 * (y3 - y1) + x3 * (y1 - y2)), n1 = x1 * x1 + y1 * y1, n2 = x2 * x2 + y2 * y2, n3 = x3 * x3 + y3 * y3;
+  const cx = (n1 * (y2 - y3) + n2 * (y3 - y1) + n3 * (y1 - y2)) / d, cy = (n1 * (x3 - x2) + n2 * (x1 - x3) + n3 * (x2 - x1)) / d;
+  const R = Math.hypot(x1 - cx, y1 - cy), a0 = Math.atan2(y1 - cy, x1 - cx), sentido = d > 0 ? 1 : -1;
+  const giro = (((Math.atan2(y3 - cy, x3 - cx) - a0) * sentido) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+  return { cx, cy: cy / ESCORZO, R, a0, sentido, largo: R * giro };
+}
+
 // Zense Ceniza, solo lejanas, como sombras entre la arena: centro, radios, media envergadura, fase y vueltas (rad/s).
 const SOMBRAS = [[1180, 400, 270, 60, 66, .5, .62], [820, 520, 150, 34, 38, 0, .55], [980, 470, 210, 46, 30, 2.1, .48],
   [1500, 520, 150, 32, 44, 4.2, .66], [1620, 330, 200, 46, 34, 1.2, .42], [1850, 450, 130, 32, 26, 2.9, .52]];
@@ -59,8 +71,10 @@ const PASOS = [
     // La roca de la izquierda está cortada en su capa: va con la hondonada y se vela como ella.
     m = texel(c3, p2); col = mix(col, silueta(m.rgb, r1), m.a * izquierda(p2));`],
   ['arena a ras del suelo', 'col = rastra(col, p2);'],
-  ['Ruptidar bajo la arena', RUPTIDAR.map(([x, y, a, vel], i) =>
-    `col = ruptidar(col, p2, vec2(${vec2js(x, y)}), ${a.toFixed(3)}, ${vel.toFixed(1)}, ${(i * 1.9 + .4).toFixed(1)});`).join('\n')],
+  ['Ruptidar bajo la arena', RUPTIDAR.map(([p, q, r, sale, hunde, k], i) => {
+    const o = arco([p, q, r]);
+    return `col = ruptidar(col, p2, vec2(${vec2js(o.cx, o.cy)}), vec4(${o.R.toFixed(1)}, ${o.a0.toFixed(4)}, ${o.sentido.toFixed(1)}, ${o.largo.toFixed(1)}), vec2(${vec2js(sale + 20, hunde + 20)}), ${k.toFixed(2)}, ${(i * 1.9 + .4).toFixed(1)});`;
+  }).join('\n')],
   ...(VIDA_CUEVAS ? [['fuegos y humo de las cuevas', CUEVAS.map(([x, y], i) =>
     `col = cueva(col, p2, vec2(${vec2js(x, y)}), ${(i * 2.3).toFixed(1)});`).join('\n')]] : []),
   ['arena que cae por las paredes', caidas(CAIDAS_HONDONADA, 'p2', '1.', 1)],
@@ -208,27 +222,43 @@ vec3 cueva(vec3 col, vec2 p, vec2 c, float semilla){
   return mix(col, vec3(.36, .30, .28), .8 * humo * calma);
 }
 
-// El surco de un Ruptidar: un canal hundido con los bordes levantados, que se borra por detrás, y el bulto de arena que
-// empuja delante. No pinta nada encima: solo aclara y oscurece la arena según le da el sol.
-vec3 ruptidar(vec3 col, vec2 p, vec2 en, float rumbo, float vel, float semilla){
-  float calma = 1. - smoothstep(.35, .8, s);
-  vec2 d = (p - en) * vec2(1., 2.6);          // el suelo, visto en escorzo
-  vec2 dir = vec2(cos(rumbo), sin(rumbo)), nor = vec2(-dir.y, dir.x), haciaSol = vec2(-.55, -.83);
-  float u = dot(d, dir), l = dot(d, nor), cabeza = vel * (t - 24.8);
-  float atras = (cabeza - u) / vel;           // segundos desde que pasó
-  if (calma <= 0. || atras < -.4 || atras > 5. || abs(l) > 90.) return col;
-  l -= 22. * sin(u / 40. + semilla) + 14. * sin(u / 97. + semilla * 2.);
-  float x = l / (9.5 * (.75 + .5 * ruido(vec2(u / 13., semilla))));
-  float hondo = exp(-x * x), b = abs(x) - 1.75, borde = .6 * exp(-2.4 * b * b);
-  float cuesta = 2. * x * hondo - 4.8 * b * sign(x) * borde;
-  float vivo = smoothstep(0., .15, atras) * (1. - smoothstep(.8, 3.6, atras)) * calma;
-  col *= 1. + vivo * (-.24 * cuesta * dot(nor, haciaSol) - .19 * hondo + .10 * borde);
-  vec2 k = vec2((u - cabeza) / 24., l / 15.);
-  float bulto = exp(-dot(k, k)) * calma;
-  col *= 1. + .55 * bulto * dot(k, vec2(dot(dir, haciaSol), dot(nor, haciaSol)));
-  vec2 h = vec2(u - cabeza + 14., l) / vec2(34., 26.);
-  float polvo = exp(-dot(h, h)) * smoothstep(.40, .75, fbm3(p / 10. - vec2(t * 4., t)));
-  return mix(col, vec3(.76, .50, .32), .38 * polvo * calma);
+// El surco de un Ruptidar. Avanza a empujones por un arco sobre el suelo, ondulando; el lomo levanta la arena, que cae por
+// detrás en dos bordes, más altos por fuera de cada curva. Luego el surco se desmorona: se ensancha, pierde hondura y se borra.
+// Sale de la arena y se hunde en ella. No pinta nada encima: solo aclara y oscurece la arena según le da el sol.
+// a: radio, ángulo de salida, sentido y largo; cuando: segundos en que sale y se hunde; k: tamaño.
+vec3 ruptidar(vec3 col, vec2 p, vec2 centro, vec4 a, vec2 cuando, float k, float semilla){
+  float calma = 1. - smoothstep(.35, .8, s), T = t - cuando.x, dura = cuando.y - cuando.x;
+  vec2 d = (p - centro) * vec2(1., ${ESCORZO.toFixed(1)});
+  float r = length(d), l = r - a.x;
+  if (calma <= 0. || T < 0. || abs(l) > 75. * k) return col;
+  float u = (mod(a.z * (atan(d.y, d.x) - a.y) + 1., 6.28319) - 1.) * a.x;
+  if (u < -50. || u > a.w + 50.) return col;
+  float vel = a.w / dura, cabeza = vel * (T + .13 * sin(T * 2.7 + semilla) - .13 * sin(semilla));
+  float edad = (cabeza - u) / vel;            // segundos desde que pasó
+  float extremos = smoothstep(0., 60., u) * (1. - smoothstep(a.w - 70., a.w, u));
+  float f1 = u / (34. * k) + semilla, f2 = u / (83. * k) + semilla * 2.;
+  l -= k * (13. * sin(f1) + 9. * sin(f2));
+  vec2 fuera = d / r, dir = a.z * vec2(-fuera.y, fuera.x);
+  vec2 nor = normalize(fuera - dir * (.38 * cos(f1) + .11 * cos(f2))), haciaSol = vec2(-.55, -.83);
+  dir = vec2(-nor.y, nor.x) * a.z;
+  // Surco: la arena seca no aguanta la pared; resbala hacia dentro y el canal se abre y se rellena.
+  float vieja = max(edad, 0.), suelta = ruido(vec2(u / (9. * k), semilla)) - .5;
+  float x = (l + 3. * k * suelta) / (7.5 * k * (1. + .17 * vieja) * (1. + .4 * suelta));
+  float hondo = exp(-x * x), b = abs(x) - 1.7;
+  float borde = .55 * exp(-2.2 * b * b) * (1. + .55 * sign(x) * sin(f1)) * (.75 + .5 * ruido(p / 5.));
+  float cuesta = 2. * x * hondo - 4.4 * b * sign(x) * borde;
+  float vivo = smoothstep(.15, .8, edad) * (1. - smoothstep(1., 5.8, edad)) * extremos * calma;
+  float resbala = (ruido(vec2(u / 2.6, abs(l) / 2.2 + 5. * t)) - .5) * exp(-1.1 * vieja) * smoothstep(2.6, 1., abs(x));
+  col *= 1. + vivo * (-.25 * cuesta * dot(nor, haciaSol) - .19 * hondo + .10 * borde + .22 * resbala);
+  // Lomo: frente empinado y cola larga. Asoma al salir y baja al hundirse.
+  float asoma = smoothstep(0., .9, T) * (1. - smoothstep(dura - 1., dura, T)) * calma, du = u - cabeza;
+  vec2 h = vec2(du / (du > 0. ? 13. * k : 40. * k), l / (11. * k));
+  float lomo = exp(-dot(h, h)) * asoma * (.85 + .3 * ruido(p / 4.));
+  col *= 1. + .55 * lomo * dot(h, vec2(dot(dir, haciaSol), dot(nor, haciaSol))) + .07 * lomo;
+  // Polvillo que salta en la cabeza y se lleva el viento, hacia la derecha.
+  vec2 c = vec2(du + 12. * k, l) / (vec2(36., 24.) * k);
+  float polvo = exp(-dot(c, c)) * smoothstep(.42, .78, fbm3(p / 9. - vec2(t * 4., t))) * asoma;
+  return mix(col, vec3(.76, .50, .32), .30 * polvo);
 }
 
 // Zense Ceniza, silueta para las lejanas. La que pase cerca será con las fijas de image-generator (P-3t08pr).
