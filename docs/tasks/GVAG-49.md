@@ -75,5 +75,6 @@
 - Recién abierto el hueco, los bloques se ven más apagados que la pared.
 - El polvo sale a bolas sueltas y algo gris, y tapa parte de la grieta.
 - Las grietas finas del suelo son más claras que la arena y parecen un cordón.
+- Vistos al revisar la hoja de cerca: entre los dos huecos de la pared queda una tira de roca sin apoyo; el interior del hueco es gris verdoso y no rojo oscuro; la brasa es un moteado de puntos sueltos, como confeti; la sombra de los bloques en la pared de la derecha tiene el borde dentado; algunas nubes de polvo se cortan con un borde recto; la cara iluminada de un bloque, en el 27, es naranja vivo.
 
 **Queda:** corregir eso, ver el movimiento seguido y enseñar el fotograma del golpe a la persona antes del Previo.
