@@ -44,5 +44,5 @@
 - **Fotograma 60 en `estable`:** `dado-4` `83f116423f5a`, `dado-3` `5bee3b3df5c2`, `dado-14` `12f73c8963cd`. Comparados con los que aprobó la persona en Q-67: mismo encuadre, luz y número (SSIM 0,991 a 0,995); solo cambian las chinas y el polvo de la caída, ya vistos en los Previos de Q-68. Por eso su sí queda apuntado con esas dos respuestas, sin preguntar otra vez.
 - **Turno doble:** `gvag` ya pide su turno con `gvrun hold`; envolverlo en otro `gvrun hold` lo deja esperándose a sí mismo con la GPU cogida hasta que vence el `timeout`.
 - **Render cortado dos veces** por falta de memoria en el equipo (lo paró Claude Code con 30 fotogramas del 4 y, después, con 44 del 3) y retomado desde ahí. `gvrun hold` no mira la memoria: pedido en P-rcaj4h.
-- **`dado-4`, acabado en `estable`:** 100 fotogramas, Medidas bien, mirado en una hoja de 16 fotogramas, Ficha y sumas en `entregas/dado/` y `gvag entrega` bien (101 archivos).
-- **Falta:** Render en `estable` de `dado-3` y `dado-14` (en marcha), sus Medidas y `gvag capas`, Entrega en P-8krm3a (parada en el fotograma 40 en las tres) y el aviso a Tarkor de la versión final.
+- **`dado-4` y `dado-3`, acabados en `estable`:** 100 fotogramas cada uno, Medidas bien, mirados en una hoja de 16 fotogramas, Ficha y sumas en `entregas/dado/` y `gvag entrega` bien (101 archivos cada uno).
+- **Falta:** Render en `estable` de `dado-14` (en marcha), sus Medidas y `gvag capas`, Entrega en P-8krm3a (parada en el fotograma 40 en las tres) y el aviso a Tarkor de la versión final.
