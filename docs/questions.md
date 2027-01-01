@@ -614,3 +614,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí: el dado entra, bota, rueda y el número se lee en cuanto frena; con tu sí saco el vídeo final, lo entrego y se lo mando a Tarkor
 - Answer: Sí: es todo perfecto y me encanta; avisar a Tarkor por gvsd para que pruebe si se puede añadir esta animación al juego
 - Answered: 2027-01-01
+
+## Q-69
+- Refs: GVAG-49
+- Status: open
+- Asked: 2027-01-01
+- Question: Las medidas del Previo de eco-1-piedras fallan solo en «restos» (0,0147; límite 0,01, sin calibrar), desde el fotograma 48, por el borde suave del polvo; el montaje corta en el 43. ¿a) subir el límite a 0,02 solo en este plano y hacer el Render, o b) recortar ese borde y repetir Previo y síes?
+- Recommendation: a, subirlo a 0,02 solo en este plano
