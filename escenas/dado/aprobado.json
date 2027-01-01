@@ -1,0 +1,74 @@
+{
+  "dado-14": {
+    "previo": {
+      "entrada": {
+        "background": "opaque",
+        "fps": 30,
+        "frames": 100,
+        "semilla": 14,
+        "size": [
+          1920,
+          1080
+        ],
+        "tiempos": {
+          "giro": 7,
+          "luz": "tormenta",
+          "numero": 14,
+          "parada": 40,
+          "tercio": 0,
+          "tirada": 352
+        }
+      },
+      "fecha": "2027-01-01",
+      "huella": "0d2a1161e948"
+    }
+  },
+  "dado-3": {
+    "previo": {
+      "entrada": {
+        "background": "opaque",
+        "fps": 30,
+        "frames": 100,
+        "semilla": 3,
+        "size": [
+          1920,
+          1080
+        ],
+        "tiempos": {
+          "giro": -12,
+          "luz": "tormenta",
+          "numero": 3,
+          "parada": 40,
+          "tercio": 1,
+          "tirada": 178
+        }
+      },
+      "fecha": "2027-01-01",
+      "huella": "74b926de1df9"
+    }
+  },
+  "dado-4": {
+    "previo": {
+      "entrada": {
+        "background": "opaque",
+        "fps": 30,
+        "frames": 100,
+        "semilla": 4,
+        "size": [
+          1920,
+          1080
+        ],
+        "tiempos": {
+          "giro": 9,
+          "luz": "tarde",
+          "numero": 4,
+          "parada": 40,
+          "tercio": 0,
+          "tirada": 290
+        }
+      },
+      "fecha": "2027-01-01",
+      "huella": "e18a65912b33"
+    }
+  }
+}

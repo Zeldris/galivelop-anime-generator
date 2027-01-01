@@ -604,7 +604,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-68
 - Refs: GVAG-48
-- Status: open
+- Status: answered
 - Asked: 2027-01-01
 - Question: ¿Apruebas las tres caídas del dado (4, 14 y 3) en su Previo, para sacar el vídeo final?
 - Recommendation: Sí: el dado entra, bota, rueda y el número se lee en cuanto frena; con tu sí saco el vídeo final, lo entrego y se lo mando a Tarkor
+- Answer: Sí: es todo perfecto y me encanta; avisar a Tarkor por gvsd para que pruebe si se puede añadir esta animación al juego
+- Answered: 2027-01-01

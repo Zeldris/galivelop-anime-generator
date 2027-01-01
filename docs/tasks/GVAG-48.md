@@ -20,7 +20,7 @@
 
 - [x] La persona da el sí a un fotograma del dado antes de animarlo (Q-67, 2027-01-01).
 - [x] Al pararse, la cara de arriba es la pedida en las tres, con test.
-- [ ] La persona da el sí al Previo antes del Render entero.
+- [x] La persona da el sí al Previo antes del Render entero.
 - [ ] Entregado en P-8krm3a, con el fotograma de parada de cada clip.
 - [ ] Acabado y animado, enviado a Tarkor por `gvsd` para que lo valoren como el dado del juego (pedido por la persona al aprobar Q-67).
 
@@ -39,4 +39,6 @@
 - **Previos con los arreglos** (100 fotogramas cada uno): `dado-4` `e18a65912b33`, `dado-14` `0d2a1161e948`, `dado-3` `74b926de1df9`. Mirados en hojas de fotogramas, no en movimiento: el dado entra, bota, rueda y acaba en el encuadre aprobado, con el número legible desde que frena; el polvo se nota poco.
 - **Medidas de los Previos:** pasan. `escenas/dado/medidas.json` excluye de «repetidos» solo los primeros fotogramas, con el dado aún fuera de cuadro y nada que se mueva (salían iguales el 3 en `dado-4` y el 6 y el 7 en `dado-14`).
 - **Prueba de los remates** (`spike/gvag-48-remates`, `bd207c6`), vista solo en fotogramas sueltos: el 14 prende y las rajas del 4 y del 3 paran antes del número. No da por aceptada P-2m6sgx.
-- **Falta:** el sí de la persona a los Previos (Q-68), Render, Entrega y envío a Tarkor.
+- **Sí de la persona a los tres Previos** (Q-68, 2027-01-01): «es todo perfecto y me encanta».
+- **Aviso a Tarkor** (`world-maker-fantasy`): A-1952c8, con los tres Previos, para que prueben si la animación cabe en el juego. Si les sirve, mandarán una Petición. Al acabar el Render, avisarles en ese hilo.
+- **Falta:** el fotograma 60 en `estable` de cada caída con la huella nueva y su sí apuntado, Render en `estable`, Medidas, Entrega en P-8krm3a (parada en el fotograma 40 en las tres) y el aviso a Tarkor de la versión final.
