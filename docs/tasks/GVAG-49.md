@@ -94,4 +94,4 @@
 
 **Queda:** enseñar el fotograma del golpe a la persona; con su sí, el Previo.
 
-**Enseñado a la persona (2027-01-01), sin respuesta todavía:** el fotograma 27 como fotograma del golpe, el 42 y el vídeo del 13 al 50 en `previo`, de `35fdf1a`. Están en la carpeta de salidas, en `muestras/eco-1-piedras/`. Con su sí, el Previo entero; el Render se pide aparte. Nadie ha visto aún el vídeo en marcha: falta saber si la caída va fluida.
+**Aprobado por la persona (2027-01-01) el fotograma 27 y sacar el Previo. Enseñado:** el fotograma 27 como fotograma del golpe, el 42 y el vídeo del 13 al 50 en `previo`, de `35fdf1a`. Están en la carpeta de salidas, en `muestras/eco-1-piedras/`. El Render se pide aparte. Nadie ha visto aún el vídeo en marcha: falta saber si la caída va fluida.
