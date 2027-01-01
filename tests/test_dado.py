@@ -95,5 +95,40 @@ class Caidas(unittest.TestCase):
         self.assertGreater(min(huecos), 45, lados)
 
 
+class Temblor(unittest.TestCase):
+    FPS = 30
+
+    def _golpe(self, fotograma, fuerza=10.0):
+        return caida.Golpe(fotograma / self.FPS, (0.0, 0.0), fuerza)
+
+    def test_la_camara_no_se_mueve_antes_del_golpe(self):
+        claves = caida.claves_temblor([self._golpe(16.1), self._golpe(40)], self.FPS)
+        instantes = [t * self.FPS for t, _ in claves]
+        self.assertAlmostEqual(instantes[0], 15.85)
+        self.assertEqual(claves[0][1], 0.0)
+        # Entre una sacudida y la siguiente, dos claves en la base: la recta que las une no sube.
+        quietas = [d for f, (_, d) in zip(instantes, claves) if 22.1 - 1e-6 <= f <= 39.75 + 1e-6]
+        self.assertEqual(quietas, [0.0, 0.0])
+
+    def test_dos_golpes_juntos_se_suman(self):
+        uno, otro = self._golpe(16.1), self._golpe(21.1, 8.0)
+        claves = caida.claves_temblor([uno, otro], self.FPS)
+        for t, sube in claves:
+            solos = caida.temblor([uno], t, self.FPS) + caida.temblor([otro], t, self.FPS)
+            self.assertAlmostEqual(sube, solos)
+        self.assertAlmostEqual(caida.temblor([uno], uno.t, self.FPS), 0.016)
+        self.assertEqual(caida.temblor([self._golpe(16.1, 6.9)], uno.t, self.FPS), 0.0)
+        instantes = [t * self.FPS for t, _ in claves]
+        self.assertLessEqual(max(b - a for a, b in zip(instantes, instantes[1:])), 0.5 + 1e-6)
+        self.assertEqual(claves[-1][1], 0.0)
+
+    def test_un_golpe_apunta_el_contacto_mas_fuerte_de_su_ventana(self):
+        # En esta tirada el primer contacto del cuarto golpe es flojo y el fuerte llega 0,018 s después.
+        t = PLANOS["dado-3"]["tiempos"]
+        golpe = caida.caer(t["tirada"], t["numero"], t["giro"], t["tercio"]).golpes[3]
+        self.assertAlmostEqual(golpe.t, 0.790, places=3)
+        self.assertAlmostEqual(golpe.fuerza, 5.3, places=1)
+
+
 if __name__ == "__main__":
     unittest.main()

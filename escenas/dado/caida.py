@@ -13,8 +13,10 @@ PASO = 1 / 1200
 GRAVEDAD = 62.0
 REBOTE, ROCE = 0.36, 0.55
 INERCIA = 0.458  # de un icosaedro macizo de masa 1 y radio inscrito 1
-RADIO = 1.2584  # del centro a una punta
 DURA = 2.2
+VENTANA = 0.03  # s: los contactos más juntos son un solo golpe
+# La sacudida de la cámara: golpes que la mueven, cuánto sube por unidad de fuerza, fotogramas que dura, vaivén y apagado.
+TIEMBLA_DESDE, SACUDIDA, SACUDE, VAIVEN, APAGA = 7, 0.0016, 6, 2.4, 0.7
 
 PUNTAS = sorted({tuple(round(x, 9) for x in v) for c in d20.CARAS.values() for v in c.vertices})
 
@@ -87,9 +89,15 @@ def _simular(tirada):
         tocan = [r for r in brazos if c[2] + r[2] < 0]
         llegan = [v[2] + w[0] * r[1] - w[1] * r[0] for r in tocan]
         fuerte = -min(llegan, default=0)
-        if fuerte > 1.5 and (not golpes or paso * PASO - golpes[-1].t > 0.03):
-            r = tocan[llegan.index(-fuerte)]
-            golpes.append(Golpe(paso * PASO, (c[0] + r[0], c[1] + r[1]), fuerte))
+        if fuerte > 1.5:
+            nuevo = not golpes or paso * PASO - golpes[-1].t > VENTANA
+            if nuevo or fuerte > golpes[-1].fuerza:
+                r = tocan[llegan.index(-fuerte)]
+                golpe = Golpe(paso * PASO, (c[0] + r[0], c[1] + r[1]), fuerte)
+                if nuevo:
+                    golpes.append(golpe)
+                else:  # dentro de la ventana manda el contacto más fuerte
+                    golpes[-1] = golpe
         juntos = [0.0] * len(tocan)
         for _ in range(6 if tocan else 0):
             for k, r in enumerate(tocan):
@@ -150,6 +158,27 @@ def caer(tirada, numero, giro, tercio=0):
     centros = [mover(p) for p in centros[:k]] + [(0.0, 0.0, 1.0)]
     giros = [por(por(mundo, m), numeros) for m in giros[:k]] + [d20.pose(numero, giro)]
     return Caida(centros, giros, [Golpe(g.t, mover(g.sitio)[:2], g.fuerza) for g in golpes if g.t < k * PASO], k * PASO)
+
+
+def temblor(golpes, t, fps):
+    """Cuánto sube la cámara en el instante `t`: la suma de las sacudidas que sigan vivas."""
+    sube = 0.0
+    for golpe in golpes:
+        k = round((t - golpe.t) * fps, 6)  # fotogramas desde el golpe, sin el error del redondeo
+        if golpe.fuerza >= TIEMBLA_DESDE and 0 <= k < SACUDE:
+            sube += SACUDIDA * golpe.fuerza * math.cos(VAIVEN * k) * math.exp(-APAGA * k)
+    return sube
+
+
+def claves_temblor(golpes, fps):
+    """Las claves de la cámara, (instante, subida), para unirlas con rectas."""
+    instantes = set()
+    for golpe in golpes:
+        if golpe.fuerza >= TIEMBLA_DESDE:
+            # Un cuarto de fotograma antes sigue en su sitio; luego, cada medio fotograma hasta que se apaga.
+            instantes.add(golpe.t - 0.25 / fps)
+            instantes.update(golpe.t + k / 2 / fps for k in range(2 * SACUDE + 1))
+    return [(t, temblor(golpes, t, fps)) for t in sorted(instantes)]
 
 
 def desde(caida):

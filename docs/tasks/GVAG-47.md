@@ -31,7 +31,7 @@
 ## 2026-12-31
 
 - **Tiempos con la voz definitiva** (hilo de P-ty62py; sustituyen a los de arriba): hondonada 6,2 s más 0,8 s de fundido, y afloja entre 4,5 y 5,1 s; niño de pie 6,8 s, con 0,8 s de fundido de entrada antes; caída hasta 1,8 s; grito hasta 2,4 s y unos 3 s más de rodillas. Fotogramas de más al principio y al final.
-- **Dibujos** en `~/Desktop/images-social/galivelop/Tarkor/2027-01/` (`tarkor-apertura-*`, ficha `tarkor-apertura.md`): valen fondo, suelo, suelo-pasos, de-pie, paso-1 y paso-2. `cayendo-1` y `cayendo-2`, no: las espinillas encogen. La sombra de los pies la ponemos aquí.
+- **Dibujos** de `P-hrfeqw` (`tarkor-apertura-*`, ficha `tarkor-apertura.md`): valen fondo, suelo, suelo-pasos, de-pie, paso-1 y paso-2. `cayendo-1` y `cayendo-2`, no: las espinillas encogen. La sombra de los pies la ponemos aquí.
 - **Decidido (la persona, opción a):** tres poses clave mejor pintadas (de pie, de rodillas, grito); la caída, tapada con polvo o con un cambio de plano; el grito, en un plano más cercano. Pedida también `alzando`. Acción: cae, mira al suelo unos dos segundos, alza los brazos con rabia y grita al cielo.
 - **Riesgo:** `image-generator` repinta la figura y no da fecha segura; los clips del niño para el 6 de enero dependen de eso. La tormenta, no.
 - **Tercera pasada de la tormenta, hecha** (`gvag-47/previo-3/`, `spike/gvag-47-tormenta` 2a5e3d2): muros de arena con claros entre ellos, Ruptidar como surco hundido, Zense solo como sombras lejanas, arena a ras del suelo y sacudida leve de cámara. 8 s a 30 fps: 7 s de plano, con el fundido, y 0,5 s de más a cada lado; afloja entre 4,5 y 5,1 s del plano (5,0-5,6 s del clip). Los 30 fps salen de P-8krm3a, que es para el mismo vídeo; el hilo de P-ty62py no los dice.

@@ -101,17 +101,16 @@ def _rectas(objeto):
             clave.interpolation = "LINEAR"
 
 
-def _temblar(camara, cae, fotograma_de):
+def _temblar(camara, cae, fotograma_de, fps):
     """Cada golpe fuerte sacude la cámara un instante: es lo que da peso."""
     base = camara.location.copy()
-    camara.keyframe_insert("location", frame=0)
-    for golpe in cae.golpes:
-        if golpe.fuerza < 7:
-            continue
-        for k in range(7):
-            camara.location = base + Vector((0, 0, 0.0016 * golpe.fuerza * math.cos(2.4 * k) * math.exp(-0.7 * k) * (k < 6)))
-            camara.keyframe_insert("location", frame=fotograma_de(golpe.t) + k)
-    _rectas(camara)
+    claves = caida.claves_temblor(cae.golpes, fps)
+    for t, sube in claves:
+        camara.location = base + Vector((0, 0, sube))
+        camara.keyframe_insert("location", frame=fotograma_de(t))
+    camara.location = base
+    if claves:
+        _rectas(camara)
 
 
 def montar(plano, nivel):
@@ -124,7 +123,7 @@ def montar(plano, nivel):
         return tiempos["parada"] + (t - cae.parada) * plano["fps"]
 
     _mover(dado, cae, plano)
-    _temblar(_camara(escena), cae, fotograma_de)
+    _temblar(_camara(escena), cae, fotograma_de, plano["fps"])
     _luces(escena, tiempos["luz"])
     polvo.levantar(cae.golpes, fotograma_de, plano, SEMILLA_ROCA, *LUCES[tiempos["luz"]]["polvo"], caida.GRAVEDAD)
     escena.render.use_motion_blur = True
