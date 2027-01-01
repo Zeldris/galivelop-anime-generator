@@ -43,6 +43,7 @@ def _material_bloque(capa, parche):
     dibujo.image, dibujo.extension = capa.imagen, "EXTEND"
     con_luz = m.mezcla(m.cuenta("MULTIPLY", m.atributo("frente"), 0.7), color, dibujo.outputs["Color"])
     con_luz = m.nodo("ShaderNodeVectorMath", 0, {"operation": "MULTIPLY"}, _0=con_luz, _1=info.outputs["Color"])
+    con_luz = m.nodo("ShaderNodeVectorMath", 0, {"operation": "MULTIPLY"}, _0=con_luz, _1=(0.82, 0.60, 0.50))
     color = m.mezcla(m.atributo("frente"), color, dibujo.outputs["Color"])
     m.poner(m.bsdf.inputs["Base Color"], con_luz)
     m.poner(m.bsdf.inputs["Roughness"], 0.95)
@@ -69,14 +70,19 @@ def _malla(k, cuerpo, material):
     bmesh.ops.delete(bm, geom=list({v for v in hecho["geom_interior"] if isinstance(v, bmesh.types.BMVert)}), context="VERTS")
     bloque, r = cuerpo.clase == "bloque", cuerpo.radio
     if cuerpo.clase != "china":
-        bmesh.ops.bevel(bm, geom=list(bm.edges), offset=r * (0.035 if bloque else 0.07), segments=1, affect="EDGES", clamp_overlap=True)
+        delante = min(p[1] for p in cuerpo.puntas)
+        # La cara del dibujo no se bisela: encogería y se vería el hueco antes de soltarse.
+        aristas = [e for e in bm.edges if not (bloque and any(v.co.y < delante + 0.001 for v in e.verts))]
+        bmesh.ops.bevel(bm, geom=aristas, offset=r * (0.06 if bloque else 0.07), segments=1, affect="EDGES", clamp_overlap=True)
+        # El bisel deja caras sin área.
+        bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=r * 0.004)
+        bmesh.ops.dissolve_degenerate(bm, edges=list(bm.edges), dist=r * 0.004)
         bmesh.ops.triangulate(bm, faces=bm.faces)
         for _ in range(5 if bloque else 3):
             largas = [e for e in bm.edges if e.calc_length() > r * (0.07 if bloque else 0.16)]
             if largas:
                 bmesh.ops.subdivide_edges(bm, edges=largas, cuts=1, use_grid_fill=False)
                 bmesh.ops.triangulate(bm, faces=bm.faces)
-        delante = min(p[1] for p in cuerpo.puntas)
         for v in bm.verts:
             # Solo hacia dentro: el apoyo está calculado con las puntas.
             come = 0.5 + 0.5 * noise.fractal(v.co * (2.2 / r), 0.6, 2.0, 4)
@@ -107,6 +113,8 @@ def _frente(malla, centro):
 def _mover(objeto, cuerpo, golpe, capa):
     n = golpe + cuerpo.sale + np.arange(len(cuerpo.poses)) / 4
     sitios, giros = np.array([c for c, _ in cuerpo.poses]), np.array([q for _, q in cuerpo.poses])
+    if cuerpo.clase == "bloque":
+        sitios[:, 1] -= 0.004  # en el mismo plano que la pared se pisan, y el bloque sale negro
     signo = np.cumprod(np.concatenate([[1], np.where((giros[1:] * giros[:-1]).sum(1) < 0, -1, 1)]))
     giros = giros * signo[:, None]
     objeto.rotation_mode = "QUATERNION"

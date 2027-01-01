@@ -249,7 +249,7 @@ def _material_dentro(golpe, frames, brasa):
     m = Material("dentro")
     sitio, hondo = m.sitio(), m.atributo("hondo")
     color = m.mezcla(m.rango(m.ruido(sitio, 14.0, 8.0, 0.68), 0.32, 0.68), (0.10, 0.026, 0.012), (0.30, 0.088, 0.038))
-    tapado = m.rango(hondo, 0.0, 0.85, 0.85, 0.10)
+    tapado = m.rango(hondo, 0.0, 0.75, 0.8, 0.05)
     color = m.mezcla(tapado, (0.004, 0.0015, 0.001), color)
     m.poner(m.bsdf.inputs["Base Color"], color)
     m.poner(m.bsdf.inputs["Roughness"], 0.95)
@@ -260,10 +260,10 @@ def _material_dentro(golpe, frames, brasa):
         late = m.nodo("ShaderNodeTexNoise", 0, {"noise_dimensions": "4D"}, Vector=sitio, W=m.cuenta("MULTIPLY", ahora, 0.07),
                       Scale=5.0, Detail=3.0)
         manchas = m.cuenta("MULTIPLY", m.rango(late, 0.46, 0.66), m.rango(m.ruido(sitio, 38.0, 6.0, 0.75), 0.42, 0.66))
-        fuerza = m.cuenta("MULTIPLY", m.cuenta("POWER", m.rango(hondo, 0.45, 1.0), 1.6), m.cuenta("ADD", manchas, m.cuenta("MULTIPLY", m.rango(late, 0.45, 0.7), 0.05)))
+        fuerza = m.cuenta("MULTIPLY", m.cuenta("POWER", m.rango(hondo, 0.35, 0.9), 1.6), m.cuenta("ADD", manchas, m.cuenta("MULTIPLY", m.rango(late, 0.45, 0.7), 0.05)))
         vive = m.cuenta("MULTIPLY", m.rango(ahora, golpe, golpe + 3), m.rango(ahora, golpe + 8, golpe + 48, 1.0, 0.3))
         m.poner(m.bsdf.inputs["Emission Color"], m.mezcla(manchas, (1.0, 0.07, 0.01), (1.0, 0.25, 0.04)))
-        m.poner(m.bsdf.inputs["Emission Strength"], m.cuenta("MULTIPLY", m.cuenta("MULTIPLY", fuerza, vive), m.cuenta("MULTIPLY", m.atributo("vivo"), 1.5)))
+        m.poner(m.bsdf.inputs["Emission Strength"], m.cuenta("MULTIPLY", m.cuenta("MULTIPLY", fuerza, vive), m.cuenta("MULTIPLY", m.atributo("vivo"), 2.4)))
     return m.material
 
 
@@ -277,7 +277,7 @@ def _zanja(tramos, semilla, material):
     hondo = suave(1.45, 0.25, q + 0.22 * grano)
     # Donde la costra se levanta, lo de debajo asoma: sigue un poco más allá del borde.
     p = p - normal * (0.006 + (5.2 * ancho * hondo * (1 + 0.35 * grano)))[:, :, None]
-    return _malla("zanja", u, v, p, {"hondo": hondo, "vivo": suave(0.02, 0.06, ancho)}, material, q < 3.2)[0]
+    return _malla("zanja", u, v, p, {"hondo": hondo, "vivo": suave(0.012, 0.04, ancho)}, material, q < 3.2)[0]
 
 
 def _hueco(semilla, material):
