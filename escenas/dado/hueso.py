@@ -128,12 +128,10 @@ def construir(semilla, numero):
     return dado
 
 
-def posar(dado, numero, giro):
-    """Lo deja quieto sobre z = 0, con el número arriba."""
-    from mathutils import Matrix
-
+def alto_parado(dado, numero, giro):
+    """A qué altura queda el centro con el dado quieto sobre z = 0, algo hundido en la arena."""
     matriz = np.array(d20.pose(numero, giro))
     puntos = np.empty(len(dado.data.vertices) * 3, dtype=np.float32)
     dado.data.vertices.foreach_get("co", puntos)
     bajo = (puntos.reshape(-1, 3) @ matriz[2]).min()
-    dado.matrix_world = Matrix.Translation((0, 0, -bajo - 0.045)) @ Matrix(matriz.tolist()).to_4x4()
+    return float(-bajo) - 0.045

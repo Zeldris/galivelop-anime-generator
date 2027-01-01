@@ -18,10 +18,11 @@
 
 ## Aceptación
 
-- [ ] La persona da el sí a un fotograma del dado antes de animarlo.
-- [ ] Al pararse, la cara de arriba es la pedida en las tres, con test.
+- [x] La persona da el sí a un fotograma del dado antes de animarlo (Q-67, 2027-01-01).
+- [x] Al pararse, la cara de arriba es la pedida en las tres, con test.
 - [ ] La persona da el sí al Previo antes del Render entero.
 - [ ] Entregado en P-8krm3a, con el fotograma de parada de cada clip.
+- [ ] Acabado y animado, enviado a Tarkor por `gvsd` para que lo valoren como el dado del juego (pedido por la persona al aprobar Q-67).
 
 ## 2027-01-01
 
@@ -31,5 +32,7 @@
 - **Lo que fallaba en la segunda:** a 50° la cámara mira de frente a la cara delantera y su número compite con el de arriba; la punta de delante quedaba en el aire; el 14, apagado. El fotograma tarda 3 s en `previo` con los materiales ya compilados.
 - **Tercera pasada, vista:** el dado se hunde un poco en la arena, y el número que sale conserva el hollín entero mientras los demás lo tienen gastado (`GASTADO` en `hueso.py`), así que el hollín cambia de una caída a otra. Cámara y luz se eligen entre variantes (50° o 59°; sol más o menos por detrás).
 - **Elegido y enseñado a la persona (Q-67):** cámara a 59° y luz desde atrás, que alumbra la cara de arriba y deja en sombra las de delante; en la tormenta, un foco rojizo sobre el dado. Los tres fotogramas, a Nivel `estable`.
-- **Provisional:** los tres Planos tienen un solo fotograma, con el dado ya parado; la caída, el polvo y la duración vienen tras el sí al fotograma.
-- **Falta:** el sí de la persona al fotograma, animar las tres caídas, Previo, Render y Entrega.
+- **Animado:** `caida.py` (sin Blender) calcula el dado como sólido rígido que bota y rueda sobre las puntas. Por la simetría del d20, cada tirada se gira para que acabe con el número pedido y la pose ya aprobada. `polvo.py` pone nubes y chinas en cada golpe según su fuerza. La cámara tiembla un instante en los golpes fuertes.
+- **Tiempos:** 100 fotogramas a 30 fps; los tres se paran en el **fotograma 40** (contando desde 0) y quedan 2 s quietos. El 4 llega por la izquierda, el 3 por la derecha y el 14 por la izquierda baja: por detrás, su sombra entraba medio segundo antes que él.
+- **Visto en prueba pequeña (4 y 14):** la caída se lee y acaba en el encuadre aprobado. El relieve de la roca no entra en el cálculo: el dado solo sube y baja con el alto medio del suelo.
+- **Falta:** mirar los tres Previos y enseñarlos, el sí de la persona, Render, Entrega y envío a Tarkor.

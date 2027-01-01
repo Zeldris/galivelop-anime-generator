@@ -595,7 +595,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-67
 - Refs: GVAG-48
-- Status: open
+- Status: answered
 - Asked: 2027-01-01
 - Question: ¿Apruebas el fotograma del dado de hueso (4 con luz de tarde; 14 y 3 con la tormenta) para animar las tres caídas?
 - Recommendation: Sí: el número se lee de un vistazo en los tres; con tu sí animo las caídas y te enseño el Previo
+- Answer: Sí, me gusta. Una vez acabado y animado, enviarlo también a Tarkor para que lo valore como el dado que se podría usar dentro del juego
+- Answered: 2027-01-01

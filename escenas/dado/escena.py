@@ -2,9 +2,11 @@
 import math
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
+import caida
 import hueso
+import polvo
 import roca
 
 # La roca es la misma en las tres caídas; cambia el dado, su giro y la luz.
@@ -17,9 +19,10 @@ ALZADO, LEJOS, LENTE = 59, 9.6, 58
 # dado (fuerza y color) desde donde la primera luz. Viene de detrás: alumbra la cara de arriba y deja en sombra las de delante.
 LUCES = {
     "tarde": {"luces": [(118, 25, 7.5, (1.0, 0.60, 0.29), 1.2), (40, 30, 0.35, (0.75, 0.62, 0.75), 30)],
-              "cielo": ((0.34, 0.25, 0.25), 0.55), "foco": None},
+              "cielo": ((0.34, 0.25, 0.25), 0.55), "foco": None, "polvo": (44.0, (0.92, 0.66, 0.44))},
     "tormenta": {"luces": [(112, 32, 0.9, (1.0, 0.30, 0.15), 6), (20, 40, 0.22, (0.50, 0.45, 0.70), 25)],
-                 "cielo": ((0.17, 0.075, 0.08), 0.26), "foco": (2600, (1.0, 0.47, 0.29))},
+                 "cielo": ((0.17, 0.075, 0.08), 0.26), "foco": (2600, (1.0, 0.47, 0.29)),
+                 "polvo": (44.0, (0.88, 0.56, 0.41))},
 }
 
 
@@ -36,6 +39,7 @@ def _camara(escena):
     lente.dof.aperture_fstop = 0.32
     escena.collection.objects.link(camara)
     escena.camera = camara
+    return camara
 
 
 def _luces(escena, cual):
@@ -66,11 +70,69 @@ def _luces(escena, cual):
     escena.world = mundo
 
 
+def _mover(dado, cae, plano):
+    tiempos = plano["tiempos"]
+    alto = hueso.alto_parado(dado, tiempos["numero"], tiempos["giro"])
+    dado.rotation_mode = "QUATERNION"
+    antes = None
+    # Cuatro claves por fotograma: los botes caen entre dos y el desenfoque los necesita.
+    for k in range(-4, 4 * tiempos["parada"] + 1):
+        n = k / 4
+        (x, y, z), giro = cae.en(cae.parada + (n - tiempos["parada"]) / plano["fps"])
+        q = Matrix(giro).to_quaternion()
+        if antes and q.dot(antes) < 0:
+            q.negate()
+        antes = q
+        # El movimiento se calcula sobre un plano; el suelo sube y baja un poco fuera del centro.
+        dado.location = (x, y, alto + z - 1 + roca.apoyo(x, y, SEMILLA_ROCA))
+        dado.rotation_quaternion = q
+        dado.keyframe_insert("location", frame=n)
+        dado.keyframe_insert("rotation_quaternion", frame=n)
+    _rectas(dado)
+
+
+def _rectas(objeto):
+    """Entre claves, línea recta: una curva suave redondearía los botes."""
+    from bpy_extras import anim_utils
+
+    datos = objeto.animation_data
+    for curva in anim_utils.action_get_channelbag_for_slot(datos.action, datos.action_slot).fcurves:
+        for clave in curva.keyframe_points:
+            clave.interpolation = "LINEAR"
+
+
+def _temblar(camara, cae, fotograma_de):
+    """Cada golpe fuerte sacude la cámara un instante: es lo que da peso."""
+    base = camara.location.copy()
+    camara.keyframe_insert("location", frame=0)
+    for golpe in cae.golpes:
+        if golpe.fuerza < 7:
+            continue
+        for k in range(7):
+            camara.location = base + Vector((0, 0, 0.0016 * golpe.fuerza * math.cos(2.4 * k) * math.exp(-0.7 * k) * (k < 6)))
+            camara.keyframe_insert("location", frame=fotograma_de(golpe.t) + k)
+    _rectas(camara)
+
+
 def montar(plano, nivel):
     escena, tiempos = bpy.context.scene, plano["tiempos"]
     roca.construir(SEMILLA_ROCA)
-    hueso.posar(hueso.construir(SEMILLA_ROCA, tiempos["numero"]), tiempos["numero"], tiempos["giro"])
-    _camara(escena)
+    dado = hueso.construir(SEMILLA_ROCA, tiempos["numero"])
+    cae = caida.caer(tiempos["tirada"], tiempos["numero"], tiempos["giro"], tiempos["tercio"])
+
+    def fotograma_de(t):
+        return tiempos["parada"] + (t - cae.parada) * plano["fps"]
+
+    _mover(dado, cae, plano)
+    _temblar(_camara(escena), cae, fotograma_de)
     _luces(escena, tiempos["luz"])
+    polvo.levantar(cae.golpes, fotograma_de, plano, SEMILLA_ROCA, *LUCES[tiempos["luz"]]["polvo"], caida.GRAVEDAD)
+    escena.render.use_motion_blur = True
+    escena.render.motion_blur_shutter = 0.5
+    escena.eevee.motion_blur_steps = 4
+    escena.eevee.volumetric_tile_size = "4"
+    escena.eevee.volumetric_samples = 96
+    escena.eevee.volumetric_start, escena.eevee.volumetric_end = 4, 18
+    escena.eevee.use_volumetric_shadows = True
     escena.eevee.use_shadows = True
     escena.eevee.use_raytracing = True

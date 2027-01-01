@@ -21,10 +21,16 @@ def altura(x, y, semilla):
     return (onda + capas) * (0.06 + 0.94 * lejos) + fino * (0.45 + 0.55 * lejos)
 
 
-def _cero(semilla):
+def cero(semilla):
     """Lo que hay que bajar la roca para que el dado, parado en z = 0, se apoye en ella."""
     a = np.linspace(0, 2 * np.pi, 24)
     return altura(0.6 * np.cos(a), 0.6 * np.sin(a), semilla).mean()
+
+
+def apoyo(x, y, semilla):
+    """Alto medio del suelo bajo el dado cuando su centro pasa por ahí."""
+    a = np.linspace(0, 2 * np.pi, 24)
+    return float(altura(x + 0.6 * np.cos(a), y + 0.6 * np.sin(a), semilla).mean() - cero(semilla))
 
 
 def _material():
@@ -48,7 +54,7 @@ def _suelo(semilla, material):
     eje = np.sinh(np.linspace(-1, 1, LADO) * 2.4) / np.sinh(2.4)
     x, y = np.meshgrid(eje * 16, eje * 16 + 4)
     x, y = x.ravel(), y.ravel()
-    z = altura(x, y, semilla) - _cero(semilla)
+    z = altura(x, y, semilla) - cero(semilla)
     i = np.arange(LADO * (LADO - 1)).reshape(LADO - 1, LADO)[:, :-1].ravel()
     malla = bpy.data.meshes.new("suelo")
     malla.from_pydata(np.stack([x, y, z], 1).tolist(), [], np.stack([i, i + 1, i + LADO + 1, i + LADO], 1).tolist())
@@ -97,7 +103,7 @@ def _piedras(semilla, material):
     # Nada grande donde cae el dado ni entre él y la cámara.
     vale = (junto > 1.15 + tamano * 2) & ~((tamano > 0.06) & (junto < 2.1)) & ~((y < -1) & (tamano > 0.12))
     x, y, tamano = x[vale], y[vale], tamano[vale]
-    z = altura(x, y, semilla) - _cero(semilla) + tamano * 0.18
+    z = altura(x, y, semilla) - cero(semilla) + tamano * 0.18
     for k in range(len(x)):
         o = bpy.data.objects.new("piedra", formas[k % len(formas)])
         o.location, o.scale = (x[k], y[k], z[k]), (tamano[k],) * 3

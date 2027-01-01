@@ -1,5 +1,5 @@
 {
-  "dado-4": {"frames": 1, "fps": 30, "size": [1920, 1080], "background": "opaque", "semilla": 4, "tiempos": {"numero": 4, "giro": 9, "luz": "tarde"}},
-  "dado-3": {"frames": 1, "fps": 30, "size": [1920, 1080], "background": "opaque", "semilla": 3, "tiempos": {"numero": 3, "giro": -12, "luz": "tormenta"}},
-  "dado-14": {"frames": 1, "fps": 30, "size": [1920, 1080], "background": "opaque", "semilla": 14, "tiempos": {"numero": 14, "giro": 7, "luz": "tormenta"}}
+  "dado-4": {"frames": 100, "fps": 30, "size": [1920, 1080], "background": "opaque", "semilla": 4, "tiempos": {"numero": 4, "giro": 9, "luz": "tarde", "tirada": 290, "tercio": 0, "parada": 40}},
+  "dado-3": {"frames": 100, "fps": 30, "size": [1920, 1080], "background": "opaque", "semilla": 3, "tiempos": {"numero": 3, "giro": -12, "luz": "tormenta", "tirada": 178, "tercio": 1, "parada": 40}},
+  "dado-14": {"frames": 100, "fps": 30, "size": [1920, 1080], "background": "opaque", "semilla": 14, "tiempos": {"numero": 14, "giro": 7, "luz": "tormenta", "tirada": 352, "tercio": 0, "parada": 40}}
 }
