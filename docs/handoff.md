@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/gvag-48-dado`, en la carpeta principal del repo, que sale de `claude/gvag-47-tormenta` (y esta, de `v/0.2.0`) → PR → `v/0.2.0`. Las pruebas de la tormenta están en `spike/gvag-47-tormenta`, que no se fusiona |
-| **Fase / tarea** | **0.2.0 abierta** (`v/0.2.0`, desde `main`). GVAG-9 a 14 y 44, hechas. GVAG-45: PR #17 fusionado en `v/0.2.0` (2026-12-31, confirmado por la persona, CI verde); queda un test leve en `docs/records/pending.md`. En curso GVAG-48 (dado, objetivo 2027-01-07); GVAG-47 (Tarkor), a la espera de dibujos. Siguen 46 y 36; GVAG-43 (0.3.0), sin empezar. Presupuesto de compactaciones: 1 |
+| **Fase / tarea** | **0.2.0 abierta** (`v/0.2.0`, desde `main`). GVAG-9 a 14, 44 y 48, hechas. GVAG-45: PR #17 fusionado en `v/0.2.0` (2026-12-31, confirmado por la persona, CI verde); queda un test leve en `docs/records/pending.md`. Siguiente, GVAG-49 (efectos de Tarkor); GVAG-47 (Tarkor), a la espera de dibujos. Siguen 46 y 36; GVAG-43 (0.3.0), sin empezar. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | `v/0.2.0` en `356a3cb` (PR #17): P-mhkyd0 entregada con el commit `a14f7f5`; no borrar `claude/gvag-45-formatos` hasta que `video-generator` la cierre |
-| **Siguiente paso** | **Ahora:** GVAG-48: los tres Previos y el fotograma 60, con su sí; las tres caídas acabadas en `estable`, con Medidas y Ficha en `entregas/dado/`. **Sigue:** Entrega en P-8krm3a y aviso a Tarkor en A-1952c8. **Después:** GVAG-49 (P-2m6sgx, aceptada): la muestra `eco-1-piedras`, objetivo 2027-01-05, y los remates desde `spike/gvag-48-remates`; luego GVAG-50 (P-58kmp8, aceptada). **En espera:** GVAG-47, el niño (poses de P-hrfeqw, sin fecha; clips el 2027-01-06); GVAG-46 (dibujos, 2027-01-10). GVAG-36, parada en 395 de 539, solo si la persona lo pide. `spike/gvag-animar-fija` no se fusiona. `agent/GVAG-7-capas` se borra cuando la persona lo diga |
+| **Siguiente paso** | **Ahora:** GVAG-49 (P-2m6sgx, aceptada): la muestra `eco-1-piedras`, objetivo 2027-01-05, con el sí de la persona antes de los otros ecos; y los remates del dado desde `spike/gvag-48-remates`. **Después:** GVAG-50 (P-58kmp8, aceptada). GVAG-48, entregada (P-8krm3a; Tarkor, avisado en A-3hxy8t): atender si la devuelven. **En espera:** GVAG-47, el niño (poses de P-hrfeqw, sin fecha; clips el 2027-01-06); GVAG-46 (dibujos, 2027-01-10). GVAG-36, parada en 395 de 539, solo si la persona lo pide. `spike/gvag-animar-fija` no se fusiona. `agent/GVAG-7-capas` se borra cuando la persona lo diga |
 | **Check** | `bash .claude/gw/scripts/check.sh`: verde |
 
 ## Para la próxima publicación
@@ -20,11 +20,11 @@ Nada todavía: la 0.1.0 está en `main` y la 0.2.0 en marcha.
 
 ## Hecho (5 últimas)
 
-1. 2026-12-29 — 0.1.0 «El faro» en `main` (PR #13).
-2. 2026-12-28 — GVAG-14: muestra CC0 en la Biblioteca y `biblioteca bajar`.
-3. 2026-12-28 — GVAG-13: el faro en vertical y cuadrado y el cierre de 8 s, hasta fotograma y Previo.
-4. 2026-12-28 — GVAG-12: Marcador de cada Plano (`gvag marcador`); GVAG-10: Medidas completas.
-5. 2026-12-28 — GVAG-11: Biblioteca con licencia y origen (`biblioteca/`, `gvag biblioteca`).
+1. 2027-01-01 — GVAG-48: el dado de hueso en 3D, tres caídas (4, 3 y 14), entregado en P-8krm3a.
+2. 2026-12-29 — 0.1.0 «El faro» en `main` (PR #13).
+3. 2026-12-28 — GVAG-14: muestra CC0 en la Biblioteca y `biblioteca bajar`.
+4. 2026-12-28 — GVAG-13: el faro en vertical y cuadrado y el cierre de 8 s, hasta fotograma y Previo.
+5. 2026-12-28 — GVAG-12: Marcador de cada Plano (`gvag marcador`); GVAG-10: Medidas completas.
 
 ## Pendiente
 

@@ -4,7 +4,7 @@
 
 **Objetivo:** un d20 de hueso en 3D, tosco, gastado y con los números grabados, que cae sobre roca rojiza, bota, rueda, levanta polvo y se para. Tres caídas distintas, con los números reales de la partida: 4, 3 y 14.
 
-**Estado:** en curso (aceptada por la persona, 2026-12-31). La tormenta de P-ty62py está terminada y el niño espera dibujos, así que se adelanta.
+**Estado:** hecha y entregada (2027-01-01); aceptada por la persona el 2026-12-31. La tormenta de P-ty62py está terminada y el niño espera dibujos, así que se adelanta.
 
 **Fechas:** 2027-01-07 como objetivo, no como garantía (dicho en el hilo); el vídeo sale el 14.
 
@@ -21,8 +21,8 @@
 - [x] La persona da el sí a un fotograma del dado antes de animarlo (Q-67, 2027-01-01).
 - [x] Al pararse, la cara de arriba es la pedida en las tres, con test.
 - [x] La persona da el sí al Previo antes del Render entero.
-- [ ] Entregado en P-8krm3a, con el fotograma de parada de cada clip.
-- [ ] Acabado y animado, enviado a Tarkor por `gvsd` para que lo valoren como el dado del juego (pedido por la persona al aprobar Q-67).
+- [x] Entregado en P-8krm3a, con el fotograma de parada de cada clip.
+- [x] Acabado y animado, enviado a Tarkor por `gvsd` para que lo valoren como el dado del juego (pedido por la persona al aprobar Q-67).
 
 ## 2027-01-01
 
@@ -45,4 +45,6 @@
 - **Turno doble:** `gvag` ya pide su turno con `gvrun hold`; envolverlo en otro `gvrun hold` lo deja esperándose a sí mismo con la GPU cogida hasta que vence el `timeout`.
 - **Render cortado dos veces** por falta de memoria en el equipo (lo paró Claude Code con 30 fotogramas del 4 y, después, con 44 del 3) y retomado desde ahí. `gvrun hold` no mira la memoria: pedido en P-rcaj4h.
 - **Las tres caídas, acabadas en `estable`:** 100 fotogramas cada uno, Medidas bien, miradas en una hoja de 16 fotogramas, Ficha y sumas en `entregas/dado/` y `gvag entrega` bien (101 archivos cada uno).
-- **Falta:** Entrega en P-8krm3a (parada en el fotograma 40 en las tres) y el aviso a Tarkor de la versión final.
+- **Entregado** en P-8krm3a con el commit `fb2e23d`: parada en el fotograma 40 (contando desde 0) en las tres. Dicho en el hilo: sin transparencia, cámara a 59° y no baja, y que el clip del 14 entra 0,9 s después de pararse el 3 (119,4 y 121,6 s del vídeo), así que hay que cortar el 3.
+- **Tarkor, avisado** de la versión final en A-3hxy8t: un Aviso no admite respuestas, así que no pudo ir en A-1952c8.
+- **Queda fuera de esta tarea:** que `video-generator` cierre P-8krm3a o la devuelva, y lo que conteste Tarkor; los remates del dado son de GVAG-49.

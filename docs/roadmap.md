@@ -53,7 +53,7 @@
 | GVAG-14 | Taller: reunir Modelos y movimientos CC0 (Quaternius, KayKit, Poly Haven, ambientCG) y evaluarlos | hecha |
 | GVAG-46 | Las caídas y la entrada por turno de «la cola de la fragua», para `video-generator` (P-cs38c1), antes del 2027-01-17; dibujos de `image-generator` el 10 | pendiente |
 | GVAG-47 | La apertura de Tarkor animada (tormenta en la hondonada; el niño cae de rodillas y grita), para `video-generator` (P-ty62py); poses pedidas en P-hrfeqw | pendiente |
-| GVAG-48 | El dado de hueso en 3D de «Grito mi nombre»: tres caídas (4, 3 y 14), para `video-generator` (P-8krm3a), objetivo 2027-01-07, detrás de GVAG-47 | pendiente |
+| GVAG-48 | El dado de hueso en 3D de «Grito mi nombre»: tres caídas (4, 3 y 14), para `video-generator` (P-8krm3a), objetivo 2027-01-07, detrás de GVAG-47 | hecha (2027-01-01) |
 | GVAG-49 | Los diez efectos de «Grito mi nombre» (ecos, arena, remates del dado, Aullador), para `video-generator` (P-2m6sgx), por partes; muestra `eco-1-piedras`, objetivo 2027-01-05 | pendiente |
 | GVAG-50 | El diseño de nuestra app con la idea base de la de vídeo (P-58kmp8), solo documento, detrás de GVAG-49 | pendiente |
 | GVAG-44 | Leves de la ola (`ola.py`, `borde.py`): canto celeste fino en `entrada`, escalón de `alto_pared`, avance desigual de los borbotones y masa de espuma cortada. Cambia la imagen: pide Previo y sí | hecha (2026-12-29) |
