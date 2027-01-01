@@ -7,6 +7,7 @@ from mathutils import Matrix, Vector
 import caida
 import hueso
 import polvo
+import remate
 import roca
 
 # La roca es la misma en las tres caídas; cambia el dado, su giro y la luz.
@@ -114,6 +115,12 @@ def _temblar(camara, cae, fotograma_de):
     _rectas(camara)
 
 
+def _suelo(x, y):
+    import numpy as np
+
+    return float(roca.altura(np.array([x]), np.array([y]), SEMILLA_ROCA)[0]) - roca.cero(SEMILLA_ROCA)
+
+
 def montar(plano, nivel):
     escena, tiempos = bpy.context.scene, plano["tiempos"]
     roca.construir(SEMILLA_ROCA)
@@ -127,6 +134,12 @@ def montar(plano, nivel):
     _temblar(_camara(escena), cae, fotograma_de)
     _luces(escena, tiempos["luz"])
     polvo.levantar(cae.golpes, fotograma_de, plano, SEMILLA_ROCA, *LUCES[tiempos["luz"]]["polvo"], caida.GRAVEDAD)
+    if tiempos.get("remate"):
+        alto = hueso.alto_parado(dado, tiempos["numero"], tiempos["giro"]) + roca.apoyo(0, 0, SEMILLA_ROCA)
+        if tiempos["remate"] == "falla":
+            remate.falla(dado, alto, plano, caida.GRAVEDAD, lambda x, y: _suelo(x, y))
+        else:
+            remate.acierta(dado, alto, plano)
     escena.render.use_motion_blur = True
     escena.render.motion_blur_shutter = 0.5
     escena.eevee.motion_blur_steps = 4
