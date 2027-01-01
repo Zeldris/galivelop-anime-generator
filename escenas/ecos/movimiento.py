@@ -18,11 +18,25 @@ QUIETO = 50  # fotogramas después del golpe en los que todo tiene que estar par
 HUECO = [(2336, 700), (2408, 672), (2452, 690), (2484, 745), (2478, 818), (2470, 905), (2452, 948), (2398, 930), (2330, 898), (2332, 812)]
 HONDO = 0.24  # metros de roca que se sueltan, como mucho
 BLOQUES = 14  # trozos en que se parte
-ASOMA = 2.0  # fotogramas después del golpe: el hueco se abre con los trozos aún dentro
-SUELTA = (2.6, 7.4)  # el de más abajo y el de más arriba
+SUELTA = (0.5, 3.4)  # fotogramas después de abrirse el hueco: el trozo de más abajo y el de más arriba
 INTENTOS = 400  # empujes que se prueban por trozo hasta dar con uno que caiga bien
 REPARTOS = 80
-CAE_ANTES = 24  # fotogramas después del golpe en los que todos han dado ya en el suelo
+CAE_ANTES = 25  # fotogramas después del golpe en los que todos han dado ya en el suelo
+
+
+def comprobar(plano):
+    """El movimiento y el sitio están calculados para este tamaño y estos fotogramas por segundo: con otros saldría mal sin avisar."""
+    for clave, vale in (("fps", FPS), ("size", [lugar.ANCHO, lugar.ALTO])):
+        if plano[clave] != vale:
+            raise SystemExit(f"ecos: planos.json pide «{clave}» {plano[clave]} y la Escena está hecha para {vale}")
+
+
+def asoma(tramos):
+    """Fotogramas del golpe a que se abra el hueco, con los trozos aún dentro: en cuanto la grieta ha llegado arriba.
+
+    Entero, y con más de medio de margen: lo que aparece se ve desde medio fotograma antes.
+    """
+    return math.ceil(lugar.llega_a_lo_alto(tramos) + 0.6)
 
 
 @dataclass
@@ -125,9 +139,9 @@ def simular(cuerpo, c, v, w, q=(1.0, 0.0, 0.0, 0.0), suelta=0.0, enterrada=False
     dentro = enterrada
     pasos = round((QUIETO - cuerpo.sale) * 4) * CUARTO
     for paso in range(pasos + 1):
-        if paso % CUARTO == 0:
-            cuerpo.poses.append((tuple(c), q))
         if paso < espera:
+            if paso % CUARTO == 0:
+                cuerpo.poses.append((tuple(c), q))
             continue
         v[2] -= GRAVEDAD * PASO
         tocan = []
@@ -167,6 +181,8 @@ def simular(cuerpo, c, v, w, q=(1.0, 0.0, 0.0, 0.0), suelta=0.0, enterrada=False
                 peor[n] = hondo
         for n, hondo in peor.items():
             c = [a + hondo * b for a, b in zip(c, n)]
+        if paso % CUARTO == 0:  # ya fuera de lo que toca: si no, una china se vería hundida entera
+            cuerpo.poses.append((tuple(c), q))
         if tocan:  # la arena frena lo que rueda
             rapido = math.hypot(*w)
             frena = max(1 - FRENA / cuerpo.radio * PASO / rapido, 0) * 0.998 if rapido > 1e-9 else 0
@@ -271,8 +287,8 @@ def en_fila(trozos):
 
 
 def partir(azar):
-    """La roca del hueco partida en BLOQUES trozos desiguales: de varios repartos, el que menos parece una escalera."""
-    return min((_reparto(azar) for _ in range(REPARTOS)), key=en_fila)
+    """Varios repartos de la roca del hueco en BLOQUES trozos desiguales; delante, los que menos parecen una escalera."""
+    return sorted((_reparto(azar) for _ in range(REPARTOS)), key=en_fila)
 
 
 def _reparto(azar):
@@ -315,7 +331,7 @@ def _tallar(caras, azar):
     return caras
 
 
-def _bloque(caras, suelta):
+def _bloque(caras, sale, suelta):
     puntas, numeros = [], []
     for cara in caras:
         suya = []
@@ -329,7 +345,7 @@ def _bloque(caras, suelta):
             numeros.append(suya)
     centro = tuple((min(x) + max(x)) / 2 for x in zip(*puntas))
     puntas = [tuple(a - b for a, b in zip(p, centro)) for p in puntas]
-    return Cuerpo(puntas, max(math.hypot(*p) for p in puntas), ASOMA, "bloque", caras=numeros, suelta=suelta), centro
+    return Cuerpo(puntas, max(math.hypot(*p) for p in puntas), sale, "bloque", caras=numeros, suelta=suelta), centro
 
 
 def a_la_vista(cuerpo):
@@ -355,23 +371,32 @@ def _limpia(cuerpo):
 
 
 def _bloques(tramos, azar):
-    """Cada trozo prueba empujes al azar, siempre los mismos, hasta uno con el que cae bien: cambiar su forma no pide buscar a mano."""
-    formas = [_tallar(caras, azar) for caras in partir(azar)]
+    """Los trozos del primer reparto en el que todos caen bien."""
+    for reparto in partir(azar):
+        bloques = _soltar(reparto, tramos, azar)
+        if bloques:
+            return bloques
+    raise SystemExit(f"ecos: en ninguno de los {REPARTOS} repartos caen bien todos los bloques; cambia «semilla» en planos.json")
+
+
+def _soltar(reparto, tramos, azar):
+    """Cada trozo prueba empujes al azar, siempre los mismos, hasta uno con el que cae bien; None si a alguno no le vale ninguno."""
+    formas, abre = [_tallar(caras, azar) for caras in reparto], asoma(tramos)
     altos = [min(p[2] for p in de_frente(c)) for c in formas]
     salida = []
-    for k, (caras, alto) in enumerate(zip(formas, altos)):
+    for caras, alto in zip(formas, altos):
         sube = (alto - min(altos)) / (max(altos) - min(altos))
         suyo = random.Random(azar.random())
         for _ in range(INTENTOS):
-            cuerpo, centro = _bloque(caras, SUELTA[0] + sube * (SUELTA[1] - SUELTA[0]))
+            cuerpo, centro = _bloque(caras, abre, abre + SUELTA[0] + sube * (SUELTA[1] - SUELTA[0]))
             empuje = (suyo.uniform(-1.1, 0.1), suyo.uniform(-2.9, -0.9), suyo.uniform(-0.1, 0.5))
             gira = [suyo.gauss(0, min(0.35 / cuerpo.radio, 4)) for _ in range(3)]
-            if (simular(cuerpo, centro, empuje, gira, suelta=cuerpo.suelta - ASOMA) and cuerpo.golpes and cuerpo.golpes[0][0] < CAE_ANTES and a_la_vista(cuerpo)
+            if (simular(cuerpo, centro, empuje, gira, suelta=cuerpo.suelta - abre) and cuerpo.golpes and cuerpo.golpes[0][0] < CAE_ANTES and a_la_vista(cuerpo)
                     and sobre_suelo(cuerpo, tramos, salida) and _limpia(cuerpo)):
                 salida.append(cuerpo)
                 break
         else:
-            raise ValueError(f"el bloque {k} no cae bien con ninguno de {INTENTOS} empujes")
+            return None
     return salida
 
 

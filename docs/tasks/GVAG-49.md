@@ -45,9 +45,9 @@
 
 **Golpe** (un solo instante; nada de ondas ni aros):
 
-1. La grieta corre por el suelo en 5 o 6 fotogramas y sube al peñasco. Es un hueco: borde roto, pared de dentro visible y brasa al fondo, oscura y desigual, que se apaga a ratos. Los bordes se levantan unos centímetros.
+1. La grieta corre por el suelo en unos 4 fotogramas y sube al peñasco y a la pared, donde llega antes de que se abra el hueco. Es un hueco: borde roto, pared de dentro visible y brasa al fondo, oscura y desigual, que se apaga a ratos. Los bordes se levantan unos centímetros.
 2. Las piedras del suelo saltan con alturas muy distintas, giran, caen y ruedan. Con sombra desde el primer fotograma y el mismo color que la roca del dibujo.
-3. Dos o tres bloques se sueltan de un sitio concreto de la pared, dejan el hueco oscuro, caen, se parten o ruedan, y levantan polvo al dar en el suelo.
+3. La roca de un sitio concreto de la pared se parte en 14 trozos muy desiguales (tres grandes), que se sueltan, dejan el hueco oscuro, caen, ruedan y sueltan esquirlas, y levantan polvo al dar en el suelo.
 4. Polvo: a ras de suelo y desde la grieta, con volumen y a contraluz; no una banda pareja.
 
 **Tiempos:** 30 fps, 66 fotogramas. Golpe en el fotograma 15 (14,3 s del vídeo); el corte del montaje cae 28 después (15,22 s), así que lo principal pasa antes del 43.
@@ -57,6 +57,8 @@
 **A ojo:** con la pieza sobre las otras tres capas, el fotograma 0 no se distingue del dibujo aprobado.
 
 **Entrada:** `capa-4` no va en git. Se copia a `escenas/ecos/capa-4.png` (ignorada por git) y la Escena comprueba su sha256 antes de montar.
+
+**De dónde sale:** es la capa de delante del dibujo de la Hondonada, de `galivelop-image-generator`, hecho con Z-Image Turbo (Apache 2.0, que permite uso comercial y repo público) y aprobado por la persona el 2026-12-28.
 
 ## 2027-01-01
 
@@ -70,14 +72,23 @@
 - **Dentro de la grieta y del hueco** no hay luces: llevan el color del dibujo en ese sitio, más rojo y siempre más oscuro. Con eso se fueron el gris verdoso y el cordón claro de las grietas finas.
 - **Polvo:** láminas de cara a la cámara con ruido, no volúmenes. El gris era su color, no el alfa: salía igual donde la capa es opaca. La causa del corte recto no se buscó; con láminas no sale.
 - **Sombra a escalones:** era un solo rayo de sombra por muestra; ahora, cuatro.
-- `tests/test_ecos.py`: 16 tests. Los de los bloques se han visto fallar al romper lo que vigilan.
+- `tests/test_ecos.py`: 21 tests, entre 20 y 30 s. Los nuevos y los cambiados se han visto fallar al romper lo que vigilan.
 - **Medido:** fotograma 0 en `alto` contra el dibujo, color 0,16 y alfa 0,06 de 255 de media. En `previo`, 7 s por fotograma (mediana de 38, con la máquina cargada).
+
+**Arreglos de la revisión y aspecto:**
+
+- **Sombra de los bloques:** el sol viene de detrás de la pared y lo enterrado daba sombra a través de la roca. Ahora solo la da lo que ya ha salido, y entra en 4 fotogramas. Luz respecto al fotograma 13, del 16 al 24: en (2540-2580, 740-800) no baja de 0,93; en (2500-2540, 880-940), 1,00 hasta el 20 y luego 0,99, 0,81, 0,65 y 0,90, con los bloques ya cayendo por delante.
+- **Orden del golpe:** la rama que sube a la pared corre más y llega arriba 3,8 fotogramas después del golpe; el hueco se abre a los 5 (se calcula desde la llegada) y los trozos se sueltan de 5,5 a 8,4. Todos han dado en el suelo antes de los 25.
+- **Nada se hunde al caer:** cada postura se guarda ya corregida. Antes una china bajaba más que su propio radio.
+- **Si un bloque no encuentra empuje**, se pasa al siguiente reparto; si no queda ninguno, el error pide otra semilla. La Escena se niega a montar con otro tamaño u otros fps.
+- **Obturador de 0,5 a 0,22** en toda la Escena: el trozo grande se lee como roca al caer.
+- **Polvo de las caídas:** jirones bajos que salen a los dos lados, menos hacia la grieta, según el peso y la fuerza de cada golpe.
 
 **Flojo todavía:**
 
-- El polvo de las caídas casi no se ve; el de la grieta es discreto.
+- El polvo de la grieta es discreto.
 - A cuadro completo la brasa se nota sobre todo en el peñasco; en los otros dos tramos, apenas.
-- El bloque grande, en el aire, sale muy movido: se lee como masa, no como roca.
+- Al pasar por delante de la pared de la derecha, el trozo grande tiene casi su mismo color y se despega poco de ella.
 - Los bloques acaban en parte fuera del cuadro, abajo a la derecha.
 
 **Queda:** enseñar el fotograma del golpe a la persona; con su sí, el Previo.

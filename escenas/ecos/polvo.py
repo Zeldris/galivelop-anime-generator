@@ -74,7 +74,7 @@ def _lamina(material):
     return malla
 
 
-def _nube(malla, azar, capa, n0, frames, sitio, va, ancho, sube, tope, dura, cae=0.0, chata=1.0):
+def _nube(malla, azar, capa, n0, frames, sitio, va, ancho, sube, tope, dura, cae=0.0, chata=1.0, claro=0.0):
     """Una nube que sale con velocidad `va`, se frena, crece y se deshace en `dura` segundos."""
     nube = bpy.data.objects.new("nube", malla)
     bpy.context.scene.collection.objects.link(nube)
@@ -94,9 +94,9 @@ def _nube(malla, azar, capa, n0, frames, sitio, va, ancho, sube, tope, dura, cae
     nube.rotation_euler = (math.pi / 2, 0, -math.atan2(sitio[0], sitio[1]))
     # Con la luz que el dibujo tiene en ese sitio; cuanto más alta, más sol.
     sol = float(capa.sol(*lugar.en_dibujo(sitio)))
-    sol = max(sol, min(sitio[2] / 1.2, 0.7))
+    sol = max(sol, min(sitio[2] / 1.2, 0.7), claro)
     for k, rojo in enumerate((1.0, 1.35, 1.5)):
-        nube.color[k] = ((0.46 + 0.54 * sol) * azar.uniform(0.9, 1.08)) ** rojo
+        nube.color[k] = ((0.46 + 0.54 * sol) * azar.uniform(0.9, 1.08)) ** rojo * (1 if claro == 0 else (1, 0.93, 0.88)[k])  # la arena que levantan los bloques, algo más roja
     poner_claves(nube, "color", 3, n0 + n, fuerza)
     poner_claves(nube, "hide_render", 0, [0, math.ceil(n0) - 0.5], [1, 0], seguido=False)
     return nube
@@ -120,13 +120,16 @@ def levantar(capa, tramos, bloques, plano):
         for _ in range(2):
             nubes.append(_nube(malla, azar, capa, golpe + bloque.suelta, frames, (x + azar.normal(0, 0.05), lugar.COLUMNA - 0.08, z - 0.04),
                                (azar.normal(-0.15, 0.2), azar.uniform(-0.9, -0.3), 0), azar.uniform(0.08, 0.18), 0, 0.34, 0.35, 1.1, chata=azar.uniform(1.0, 1.7)))
-        peso = (bloque.radio / 0.16) ** 1.5
+        peso = min((bloque.radio / 0.16) ** 1.5, 1.6)
         for cuando, (x, y, z), fuerza in bloque.golpes:
             if z > 0.02:
                 continue
-            for _ in range(1 + round(1.1 * fuerza * min(peso, 1.4))):
-                rumbo, sale = azar.uniform(0, 2 * math.pi), fuerza * azar.uniform(0.15, 0.5)
-                va = (sale * math.cos(rumbo), sale * math.sin(rumbo) * 0.6 - 0.2, 0.12 * fuerza)
-                nubes.append(_nube(malla, azar, capa, golpe + cuando, frames, (x, y - 0.05, 0.03), va, azar.uniform(0.12, 0.34) * min(peso, 1.2) ** 0.5, azar.uniform(0.02, 0.12),
-                                   min(fuerza / 4, 1) * azar.uniform(0.25, 0.6), azar.uniform(0.35, 0.9), chata=azar.uniform(0.4, 0.8)))
+            # Una nube baja que se abre a los dos lados: cada jirón, a su paso; los que corren más son los más bajos.
+            golpea = min(fuerza / 3.5, 1.2) * peso
+            for k in range(1 + round(6 * golpea)):
+                lado = (1 if k % 2 else -0.6) * azar.uniform(0.1, 1.0)  # a la izquierda, menos: allí está la grieta
+                va = (lado * 2.6 * golpea ** 0.5, azar.uniform(-0.9, 0.2), 0.25 * (1.2 - abs(lado)) * fuerza)
+                nubes.append(_nube(malla, azar, capa, golpe + cuando, frames, (x + 0.5 * bloque.radio * lado, y - 0.05, 0.03), va,
+                                   azar.uniform(0.22, 0.44) * golpea ** 0.5, azar.uniform(0.06, 0.22), min(0.4 + 0.4 * golpea, 0.9) * azar.uniform(0.6, 1.0),
+                                   azar.uniform(0.35, 0.85), chata=azar.uniform(0.6, 0.95), claro=0.36))
     return nubes

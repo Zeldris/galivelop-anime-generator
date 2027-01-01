@@ -1,5 +1,6 @@
 """El primer plano del dibujo hecho relieve, la zanja de la grieta y el hueco que dejan los bloques."""
 import hashlib
+import math
 import os
 
 import bpy
@@ -212,7 +213,7 @@ def _vector(m, nombre):
     return m.nodo("ShaderNodeAttribute", "Vector", {"attribute_name": nombre})
 
 
-def _material_dibujo(capa, golpe, frames):
+def _material_dibujo(capa, golpe, frames, abre_hueco):
     """El dibujo tal cual, menos donde cae la sombra de algo nuevo y donde se rompe."""
     m = Material("dibujo")
     nodos, enlaces = m.arbol.nodes, m.arbol.links
@@ -243,7 +244,7 @@ def _material_dibujo(capa, golpe, frames):
     muesca = m.rango(m.ruido(sitio, 20.0, 4.0, 0.55), 0.3, 0.7, 0.72, 1.28)
     grieta = m.cuenta("LESS_THAN", cerca, m.cuenta("MULTIPLY", m.cuenta("MULTIPLY", ancho, abre), muesca))
     borde = m.cuenta("ADD", m.atributo("hueco"), m.rango(m.ruido(sitio, 9.0, 7.0, 0.66), 0.3, 0.7, -0.022, 0.034))
-    hueco = m.cuenta("MULTIPLY", m.cuenta("LESS_THAN", borde, 0.0), m.cuenta("GREATER_THAN", ahora, golpe + movimiento.ASOMA - 0.5))
+    hueco = m.cuenta("MULTIPLY", m.cuenta("LESS_THAN", borde, 0.0), m.cuenta("GREATER_THAN", ahora, golpe + abre_hueco - 0.5))
     tapa = m.cuenta("MULTIPLY", textura.outputs["Alpha"], m.cuenta("SUBTRACT", 1.0, m.cuenta("MAXIMUM", grieta, hueco)))
     nada = nodos.new("ShaderNodeBsdfTransparent")
     junta_dos = nodos.new("ShaderNodeMixShader")
@@ -331,11 +332,11 @@ def construir(capa, tramos, plano):
     tono = np.where(cerca < 0.4, 1 + (np.clip(tono, 0.5, 1.3) - 1) * (0.2 + 0.8 * suave(0.012, 0.05, ancho)), 1)
     relieve, usados = _malla("relieve", u, v, p, {
         "cerca": cerca, "ancho": ancho, "llega": llega, "hueco": _a_hueco(u, v), "tono": tono, "junta": junta,
-        "sol": capa.sol(u, v), "sitio": p}, _material_dibujo(capa, golpe, frames))
+        "sol": capa.sol(u, v), "sitio": p}, _material_dibujo(capa, golpe, frames, movimiento.asoma(tramos)))
     relieve.shape_key_add(name="quieto")
     base, mueve, tarda = p.reshape(-1, 3)[usados], mueve.reshape(-1, 3)[usados], llega.ravel()[usados]
     # La costra se levanta al paso de la grieta: una forma por cada fotograma que tarda en correr.
-    for k in range(int(lugar.CORRE) + 1):
+    for k in range(math.ceil(lugar.CORRE) + 1):
         parte = np.clip(1 - np.abs(tarda - k), 0, 1)[:, None]
         forma = relieve.shape_key_add(name=f"parte-{k}")
         forma.data.foreach_set("co", (base + parte * mueve).astype(np.float32).ravel())

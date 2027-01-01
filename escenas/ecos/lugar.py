@@ -21,16 +21,17 @@ FILO = [(300, 1420), (700, 1442), (760, 1400), (960, 1345), (1110, 1335), (1200,
 # Piedras grandes que ya están en el dibujo (u0, v0, u1, v1): ninguna nueva puede acabar encima.
 DIBUJADAS = [(1110, 1255, 1365, 1510), (1400, 1240, 1605, 1385), (945, 1345, 1120, 1450), (740, 1385, 805, 1450)]
 
-# La grieta en el dibujo: de dónde sale cada rama (rama y punto), su medio ancho al empezar y al acabar, en metros.
+# La grieta en el dibujo: de dónde sale cada rama (rama y punto), su medio ancho al empezar y al acabar, en metros, y
+# cuánto corre respecto a las demás: la que sube a la pared, más, para que el hueco pueda abrirse pronto.
 RAMAS = [
-    (None, 0.085, 0.045, [(1330, 1560), (1420, 1492), (1530, 1470), (1605, 1415), (1735, 1398), (1835, 1342), (1915, 1318), (1975, 1262)]),
-    ((0, 7), 0.045, 0.012, [(1995, 1205), (2048, 1152), (2040, 1100), (2085, 1052)]),
-    ((0, 6), 0.045, 0.012, [(2050, 1335), (2190, 1300), (2310, 1272), (2395, 1215), (2385, 1120), (2420, 1010), (2400, 930)]),
-    ((0, 3), 0.036, 0.008, [(1655, 1365), (1628, 1322), (1668, 1290)]),
-    ((0, 1), 0.040, 0.008, [(1330, 1528), (1225, 1522), (1140, 1500), (1040, 1512)]),
-    ((0, 4), 0.045, 0.010, [(1830, 1440), (1960, 1452), (2080, 1500), (2230, 1492)]),
+    (None, 0.085, 0.045, 1, [(1330, 1560), (1420, 1492), (1530, 1470), (1605, 1415), (1735, 1398), (1835, 1342), (1915, 1318), (1975, 1262)]),
+    ((0, 7), 0.045, 0.012, 1, [(1995, 1205), (2048, 1152), (2040, 1100), (2085, 1052)]),
+    ((0, 6), 0.045, 0.012, 2.4, [(2050, 1335), (2190, 1300), (2310, 1272), (2395, 1215), (2385, 1120), (2420, 1010), (2400, 930)]),
+    ((0, 3), 0.036, 0.008, 1, [(1655, 1365), (1628, 1322), (1668, 1290)]),
+    ((0, 1), 0.040, 0.008, 1, [(1330, 1528), (1225, 1522), (1140, 1500), (1040, 1512)]),
+    ((0, 4), 0.045, 0.010, 1, [(1830, 1440), (1960, 1452), (2080, 1500), (2230, 1492)]),
 ]
-CORRE = 6.0  # fotogramas que tarda la grieta en llegar a su punta más lejana
+CORRE = 3.8  # fotogramas que tarda la grieta en llegar a su punta más lejana
 ABRE = 2.5  # fotogramas que tarda en abrirse en cada punto
 
 
@@ -100,7 +101,7 @@ def grieta(semilla):
     """Tramos (Nudo, Nudo) de toda la grieta. Cada rama arranca cuando la madre llega a ese punto."""
     azar = random.Random(semilla * 7 + 3)
     ramas = []
-    for origen, ancho_a, ancho_b, puntos in RAMAS:
+    for origen, ancho_a, ancho_b, corre, puntos in RAMAS:
         antes, sale = 0.0, None
         if origen:
             sale, antes = ramas[origen[0]][1][origen[1]]
@@ -108,7 +109,7 @@ def grieta(semilla):
         linea = _quebrar(puntos, azar)
         sitios, recorrido = [punto(u, v) for u, v in linea], [antes]
         for a, b in zip(sitios, sitios[1:]):
-            recorrido.append(recorrido[-1] + min(math.dist(a, b), 0.3))
+            recorrido.append(recorrido[-1] + min(math.dist(a, b), 0.3) / corre)
         n = len(linea) - 1
         anchos = [(ancho_a + (ancho_b - ancho_a) * k / n) * azar.uniform(0.62, 1.2) for k in range(n)] + [ancho_b * 0.3]
         ramas.append(([*zip(sitios, anchos, recorrido)], [(linea[k], recorrido[k]) for k in range(0, n + 1, 16)]))
@@ -118,6 +119,11 @@ def grieta(semilla):
         nudos = [Nudo(p, w, CORRE * r / largo) for p, w, r in nudos]
         tramos += zip(nudos, nudos[1:])
     return tramos
+
+
+def llega_a_lo_alto(tramos):
+    """Fotogramas del golpe a que la grieta alcance su punto más alto en la pared."""
+    return max((nudo for tramo in tramos for nudo in tramo if nudo.p[1] > COLUMNA - 0.01), key=lambda nudo: nudo.p[2]).llega
 
 
 def abierta(desde):

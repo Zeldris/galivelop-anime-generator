@@ -3,9 +3,11 @@ import importlib
 import json
 import math
 import random
+import subprocess
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ECOS = Path(__file__).resolve().parent.parent / "escenas" / "ecos"
 PLANO = json.loads((ECOS / "planos.json").read_text(encoding="utf-8"))["eco-1-piedras"]
@@ -28,9 +30,16 @@ def de_ecos(*nombres):
 lugar, movimiento = de_ecos("lugar", "movimiento")
 
 
+OTRA_VEZ = "import sys; sys.path.insert(0, sys.argv[1]); import movimiento; print([c.poses[-1] for c in movimiento.todo(int(sys.argv[2]))])"
+
+
 class Golpe(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        # El cálculo tarda: el segundo, para compararlos, va a la vez y en otro proceso.
+        cls.otra = subprocess.Popen([sys.executable, "-B", "-c", OTRA_VEZ, str(ECOS), str(PLANO["semilla"])], stdout=subprocess.PIPE, text=True)
+        for cierra in (cls.otra.stdout.close, cls.otra.wait, cls.otra.kill):  # del último al primero
+            cls.addClassCleanup(cierra)
         cls.tramos = lugar.grieta(PLANO["semilla"])
         cls.cuerpos = movimiento.todo(PLANO["semilla"])
         cls.bloques = [c for c in cls.cuerpos if c.clase == "bloque"]
@@ -65,7 +74,7 @@ class Golpe(unittest.TestCase):
                 bajo = min(z for _, _, z in c.vertices(n))
                 fuera = fuera or bajo > 0  # las del suelo nacen dentro de la grieta
                 if fuera:
-                    self.assertGreater(bajo, -0.03, f"cuerpo {k} ({c.clase}), fotograma {n}")
+                    self.assertGreater(bajo, -min(0.018, 0.3 * c.radio), f"cuerpo {k} ({c.clase}), fotograma {n}")
                 n += 0.5
             self.assertTrue(fuera, f"el cuerpo {k} no llega a salir de la grieta")
 
@@ -90,15 +99,21 @@ class Golpe(unittest.TestCase):
         self.assertGreater(rotos[1], 0.97)
 
     def test_la_grieta_sube_a_la_pared_hasta_los_bloques(self):
-        alto = max((a for a, _ in self.tramos if a.p[1] > lugar.COLUMNA - 0.01), key=lambda a: a.p[2])
+        alto = max((nudo for tramo in self.tramos for nudo in tramo if nudo.p[1] > lugar.COLUMNA - 0.01), key=lambda nudo: nudo.p[2])
         pie = min(z for c in self.bloques for _, _, z in c.vertices(c.sale))
         self.assertGreater(alto.p[2], pie - 0.05)
-        self.assertLess(alto.llega, min(c.suelta for c in self.bloques) + lugar.ABRE + 1)
+        # Primero llega la grieta; después se abre el hueco, que se ve desde medio fotograma antes, y luego se sueltan.
+        abre = movimiento.asoma(self.tramos)
+        self.assertLess(alto.llega, abre - 0.5)
+        self.assertLess(abre, alto.llega + 2)
+        for c in self.bloques:
+            self.assertEqual(c.sale, abre)
+            self.assertGreater(c.suelta, abre)
 
     def test_los_bloques_tapan_el_hueco_hasta_soltarse(self):
         """Sus caras son el trozo de dibujo que falta: sin huecos ni solapes, y quietas en su sitio."""
         borde = [lugar.punto(u, v, lugar.COLUMNA) for u, v in movimiento.HUECO]
-        trozos = [movimiento.de_frente(c) for c in movimiento.partir(random.Random(5))]
+        trozos = [movimiento.de_frente(c) for c in movimiento.partir(random.Random(5))[0]]
         self.assertEqual(len(trozos), movimiento.BLOQUES)
         self.assertAlmostEqual(sum(map(movimiento.area, trozos)), movimiento.area(borde))
         caras = []
@@ -130,7 +145,7 @@ class Golpe(unittest.TestCase):
 
     def test_los_bloques_no_quedan_en_escalera(self):
         for k in range(3):
-            self.assertLess(movimiento.en_fila(movimiento.partir(random.Random(k))), 9)
+            self.assertLess(movimiento.en_fila(movimiento.partir(random.Random(k))[0]), 9)
 
     def test_los_bloques_salen_de_la_pared_y_no_la_atraviesan(self):
         lados = [lugar.punto(u, v, lugar.COLUMNA)[0] for u, v in movimiento.HUECO]
@@ -160,12 +175,42 @@ class Golpe(unittest.TestCase):
                     self.assertGreater(math.dist(c.poses[-1][0], o.poses[-1][0]), 0.7 * (c.radio + o.radio))
 
     def test_sale_igual_dos_veces(self):
-        otra = movimiento.todo(PLANO["semilla"])
-        self.assertEqual([c.poses[-1] for c in otra], [c.poses[-1] for c in self.cuerpos])
+        salida, _ = self.otra.communicate()
+        self.assertEqual(self.otra.returncode, 0)
+        self.assertEqual(salida.strip(), str([c.poses[-1] for c in self.cuerpos]))
 
     def test_alturas_muy_distintas(self):
         altos = sorted(max(p[0][2] for p in c.poses) for c in self.cuerpos if c.clase == "piedra")
         self.assertGreater(altos[-3], 4 * altos[3])
+
+
+class Reparto(unittest.TestCase):
+    """Si un bloque no encuentra empuje se pasa al siguiente reparto."""
+
+    def test_pasa_al_siguiente_reparto(self):
+        with mock.patch.object(movimiento, "partir", return_value=["malo", "bueno", "otro"]), \
+                mock.patch.object(movimiento, "_soltar", side_effect=lambda reparto, *_: None if reparto == "malo" else [reparto]):
+            self.assertEqual(movimiento._bloques([], random.Random(1)), ["bueno"])
+
+    def test_si_no_queda_ninguno_pide_otra_semilla(self):
+        with mock.patch.multiple(movimiento, REPARTOS=3, INTENTOS=2), mock.patch.object(movimiento, "simular", return_value=False) as simular:
+            with self.assertRaisesRegex(SystemExit, "3 repartos.*cambia «semilla»"):
+                movimiento._bloques(lugar.grieta(1), random.Random(1))
+        self.assertEqual(simular.call_count, 3 * 2)  # en cada reparto, el primer trozo ya no encuentra empuje
+
+
+class Plano(unittest.TestCase):
+    def test_la_escena_esta_hecha_para_su_plano(self):
+        movimiento.comprobar(PLANO)
+
+    def test_otro_tamano_u_otros_fps_se_rechazan(self):
+        for clave, vale in (("fps", 24), ("size", [1920, 1080])):
+            with self.subTest(clave), self.assertRaisesRegex(SystemExit, f"planos.json pide «{clave}»"):
+                movimiento.comprobar({**PLANO, clave: vale})
+
+    def test_los_repetidos_de_antes_del_golpe_no_cuentan(self):
+        medidas = json.loads((ECOS / "medidas.json").read_text(encoding="utf-8"))
+        self.assertEqual(medidas["eco-1-piedras"]["excluidos"], {"repetidos": [[1, PLANO["tiempos"]["golpe"] - 1]]})
 
 
 class Sitio(unittest.TestCase):

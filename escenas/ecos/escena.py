@@ -42,6 +42,7 @@ def _sol(escena, hacia, fuerza, color, angulo, recibe, tapa):
 
 
 def montar(plano, nivel):
+    movimiento.comprobar(plano)
     escena, golpe = bpy.context.scene, plano["tiempos"]["golpe"]
     capa = relieve.Capa()
     tramos, cuerpos = lugar.grieta(plano["semilla"]), movimiento.todo(plano["semilla"])
@@ -64,7 +65,7 @@ def montar(plano, nivel):
 
     escena.render.filter_size = 1.0
     escena.render.use_motion_blur = True
-    escena.render.motion_blur_shutter = 0.5
+    escena.render.motion_blur_shutter = 0.22  # con más, el trozo grande cae hecho una mancha
     escena.eevee.motion_blur_steps = 2
     escena.eevee.use_shadows = True
     # Con un solo rayo, la sombra de los bloques en la pared de la derecha sale con el borde a puntos.

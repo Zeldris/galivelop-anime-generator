@@ -62,7 +62,17 @@ def _material_bloque(capa, parche):
     quieto = m.nodo("ShaderNodeVectorMath", 0, {"operation": "SCALE"}, _0=color, Scale=m.rango(m.atributo("frente"), 0, 1, 0.25, 1))
     emite = nodos.new("ShaderNodeEmission")
     enlaces.new(m.mezcla(info.outputs["Alpha"], quieto, suelto), emite.inputs["Color"])
-    enlaces.new(emite.outputs[0], nodos["Material Output"].inputs["Surface"])
+    # El sol viene de detrás de la pared: lo que sigue enterrado daría sombra a través de la roca. Solo la da lo que ya
+    # ha salido, y entra poco a poco.
+    y = m.nodo("ShaderNodeSeparateXYZ", 1, None, _0=m.nodo("ShaderNodeNewGeometry", "Position"))
+    fuera = m.cuenta("MULTIPLY", m.cuenta("LESS_THAN", y, lugar.COLUMNA - 0.01), info.outputs["Alpha"])
+    deja = m.cuenta("MULTIPLY", m.nodo("ShaderNodeLightPath", "Is Shadow Ray"), m.cuenta("SUBTRACT", 1.0, fuera))
+    nada, junta = nodos.new("ShaderNodeBsdfTransparent"), nodos.new("ShaderNodeMixShader")
+    enlaces.new(deja, junta.inputs[0])
+    enlaces.new(emite.outputs[0], junta.inputs[1])
+    enlaces.new(nada.outputs[0], junta.inputs[2])
+    enlaces.new(junta.outputs[0], nodos["Material Output"].inputs["Surface"])
+    m.material.use_transparent_shadow = True
     return m.material
 
 
