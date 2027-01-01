@@ -592,3 +592,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Asked: 2027-01-01
 - Question: ¿Aceptamos P-58kmp8 (video-generator): escribir el diseño de nuestra app con la misma idea base que la de vídeo?
 - Recommendation: Sí, después de las piezas de Tarkor: es solo un documento corto y encaja con tu decisión de que esto acabe siendo una app como gvig (D-20)
+
+## Q-67
+- Refs: GVAG-48
+- Status: open
+- Asked: 2027-01-01
+- Question: ¿Apruebas el fotograma del dado de hueso (4 con luz de tarde; 14 y 3 con la tormenta) para animar las tres caídas?
+- Recommendation: Sí: el número se lee de un vistazo en los tres; con tu sí animo las caídas y te enseño el Previo

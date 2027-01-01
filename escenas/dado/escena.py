@@ -10,14 +10,16 @@ import roca
 # La roca es la misma en las tres caídas; cambia el dado, su giro y la luz.
 SEMILLA_ROCA = 31
 MIRA = Vector((0.12, 0.1, 0.95))
-ALZADO, LEJOS, LENTE = 50, 9.6, 52
+# A 50° la cámara mira de frente a la cara de delante, y su número manda sobre el de arriba.
+ALZADO, LEJOS, LENTE = 59, 9.6, 58
 
-# Luz: hacia dónde está (acimut desde +x y alto, en grados), fuerza, color y ángulo; y el cielo de relleno.
+# Luz: hacia dónde está (acimut desde +x y alto, en grados), fuerza, color y ángulo; el cielo de relleno; y un foco sobre el
+# dado (fuerza y color) desde donde la primera luz. Viene de detrás: alumbra la cara de arriba y deja en sombra las de delante.
 LUCES = {
-    "tarde": {"luces": [(158, 17, 7.5, (1.0, 0.60, 0.29), 1.2), (40, 30, 0.35, (0.75, 0.62, 0.75), 30)],
-              "cielo": ((0.34, 0.25, 0.25), 0.55)},
-    "tormenta": {"luces": [(148, 24, 2.3, (1.0, 0.24, 0.10), 9), (25, 38, 0.55, (0.62, 0.42, 0.52), 25)],
-                 "cielo": ((0.20, 0.075, 0.07), 0.42)},
+    "tarde": {"luces": [(118, 25, 7.5, (1.0, 0.60, 0.29), 1.2), (40, 30, 0.35, (0.75, 0.62, 0.75), 30)],
+              "cielo": ((0.34, 0.25, 0.25), 0.55), "foco": None},
+    "tormenta": {"luces": [(112, 32, 0.9, (1.0, 0.30, 0.15), 6), (20, 40, 0.22, (0.50, 0.45, 0.70), 25)],
+                 "cielo": ((0.17, 0.075, 0.08), 0.26), "foco": (2600, (1.0, 0.47, 0.29))},
 }
 
 
@@ -44,6 +46,16 @@ def _luces(escena, cual):
         a, b = math.radians(acimut), math.radians(alto)
         hacia = Vector((math.cos(a) * math.cos(b), math.sin(a) * math.cos(b), math.sin(b)))
         objeto = bpy.data.objects.new("luz", luz)
+        objeto.rotation_euler = hacia.to_track_quat("Z", "Y").to_euler()
+        escena.collection.objects.link(objeto)
+    if datos["foco"]:
+        foco = bpy.data.lights.new("foco", "SPOT")
+        foco.energy, foco.color = datos["foco"]
+        foco.spot_size, foco.spot_blend, foco.shadow_soft_size = math.radians(26), 1.0, 0.5
+        a, b = (math.radians(g) for g in datos["luces"][0][:2])
+        hacia = Vector((math.cos(a) * math.cos(b), math.sin(a) * math.cos(b), math.sin(b)))
+        objeto = bpy.data.objects.new("foco", foco)
+        objeto.location = Vector((0, 0, 1)) + 10 * hacia
         objeto.rotation_euler = hacia.to_track_quat("Z", "Y").to_euler()
         escena.collection.objects.link(objeto)
     mundo = bpy.data.worlds.new("cielo")
