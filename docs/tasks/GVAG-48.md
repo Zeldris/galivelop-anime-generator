@@ -26,6 +26,7 @@
 ## 2027-01-01
 
 - **Hecho:** Escena `escenas/dado/`. `d20.py` (sin Blender): caras, numeración corriente con las opuestas sumando 21, trazos de los números y pose con uno arriba; probado en `tests/test_dado.py`. `hueso.py`, `roca.py` y `escena.py`: malla tallada, suelo, cámara y dos luces (`tarde` para el 4, `tormenta` para el 3 y el 14).
-- **Sin ver todavía:** el fotograma. La primera prueba (`bin/gvag fotograma dado/dado-4 0 --nivel previo`) esperaba turno de GPU; materiales y luz están puestos a ciegas.
+- **Primera prueba del 4, vista (sin enseñar a la persona):** el hueso y los números tallados convencen; el dado se salía del cuadro, el 18 del frente mandaba sobre el 4 de arriba, los filos eran romos y la roca, plana. 180 s el fotograma en `previo`, con la GPU compartida y el arranque dentro; sin medir en limpio.
+- **Segunda pasada, sin ver:** cámara a 50° y dado entero en cuadro, filos más vivos, hueso más pulido y roca con más relieve. Se aparta de la cámara «baja» pedida para que se lea el número; decirlo al entregar.
 - **Provisional:** los tres Planos tienen un solo fotograma, con el dado ya parado; la caída, el polvo y la duración vienen tras el sí al fotograma.
 - **Falta:** ajustar el aspecto, el sí de la persona al fotograma, animar las tres caídas, Previo, Render y Entrega.

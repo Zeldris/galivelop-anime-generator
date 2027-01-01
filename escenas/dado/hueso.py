@@ -65,13 +65,13 @@ def _malla(semilla):
     cerca = direcciones @ normales.T / (1 + azar.uniform(-0.012, 0.012, 20))
     dos = np.sort(cerca, 1)[:, -2:]
     filo = suave(0.07, 0.0, dos[:, 1] - dos[:, 0])
-    romo = 62 + 26 * simple(direcciones * 2.3, semilla + 10)
+    romo = 150 + 70 * simple(direcciones * 2.3, semilla + 10)
     radio = np.sum(np.clip(cerca, 0, None) ** romo[:, None], 1) ** (-1 / romo)
     bulto = fractal(direcciones * 3.1, 3, semilla + 20)
-    mella = suave(0.12, 0.5, fractal(direcciones * 6.5, 3, semilla + 30)) * filo
-    golpe = suave(0.42, 0.75, fractal(direcciones * 8, 2, semilla + 40))
+    mella = suave(0.22, 0.6, fractal(direcciones * 5.5, 3, semilla + 30)) * filo
+    golpe = suave(0.55, 0.85, fractal(direcciones * 7, 2, semilla + 40))
     surco = _surcos(direcciones, semilla)
-    radio += 0.007 * bulto - 0.05 * mella - 0.016 * golpe + 0.0025 * fractal(direcciones * 26, 3, semilla + 50)
+    radio += 0.007 * bulto - 0.05 * mella - 0.016 * golpe + 0.0012 * fractal(direcciones * 26, 3, semilla + 50)
     radio -= HONDO * suave(0, 1, surco) ** 0.8
     malla = bpy.data.meshes.new("dado")
     malla.from_pydata((direcciones * radio[:, None]).tolist(), [], triangulos.tolist())
@@ -85,7 +85,7 @@ def _material():
     m = Material("hueso")
     lugar, veta = m.sitio(), m.sitio((1, 1, 0.16))
     manchas = m.rango(m.ruido(lugar, 1.7, 7.0, 0.62), 0.36, 0.68)
-    color = m.mezcla(manchas, (0.72, 0.58, 0.38), (0.42, 0.27, 0.13))
+    color = m.mezcla(manchas, (0.74, 0.60, 0.40), (0.38, 0.235, 0.11))
     vetas = m.rango(m.ruido(veta, 13.0, 5.0, 0.7), 0.5, 0.72)
     color = m.mezcla(m.cuenta("MULTIPLY", vetas, 0.5), color, (0.27, 0.155, 0.07))
     # Los filos, pulidos de tanto rodar.
@@ -105,7 +105,7 @@ def _material():
     tinta = m.rango(m.cuenta("ADD", m.atributo("surco"), m.rango(m.ruido(lugar, 21.0, 3.0), 0.3, 0.7, -0.1, 0.1)), 0.06, 0.36)
     color = m.mezcla(m.cuenta("MULTIPLY", tinta, 0.97), color, (0.022, 0.012, 0.008))
     m.poner(m.bsdf.inputs["Base Color"], color)
-    liso = m.rango(m.ruido(lugar, 8.0, 5.0), 0.3, 0.7, 0.36, 0.62)
+    liso = m.rango(m.ruido(lugar, 8.0, 5.0), 0.3, 0.7, 0.27, 0.52)
     m.poner(m.bsdf.inputs["Roughness"], m.cuenta("ADD", liso, m.cuenta("MULTIPLY", tinta, 0.35)))
     m.poner(m.bsdf.inputs["Subsurface Weight"], 0.12)
     m.poner(m.bsdf.inputs["Subsurface Radius"], (0.10, 0.05, 0.025))

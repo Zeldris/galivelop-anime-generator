@@ -9,8 +9,8 @@ import roca
 
 # La roca es la misma en las tres caídas; cambia el dado, su giro y la luz.
 SEMILLA_ROCA = 31
-MIRA = Vector((0.0, 0.12, 0.98))
-ALZADO, LEJOS, LENTE = 37, 9.2, 92
+MIRA = Vector((0.12, 0.1, 0.95))
+ALZADO, LEJOS, LENTE = 50, 9.6, 52
 
 # Luz: hacia dónde está (acimut desde +x y alto, en grados), fuerza, color y ángulo; y el cielo de relleno.
 LUCES = {
@@ -30,8 +30,8 @@ def _camara(escena):
     camara.location = sitio
     camara.rotation_euler = (MIRA - sitio).to_track_quat("-Z", "Y").to_euler()
     lente.dof.use_dof = True
-    lente.dof.focus_distance = LEJOS - 0.75
-    lente.dof.aperture_fstop = 0.28
+    lente.dof.focus_distance = LEJOS - 0.85
+    lente.dof.aperture_fstop = 0.32
     escena.collection.objects.link(camara)
     escena.camera = camara
 

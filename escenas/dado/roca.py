@@ -11,14 +11,14 @@ LADO = 640
 def altura(x, y, semilla):
     """Alto de la roca en cada punto. Junto al origen, donde se para el dado, es casi llana."""
     p = np.stack([x, y, np.zeros_like(x)], 1)
-    lejos = suave(1.0, 4.5, np.hypot(x, y))
+    lejos = suave(0.7, 3.2, np.hypot(x, y))
     onda = fractal(p * 0.23, 3, semilla) * 0.55
     # Capas de arcilla que el viento ha ido dejando en escalones.
     capa = (x * 0.35 + y * 0.9) * 0.55 + 1.3 * fractal(p * 0.34, 3, semilla + 5)
     escalon = capa - np.floor(capa)
-    capas = 0.13 * (suave(0.0, 0.14, escalon) - escalon)
-    fino = 0.022 * fractal(p * 2.6, 5, semilla + 9, 0.58)
-    return (onda + capas) * (0.08 + 0.92 * lejos) + fino * (0.45 + 0.55 * lejos)
+    capas = 0.30 * (suave(0.0, 0.14, escalon) - escalon)
+    fino = 0.035 * fractal(p * 2.6, 5, semilla + 9, 0.58)
+    return (onda + capas) * (0.06 + 0.94 * lejos) + fino * (0.45 + 0.55 * lejos)
 
 
 def _material():
@@ -86,10 +86,10 @@ def _piedras(semilla, material):
     formas = [_piedra(k, semilla, material) for k in range(7)]
     n = 900
     x, y = azar.uniform(-9, 9, n), azar.uniform(-4, 15, n)
-    tamano = np.clip(0.022 * np.exp(azar.normal(0, 0.85, n)), 0.01, 0.34)
+    tamano = np.clip(0.026 * np.exp(azar.normal(0, 0.95, n)), 0.01, 0.5)
     junto = np.hypot(x, y)
     # Nada grande donde cae el dado ni entre él y la cámara.
-    vale = (junto > 1.15 + tamano * 2) & ~((tamano > 0.06) & (junto < 2.6)) & ~((y < -1) & (tamano > 0.07))
+    vale = (junto > 1.15 + tamano * 2) & ~((tamano > 0.06) & (junto < 2.1)) & ~((y < -1) & (tamano > 0.12))
     x, y, tamano = x[vale], y[vale], tamano[vale]
     z = altura(x, y, semilla) + tamano * 0.18
     for k in range(len(x)):
