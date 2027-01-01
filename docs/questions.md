@@ -601,3 +601,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí: el número se lee de un vistazo en los tres; con tu sí animo las caídas y te enseño el Previo
 - Answer: Sí, me gusta. Una vez acabado y animado, enviarlo también a Tarkor para que lo valore como el dado que se podría usar dentro del juego
 - Answered: 2027-01-01
+
+## Q-68
+- Refs: GVAG-48
+- Status: open
+- Asked: 2027-01-01
+- Question: ¿Apruebas las tres caídas del dado (4, 14 y 3) en su Previo, para sacar el vídeo final?
+- Recommendation: Sí: el dado entra, bota, rueda y el número se lee en cuanto frena; con tu sí saco el vídeo final, lo entrego y se lo mando a Tarkor
