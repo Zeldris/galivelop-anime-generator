@@ -617,7 +617,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-69
 - Refs: GVAG-49
-- Status: open
+- Status: answered
 - Asked: 2027-01-01
 - Question: Las medidas del Previo de eco-1-piedras fallan solo en «restos» (0,0147; límite 0,01, sin calibrar), desde el fotograma 48, por el borde suave del polvo; el montaje corta en el 43. ¿a) subir el límite a 0,02 solo en este plano y hacer el Render, o b) recortar ese borde y repetir Previo y síes?
 - Recommendation: a, subirlo a 0,02 solo en este plano
+- Answer: a
+- Answered: 2027-01-01

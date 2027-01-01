@@ -1,3 +1,3 @@
 {
-  "eco-1-piedras": {"excluidos": {"repetidos": [[1, 14]]}}
+  "eco-1-piedras": {"limites": {"restos": 0.02}, "excluidos": {"repetidos": [[1, 14]]}}
 }
