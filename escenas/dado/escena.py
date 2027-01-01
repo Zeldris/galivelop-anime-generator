@@ -57,7 +57,7 @@ def _luces(escena, cual):
 def montar(plano, nivel):
     escena, tiempos = bpy.context.scene, plano["tiempos"]
     roca.construir(SEMILLA_ROCA)
-    hueso.posar(hueso.construir(SEMILLA_ROCA), tiempos["numero"], tiempos["giro"])
+    hueso.posar(hueso.construir(SEMILLA_ROCA, tiempos["numero"]), tiempos["numero"], tiempos["giro"])
     _camara(escena)
     _luces(escena, tiempos["luz"])
     escena.eevee.use_shadows = True

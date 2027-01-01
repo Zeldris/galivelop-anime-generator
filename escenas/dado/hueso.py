@@ -8,6 +8,7 @@ from ruido import fractal, simple, suave
 
 CORTES = 170
 ANCHO, HONDO = 0.046, 0.05  # del surco de los números
+GASTADO = 0.5
 
 
 def _rejilla():
@@ -57,7 +58,7 @@ def _surcos(direcciones, semilla):
     return surco
 
 
-def _malla(semilla):
+def _malla(semilla, numero):
     direcciones, triangulos = _rejilla()
     normales = np.array([c.normal for c in d20.CARAS.values()])
     azar = np.random.default_rng(semilla)
@@ -78,6 +79,10 @@ def _malla(semilla):
     malla.shade_smooth()
     for nombre, valores in (("surco", surco), ("filo", filo), ("mella", np.maximum(mella, golpe))):
         malla.attributes.new(nombre, "FLOAT", "POINT").data.foreach_set("value", valores.astype(np.float32))
+    # El número que sale conserva el hollín; los demás lo han perdido en parte y no compiten con él.
+    suya = np.argmax(direcciones @ normales.T, 1)
+    hollin = np.where(suya == list(d20.CARAS).index(numero), 1.0, GASTADO)
+    malla.attributes.new("hollin", "FLOAT", "POINT").data.foreach_set("value", hollin.astype(np.float32))
     return malla
 
 
@@ -103,7 +108,7 @@ def _material():
     color = m.mezcla(m.cuenta("MULTIPLY", grieta, 0.9), color, (0.07, 0.035, 0.018))
     # Hollín en los números y su cerco.
     tinta = m.rango(m.cuenta("ADD", m.atributo("surco"), m.rango(m.ruido(lugar, 21.0, 3.0), 0.3, 0.7, -0.1, 0.1)), 0.06, 0.36)
-    color = m.mezcla(m.cuenta("MULTIPLY", tinta, 0.97), color, (0.022, 0.012, 0.008))
+    color = m.mezcla(m.cuenta("MULTIPLY", tinta, m.cuenta("MULTIPLY", m.atributo("hollin"), 0.97)), color, (0.022, 0.012, 0.008))
     m.poner(m.bsdf.inputs["Base Color"], color)
     liso = m.rango(m.ruido(lugar, 8.0, 5.0), 0.3, 0.7, 0.27, 0.52)
     m.poner(m.bsdf.inputs["Roughness"], m.cuenta("ADD", liso, m.cuenta("MULTIPLY", tinta, 0.35)))
@@ -116,8 +121,8 @@ def _material():
     return m.material
 
 
-def construir(semilla):
-    dado = bpy.data.objects.new("dado", _malla(semilla))
+def construir(semilla, numero):
+    dado = bpy.data.objects.new("dado", _malla(semilla, numero))
     dado.data.materials.append(_material())
     bpy.context.scene.collection.objects.link(dado)
     return dado
@@ -131,4 +136,4 @@ def posar(dado, numero, giro):
     puntos = np.empty(len(dado.data.vertices) * 3, dtype=np.float32)
     dado.data.vertices.foreach_get("co", puntos)
     bajo = (puntos.reshape(-1, 3) @ matriz[2]).min()
-    dado.matrix_world = Matrix.Translation((0, 0, -bajo - 0.012)) @ Matrix(matriz.tolist()).to_4x4()
+    dado.matrix_world = Matrix.Translation((0, 0, -bajo - 0.045)) @ Matrix(matriz.tolist()).to_4x4()

@@ -11,7 +11,7 @@ LADO = 640
 def altura(x, y, semilla):
     """Alto de la roca en cada punto. Junto al origen, donde se para el dado, es casi llana."""
     p = np.stack([x, y, np.zeros_like(x)], 1)
-    lejos = suave(0.7, 3.2, np.hypot(x, y))
+    lejos = suave(1.1, 3.4, np.hypot(x, y))
     onda = fractal(p * 0.23, 3, semilla) * 0.55
     # Capas de arcilla que el viento ha ido dejando en escalones.
     capa = (x * 0.35 + y * 0.9) * 0.55 + 1.3 * fractal(p * 0.34, 3, semilla + 5)
@@ -19,6 +19,12 @@ def altura(x, y, semilla):
     capas = 0.30 * (suave(0.0, 0.14, escalon) - escalon)
     fino = 0.035 * fractal(p * 2.6, 5, semilla + 9, 0.58)
     return (onda + capas) * (0.06 + 0.94 * lejos) + fino * (0.45 + 0.55 * lejos)
+
+
+def _cero(semilla):
+    """Lo que hay que bajar la roca para que el dado, parado en z = 0, se apoye en ella."""
+    a = np.linspace(0, 2 * np.pi, 24)
+    return altura(0.6 * np.cos(a), 0.6 * np.sin(a), semilla).mean()
 
 
 def _material():
@@ -42,7 +48,7 @@ def _suelo(semilla, material):
     eje = np.sinh(np.linspace(-1, 1, LADO) * 2.4) / np.sinh(2.4)
     x, y = np.meshgrid(eje * 16, eje * 16 + 4)
     x, y = x.ravel(), y.ravel()
-    z = altura(x, y, semilla)
+    z = altura(x, y, semilla) - _cero(semilla)
     i = np.arange(LADO * (LADO - 1)).reshape(LADO - 1, LADO)[:, :-1].ravel()
     malla = bpy.data.meshes.new("suelo")
     malla.from_pydata(np.stack([x, y, z], 1).tolist(), [], np.stack([i, i + 1, i + LADO + 1, i + LADO], 1).tolist())
@@ -91,7 +97,7 @@ def _piedras(semilla, material):
     # Nada grande donde cae el dado ni entre él y la cámara.
     vale = (junto > 1.15 + tamano * 2) & ~((tamano > 0.06) & (junto < 2.1)) & ~((y < -1) & (tamano > 0.12))
     x, y, tamano = x[vale], y[vale], tamano[vale]
-    z = altura(x, y, semilla) + tamano * 0.18
+    z = altura(x, y, semilla) - _cero(semilla) + tamano * 0.18
     for k in range(len(x)):
         o = bpy.data.objects.new("piedra", formas[k % len(formas)])
         o.location, o.scale = (x[k], y[k], z[k]), (tamano[k],) * 3

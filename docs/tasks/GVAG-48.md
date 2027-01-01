@@ -27,6 +27,8 @@
 
 - **Hecho:** Escena `escenas/dado/`. `d20.py` (sin Blender): caras, numeración corriente con las opuestas sumando 21, trazos de los números y pose con uno arriba; probado en `tests/test_dado.py`. `hueso.py`, `roca.py` y `escena.py`: malla tallada, suelo, cámara y dos luces (`tarde` para el 4, `tormenta` para el 3 y el 14).
 - **Primera prueba del 4, vista (sin enseñar a la persona):** el hueso y los números tallados convencen; el dado se salía del cuadro, el 18 del frente mandaba sobre el 4 de arriba, los filos eran romos y la roca, plana. 180 s el fotograma en `previo`, con la GPU compartida y el arranque dentro; sin medir en limpio.
-- **Segunda pasada, sin ver:** cámara a 50° y dado entero en cuadro, filos más vivos, hueso más pulido y roca con más relieve. Se aparta de la cámara «baja» pedida para que se lea el número; decirlo al entregar.
+- **Segunda pasada, vista (sin enseñar a la persona):** cámara a 50° y dado entero en cuadro, filos más vivos, hueso más pulido y roca con más relieve. Se aparta de la cámara «baja» pedida para que se lea el número; decirlo al entregar.
+- **Lo que fallaba en la segunda:** a 50° la cámara mira de frente a la cara delantera y su número compite con el de arriba; la punta de delante quedaba en el aire; el 14, apagado. El fotograma tarda 3 s en `previo` con los materiales ya compilados.
+- **Tercera pasada, sin ver:** el dado se hunde un poco en la arena, y el número que sale conserva el hollín entero mientras los demás lo tienen gastado (`GASTADO` en `hueso.py`), así que el hollín cambia de una caída a otra. Cámara y luz se eligen entre variantes (50° o 59°; sol más o menos por detrás).
 - **Provisional:** los tres Planos tienen un solo fotograma, con el dado ya parado; la caída, el polvo y la duración vienen tras el sí al fotograma.
 - **Falta:** ajustar el aspecto, el sí de la persona al fotograma, animar las tres caídas, Previo, Render y Entrega.
