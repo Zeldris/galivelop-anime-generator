@@ -9,6 +9,7 @@ import d20
 from nodos import Material
 
 TRAMOS = 6  # en cuántos golpes de talla se abre la raja
+SUBE = 0.12  # rumbo de la raja larga, en radianes desde el filo hacia el número
 
 
 def _ajeno(material):
@@ -68,34 +69,33 @@ def _rajas(numero, giro, semilla):
     cara, libra = d20.CARAS[numero], _libra(numero)
     # El filo de la cara de arriba que queda más cerca de la cámara (hacia -y).
     puntas = sorted(cara.vertices, key=lambda v: (pose @ np.array(v))[1])[:2]
-    nace = np.array(puntas[0]) * 0.72 + np.array(puntas[1]) * 0.28
+    nace = np.array(puntas[0]) * 0.80 + np.array(puntas[1]) * 0.20
     nace /= np.linalg.norm(nace)
     puntos = []
 
-    def andar(p, rumbo, ancho, cuando, largo, nivel):
-        paso, dado = 0.012, 0.0
-        while dado < largo and len(puntos) < 9000:
-            if azar.random() < 0.10:  # un quiebro
-                rumbo = _gira(p, rumbo, azar.normal(0, 0.55))
-            rumbo = _gira(p, rumbo, azar.normal(0, 0.07))
-            for _ in range(14):
-                q = p + paso * rumbo
-                if libra(q / np.linalg.norm(q)) > 0.085:
-                    break
-                rumbo = _gira(p, rumbo, azar.choice((-0.35, 0.35)))
-            p = (p + paso * rumbo) / np.linalg.norm(p + paso * rumbo)
-            rumbo = rumbo - (rumbo @ p) * p
-            rumbo /= np.linalg.norm(rumbo)
-            dado += paso
-            fin = max(0.0, 1 - dado / largo)
-            puntos.append((p, ancho * (0.25 + 0.75 * fin), cuando + 0.55 * dado))
-            if nivel < 3 and azar.random() < 0.035:
-                andar(p, _gira(p, rumbo, azar.choice((-1, 1)) * azar.uniform(0.5, 1.1)), ancho * 0.6,
-                      cuando + 0.55 * dado, largo * fin * azar.uniform(0.3, 0.7), nivel + 1)
+    def andar(p, guia, ancho, cuando, largo, nivel):
+        """Sigue su rumbo en tramos rectos y quebrados; si llega al número, ahí se para."""
+        paso, hecho, queda, desvio = 0.008, 0.0, 0.0, 0.0
+        while hecho < largo and len(puntos) < 9000:
+            if queda <= 0:
+                queda = azar.uniform(0.04, 0.15)
+                desvio = -math.copysign(azar.uniform(0.15, 0.6), desvio or azar.normal())
+                if nivel < 3 and hecho > 0.05 and azar.random() < 0.5:
+                    andar(p, _gira(p, guia, -math.copysign(azar.uniform(0.6, 1.1), desvio)), ancho * 0.55,
+                          cuando + 0.5 * hecho, (largo - hecho) * azar.uniform(0.2, 0.5), nivel + 1)
+            q = p + paso * _gira(p, guia, desvio)
+            q /= np.linalg.norm(q)
+            if libra(q) < 0.07:
+                return
+            p, guia = q, guia - (guia @ q) * q
+            guia /= np.linalg.norm(guia)
+            hecho, queda = hecho + paso, queda - paso
+            puntos.append((p, max(ancho * (0.35 + 0.65 * (1 - hecho / largo)), 0.008), cuando + 0.5 * hecho))
 
     a_la_cara = np.array(cara.normal) - (np.array(cara.normal) @ nace) * nace
     a_la_cara /= np.linalg.norm(a_la_cara)
-    for lado, ancho, largo in ((-0.75, 0.030, 1.5), (0.95, 0.020, 1.1), (math.pi - 0.35, 0.030, 1.5), (math.pi + 0.8, 0.020, 1.0)):
+    # Una raja larga que cruza el dado junto al número, y otra que se abre hacia el lado contrario.
+    for lado, ancho, largo in ((SUBE, 0.034, 1.5), (math.pi + 0.25, 0.034, 1.3), (-SUBE * 2.2, 0.020, 0.8)):
         andar(nace, _gira(nace, a_la_cara, lado), ancho, 0.0, largo, 0)
     tope = max(c for _, _, c in puntos)
     return [(p, a, c / tope) for p, a, c in puntos]
