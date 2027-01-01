@@ -1,0 +1,60 @@
+{
+  "schema": "gvag.entrega/1",
+  "escena": "dado",
+  "plano": "dado-4",
+  "motor": {
+    "version": "5.2.6",
+    "controlador": "vulkan"
+  },
+  "huella": "83f116423f5a",
+  "nivel": "estable",
+  "valores": {
+    "porcentaje": 100,
+    "muestras": 16
+  },
+  "semilla": 4,
+  "size": [
+    1920,
+    1080
+  ],
+  "fps": 30,
+  "frames": 100,
+  "background": "opaque",
+  "tiempos": {
+    "numero": 4,
+    "giro": 9,
+    "luz": "tarde",
+    "tirada": 290,
+    "tercio": 0,
+    "parada": 40
+  },
+  "segundos_por_fotograma": 9.89,
+  "carpeta": "entregas/dado/dado-4/estable-83f116423f5a",
+  "capas": {
+    "plano": {
+      "desde": 0,
+      "hasta": 99,
+      "color": "RGB"
+    }
+  },
+  "video": "video.mp4",
+  "montaje": {
+    "orden": [
+      "plano"
+    ],
+    "alfa": "recto",
+    "mezcla": "sRGB"
+  },
+  "zonas": [],
+  "medidas": {
+    "repetidos": []
+  },
+  "sumas_sha256": "df7c2acf4e5776455c118de9d03227bb7aeb5efb8c34253e03786746443077fc",
+  "origen": [
+    "Toda la geometría, los materiales, los números y el movimiento son propios del proyecto, hechos en código.",
+    "No lleva ningún Modelo, textura, fotografía, tipografía ni movimiento de terceros.",
+    "Los números van tallados con trazos propios; la numeración es la corriente de un dado de veinte caras, con las opuestas sumando 21.",
+    "Uso comercial, público y continuado permitido por el dueño del proyecto para los vídeos de Galivelop.",
+    "Blender es GPL, y eso no afecta a las imágenes que saca."
+  ]
+}
