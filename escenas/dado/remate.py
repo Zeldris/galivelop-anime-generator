@@ -41,19 +41,23 @@ def rectas(dueno):
 
 # --- falla -----------------------------------------------------------------------------------------------------------
 
-def _libra(p, numero):
-    """Cuánto falta para pisar el número de arriba; lejos de su cara, mucho."""
+def _libra(numero):
+    """Función que dice cuánto le falta a un punto para pisar el número de arriba; lejos de su cara, mucho."""
     cara = d20.CARAS[numero]
-    frente = p @ np.array(cara.normal)
-    if frente < 0.6:
-        return 9.0
-    x, y = p @ np.array(cara.derecha) / frente, p @ np.array(cara.arriba) / frente
-    lejos = 9.0
-    for trazo in d20.trazos(numero):
-        for a, b in zip(trazo, trazo[1:]):
-            a, b, q = np.array(a), np.array(b), np.array((x, y))
-            t = np.clip((q - a) @ (b - a) / max((b - a) @ (b - a), 1e-9), 0, 1)
-            lejos = min(lejos, float(np.hypot(*(q - a - t * (b - a)))))
+    tramos = [(*a, b[0] - a[0], b[1] - a[1]) for trazo in d20.trazos(numero) for a, b in zip(trazo, trazo[1:])]
+
+    def lejos(p):
+        p = p.tolist()
+        frente = d20.punto(p, cara.normal)
+        if frente < 0.6:
+            return 9.0
+        x, y = d20.punto(p, cara.derecha) / frente, d20.punto(p, cara.arriba) / frente
+        menos = 9.0
+        for ax, ay, dx, dy in tramos:
+            s = min(max(((x - ax) * dx + (y - ay) * dy) / max(dx * dx + dy * dy, 1e-9), 0), 1)
+            menos = min(menos, math.hypot(x - ax - s * dx, y - ay - s * dy))
+        return menos
+
     return lejos
 
 
@@ -61,7 +65,7 @@ def _rajas(numero, giro, semilla):
     """Puntos de las rajas sobre la esfera: (dirección, ancho, cuándo llega de 0 a 1). Nacen en el filo de delante."""
     azar = np.random.default_rng(semilla)
     pose = np.array(d20.pose(numero, giro))
-    cara = d20.CARAS[numero]
+    cara, libra = d20.CARAS[numero], _libra(numero)
     # El filo de la cara de arriba que queda más cerca de la cámara (hacia -y).
     puntas = sorted(cara.vertices, key=lambda v: (pose @ np.array(v))[1])[:2]
     nace = np.array(puntas[0]) * 0.72 + np.array(puntas[1]) * 0.28
@@ -76,7 +80,7 @@ def _rajas(numero, giro, semilla):
             rumbo = _gira(p, rumbo, azar.normal(0, 0.07))
             for _ in range(14):
                 q = p + paso * rumbo
-                if _libra(q / np.linalg.norm(q), numero) > 0.085:
+                if libra(q / np.linalg.norm(q)) > 0.085:
                     break
                 rumbo = _gira(p, rumbo, azar.choice((-0.35, 0.35)))
             p = (p + paso * rumbo) / np.linalg.norm(p + paso * rumbo)
@@ -113,7 +117,8 @@ def rajar(dado, numero, giro, semilla, claves):
         arbol.insert(d, i)
     arbol.balance()
     raja, cuando = np.zeros(len(dirs)), np.ones(len(dirs))
-    for p, ancho, c in _rajas(numero, giro, semilla):
+    rajas = _rajas(numero, giro, semilla)
+    for p, ancho, c in rajas:
         for _, i, lejos in arbol.find_range(Vector(p), ancho):
             v = 1 - lejos / ancho
             if v > raja[i]:
@@ -137,7 +142,7 @@ def rajar(dado, numero, giro, semilla, claves):
     color = m.bsdf.inputs["Base Color"]
     abierta = m.cuenta("MULTIPLY", m.rango(m.atributo("raja"), 0.1, 0.55), m.cuenta("LESS_THAN", m.atributo("cuando"), va))
     m.poner(color, m.mezcla(m.cuenta("MULTIPLY", abierta, 0.96), color.links[0].from_socket, (0.012, 0.006, 0.004)))
-    return [(p, c) for p, _, c in _rajas(numero, giro, semilla)]
+    return [(p, c) for p, _, c in rajas]
 
 
 def astillas(rajas, pose, centro, cuando_abre, plano, gravedad, suelo):

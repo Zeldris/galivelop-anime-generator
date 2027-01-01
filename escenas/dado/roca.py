@@ -1,4 +1,6 @@
 """El suelo: una losa de roca rojiza del desierto, con arena en los huecos y piedras sueltas."""
+import functools
+
 import bpy
 import numpy as np
 
@@ -21,6 +23,7 @@ def altura(x, y, semilla):
     return (onda + capas) * (0.06 + 0.94 * lejos) + fino * (0.45 + 0.55 * lejos)
 
 
+@functools.cache
 def cero(semilla):
     """Lo que hay que bajar la roca para que el dado, parado en z = 0, se apoye en ella."""
     a = np.linspace(0, 2 * np.pi, 24)
