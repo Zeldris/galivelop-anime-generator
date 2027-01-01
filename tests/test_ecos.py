@@ -128,6 +128,10 @@ class Golpe(unittest.TestCase):
         self.assertGreater(radios[-1], 3 * radios[0])
         self.assertLess(radios[len(radios) // 2], 0.5 * radios[-1])
 
+    def test_los_bloques_no_quedan_en_escalera(self):
+        for k in range(3):
+            self.assertLess(movimiento.en_fila(movimiento.partir(random.Random(k))), 9)
+
     def test_los_bloques_salen_de_la_pared_y_no_la_atraviesan(self):
         lados = [lugar.punto(u, v, lugar.COLUMNA)[0] for u, v in movimiento.HUECO]
         for k, c in enumerate(self.bloques):

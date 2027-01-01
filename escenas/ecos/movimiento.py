@@ -21,6 +21,7 @@ BLOQUES = 14  # trozos en que se parte
 ASOMA = 2.0  # fotogramas después del golpe: el hueco se abre con los trozos aún dentro
 SUELTA = (2.6, 7.4)  # el de más abajo y el de más arriba
 INTENTOS = 400  # empujes que se prueban por trozo hasta dar con uno que caiga bien
+REPARTOS = 80
 CAE_ANTES = 24  # fotogramas después del golpe en los que todos han dado ya en el suelo
 
 
@@ -259,8 +260,22 @@ def _rumbo(azar):
     return [x / n for x in v]
 
 
+def en_fila(trozos):
+    """Cuántas parejas de trozos pegados son casi del mismo tamaño: seguidos parecen una escalera, no roca rota."""
+    datos = []
+    for caras in trozos:
+        frente = de_frente(caras)
+        datos.append((area(frente), [sum(x) / len(frente) for x in zip(*frente)]))
+    return sum(max(a, b) < 1.7 * min(a, b) and math.dist(p, q) < 1.6 * math.sqrt(max(a, b))
+               for k, (a, p) in enumerate(datos) for b, q in datos[:k])
+
+
 def partir(azar):
-    """La roca del hueco partida en BLOQUES trozos desiguales: cada uno, sus caras en su sitio de la pared."""
+    """La roca del hueco partida en BLOQUES trozos desiguales: de varios repartos, el que menos parece una escalera."""
+    return min((_reparto(azar) for _ in range(REPARTOS)), key=en_fila)
+
+
+def _reparto(azar):
     borde = [lugar.punto(u, v, lugar.COLUMNA) for u, v in HUECO]
     fondo = [(x, y + HONDO, z) for x, y, z in borde]
     lados = [[borde[k - 1], borde[k], fondo[k], fondo[k - 1]] for k in range(len(borde))]

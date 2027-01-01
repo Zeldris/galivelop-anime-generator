@@ -64,12 +64,20 @@
 
 - El dibujo es una malla en relieve con el propio dibujo proyectado. La grieta es un hueco con pared de dentro y brasa en tres tramos.
 - El movimiento (`movimiento.py`) se calcula sin Blender: unas 260 piedras y esquirlas y 14 bloques.
-- **Bloques:** la roca del hueco (`HUECO`, un solo borde) se parte con planos en 14 trozos muy desiguales, y cada uno pierde esquinas. Ya no hay empujes buscados a mano: cada trozo prueba empujes al azar, siempre los mismos, hasta uno con el que sale limpio, cae a tiempo, queda a la vista y no pisa a otro. Cambiar su forma no pide tocar nada más.
-- **La cara apagada y borrosa** era del desenfoque de movimiento: el trozo aparecía en el fotograma justo y el hueco, medio antes, así que el obturador mezclaba los dos. Ahora todo aparece a medio camino entre dos fotogramas.
+- **Bloques:** la roca del hueco (`HUECO`, un solo borde) se parte con planos en 14 trozos muy desiguales, y cada uno pierde esquinas. Ya no hay empujes buscados a mano: cada trozo prueba empujes al azar, siempre los mismos, hasta uno con el que sale limpio, cae a tiempo, queda a la vista y no pisa a otro. De 80 repartos se queda el que menos trozos iguales deja pegados: sin eso salía una columna de trozos como una escalera.
+- **La cara apagada y borrosa** se fue al hacer que todo aparezca a medio camino entre dos fotogramas. Antes el trozo aparecía en el fotograma justo y el hueco, medio antes; lo probable es que el obturador mezclara los dos (no se probó aparte).
 - **Luz de los bloques:** se mide en blanco y se lleva a la gama del dibujo; ninguna cara puede salir más viva que su roca.
-- **Dentro de la grieta y del hueco** no hay luces: llevan el color del dibujo en ese sitio, más rojo y siempre más oscuro. De ahí salían el gris verdoso y el cordón claro de las grietas finas.
+- **Dentro de la grieta y del hueco** no hay luces: llevan el color del dibujo en ese sitio, más rojo y siempre más oscuro. Con eso se fueron el gris verdoso y el cordón claro de las grietas finas.
 - **Polvo:** láminas de cara a la cámara con ruido, no volúmenes. El gris era su color, no el alfa: salía igual donde la capa es opaca. La causa del corte recto no se buscó; con láminas no sale.
 - **Sombra a escalones:** era un solo rayo de sombra por muestra; ahora, cuatro.
-- `tests/test_ecos.py`: 15 tests. Los de los bloques se han visto fallar al romper lo que vigilan.
+- `tests/test_ecos.py`: 16 tests. Los de los bloques se han visto fallar al romper lo que vigilan.
+- **Medido:** fotograma 0 en `alto` contra el dibujo, color 0,16 y alfa 0,06 de 255 de media. En `previo`, 7 s por fotograma (mediana de 38, con la máquina cargada).
 
-**Queda:** ver el movimiento seguido del 13 al 50, medir otra vez el fotograma 0 en `alto` y enseñar el fotograma del golpe a la persona antes del Previo.
+**Flojo todavía:**
+
+- El polvo de las caídas casi no se ve; el de la grieta es discreto.
+- A cuadro completo la brasa se nota sobre todo en el peñasco; en los otros dos tramos, apenas.
+- El bloque grande, en el aire, sale muy movido: se lee como masa, no como roca.
+- Los bloques acaban en parte fuera del cuadro, abajo a la derecha.
+
+**Queda:** enseñar el fotograma del golpe a la persona; con su sí, el Previo.

@@ -13,7 +13,7 @@ from nodos import Material
 from relieve import poner_claves
 
 # La arena del dibujo al sol y a la sombra, en lineal.
-AL_SOL, EN_SOMBRA = (0.72, 0.232, 0.090), (0.34, 0.076, 0.027)
+AL_SOL, EN_SOMBRA = (0.72, 0.232, 0.090), (0.34, 0.066, 0.025)
 HACIA_EL_SOL = (-0.10, 0.07, 0.0)  # en la lámina: cuánto se mira hacia el sol para saber qué lado alumbra
 
 
