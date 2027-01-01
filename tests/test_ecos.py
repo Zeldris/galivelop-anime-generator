@@ -1,0 +1,145 @@
+"""El golpe de eco-1-piedras, sin Blender ni el dibujo."""
+import importlib
+import json
+import math
+import sys
+import unittest
+from pathlib import Path
+
+ECOS = Path(__file__).resolve().parent.parent / "escenas" / "ecos"
+PLANO = json.loads((ECOS / "planos.json").read_text(encoding="utf-8"))["eco-1-piedras"]
+CORTE = 28  # fotogramas del golpe al corte del montaje
+PIXEL = 0.0015  # metros que mide, más o menos, un píxel del dibujo junto a la cámara
+
+
+def de_ecos(*nombres):
+    """Los módulos de esta Escena: otras tienen alguno con el mismo nombre."""
+    sys.path.insert(0, str(ECOS))
+    try:
+        modulos = [importlib.import_module(n) for n in nombres]
+    finally:
+        sys.path.remove(str(ECOS))
+    for modulo in modulos:
+        assert Path(modulo.__file__).parent == ECOS, modulo.__file__
+    return modulos
+
+
+lugar, movimiento = de_ecos("lugar", "movimiento")
+
+
+class Golpe(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tramos = lugar.grieta(PLANO["semilla"])
+        cls.cuerpos = movimiento.todo(PLANO["semilla"])
+        cls.bloques = [c for c in cls.cuerpos if c.clase == "bloque"]
+        cls.final = PLANO["frames"] - 1 - PLANO["tiempos"]["golpe"]
+
+    def test_antes_del_golpe_nada_se_mueve(self):
+        for n in range(-PLANO["tiempos"]["golpe"], 1):
+            self.assertTrue(all(c.en(n) is None for c in self.cuerpos), f"algo ha salido {n} fotogramas tras el golpe")
+            self.assertTrue(all(lugar.abierta(n - nudo.llega) == 0 for tramo in self.tramos for nudo in tramo))
+
+    def test_cada_piedra_acaba_quieta_y_apoyada(self):
+        for k, c in enumerate(self.cuerpos):
+            with self.subTest(k, clase=c.clase):
+                self.assertLess(c.parado, self.final - 3)
+                fin = c.vertices(self.final)
+                self.assertLess(max(map(math.dist, fin, c.vertices(c.parado))), 1e-9)
+                altos = sorted(z for _, _, z in fin)
+                self.assertAlmostEqual(altos[0], 0, places=6)
+                # Tres puntos en el suelo, o casi: no se queda de canto.
+                self.assertLess(altos[2], PIXEL + 0.13 * c.radio)
+
+    def test_no_salta_al_quedarse_parada(self):
+        for k, c in enumerate(self.cuerpos):
+            with self.subTest(k, clase=c.clase):
+                self.assertLess(math.dist(c.poses[-1][0], c.poses[-2][0]), 0.004)
+
+    def test_al_caer_no_se_hunde_en_el_suelo(self):
+        for k, c in enumerate(self.cuerpos):
+            fuera = c.clase in ("bloque", "esquirla")
+            n = c.sale
+            while n <= c.parado:
+                bajo = min(z for _, _, z in c.vertices(n))
+                fuera = fuera or bajo > 0  # las del suelo nacen dentro de la grieta
+                if fuera:
+                    self.assertGreater(bajo, -0.03, f"cuerpo {k} ({c.clase}), fotograma {n}")
+                n += 0.5
+            self.assertTrue(fuera, f"el cuerpo {k} no llega a salir de la grieta")
+
+    def test_acaban_sobre_el_suelo_del_dibujo_y_no_sobre_la_grieta(self):
+        for k, c in enumerate(self.cuerpos):
+            x, y, _ = c.poses[-1][0]
+            if y < 1.2:
+                continue
+            with self.subTest(k, clase=c.clase):
+                u, v = lugar.en_dibujo((x, y, 0))
+                self.assertGreater(v, lugar.filo(u))
+                self.assertGreater(lugar.a_la_grieta((x, y, 0), self.tramos), 0)
+
+    def test_la_grieta_crece_y_no_encoge(self):
+        anchos = [[lugar.abierta(n / 2 - a.llega) for a, _ in self.tramos] for n in range(0, 2 * self.final)]
+        for antes, luego in zip(anchos, anchos[1:]):
+            self.assertTrue(all(x <= y for x, y in zip(antes, luego)))
+        self.assertTrue(all(x == 1 for x in anchos[-1]))
+        # Corre: a los 2 fotogramas ha roto parte, no todo; a los 6 ha llegado a todas partes.
+        rotos = [sum(a.llega < n for a, _ in self.tramos) / len(self.tramos) for n in (2, 6)]
+        self.assertTrue(0.1 < rotos[0] < 0.7, rotos)
+        self.assertGreater(rotos[1], 0.97)
+
+    def test_la_grieta_sube_a_la_pared_hasta_los_bloques(self):
+        alto = max((a for a, _ in self.tramos if a.p[1] > lugar.COLUMNA - 0.01), key=lambda a: a.p[2])
+        pie = min(z for c in self.bloques for _, _, z in c.vertices(c.sale))
+        self.assertGreater(alto.p[2], pie - 0.05)
+        self.assertLess(alto.llega, min(movimiento.SUELTA) + lugar.ABRE + 1)
+
+    def test_los_bloques_salen_de_la_pared_y_no_la_atraviesan(self):
+        self.assertEqual(len(self.bloques), 3)
+        for k, (c, cara) in enumerate(zip(self.bloques, movimiento.BLOQUES)):
+            lados = [lugar.punto(u, v, lugar.COLUMNA)[0] for suya in movimiento.BLOQUES for u, v in suya]
+            inicio = c.vertices(c.sale)
+            self.assertAlmostEqual(min(y for _, y, _ in inicio), lugar.COLUMNA)
+            for (u, v), p in zip(cara, inicio):  # su cara es el trozo de dibujo que falta
+                for a, b in zip((u, v), lugar.en_dibujo(p)):
+                    self.assertAlmostEqual(a, b)
+            salio, n = False, c.sale
+            while n <= self.final:
+                puntas = c.vertices(n)
+                detras = [x for x, y, _ in puntas if y > lugar.COLUMNA + 0.005]
+                with self.subTest(k, n=n):
+                    self.assertFalse(salio and detras, "vuelve a entrar en la pared")
+                    for x in detras:
+                        self.assertTrue(min(lados) - 0.03 < x < max(lados) + 0.03, "atraviesa el lado del hueco")
+                    for p in puntas:
+                        metido = max((h for h, _ in movimiento.choques(p)), default=0)
+                        self.assertLess(metido, 0.03, "se mete en la roca")
+                salio = salio or not detras
+                n += 0.25
+            self.assertTrue(salio, "no llega a salir")
+            self.assertLess(c.golpes[0][0], CORTE - 3, "cae cuando el montaje ya ha cortado")
+
+    def test_sale_igual_dos_veces(self):
+        otra = movimiento.todo(PLANO["semilla"])
+        self.assertEqual([c.poses[-1] for c in otra], [c.poses[-1] for c in self.cuerpos])
+
+    def test_alturas_muy_distintas(self):
+        altos = sorted(max(p[0][2] for p in c.poses) for c in self.cuerpos if c.clase == "piedra")
+        self.assertGreater(altos[-3], 4 * altos[3])
+
+
+class Sitio(unittest.TestCase):
+    def test_ida_y_vuelta_al_dibujo(self):
+        for u, v in ((1500, 1500), (2100, 1150), (2400, 800), (2600, 400), (100, 1200)):
+            for a, b in zip((u, v), lugar.en_dibujo(lugar.punto(u, v))):
+                self.assertAlmostEqual(a, b)
+
+    def test_el_suelo_esta_a_cero_y_la_pared_detras_del_penasco(self):
+        self.assertAlmostEqual(lugar.punto(1500, 1500)[2], 0)
+        self.assertLess(lugar.fondo(2100, 1150), lugar.PENASCO[1])
+        self.assertEqual(lugar.fondo(2400, 800), lugar.COLUMNA)
+        self.assertLess(lugar.fondo(2680, 800), lugar.COLUMNA)
+
+
+if __name__ == "__main__":
+    unittest.main()
