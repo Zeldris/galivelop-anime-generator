@@ -74,19 +74,19 @@ def _lamina(material):
     return malla
 
 
-def _nube(malla, azar, capa, n0, frames, sitio, va, ancho, sube, tope, dura, cae=0.0, chata=1.0, claro=0.0):
-    """Una nube que sale con velocidad `va`, se frena, crece y se deshace en `dura` segundos."""
+def _nube(malla, azar, capa, n0, frames, sitio, va, ancho, sube, tope, dura, cae=0.0, chata=1.0, claro=0.0, brio=1.0):
+    """Una nube que sale con velocidad `va`, se frena, crece (más deprisa con `brio`) y se deshace en `dura` segundos."""
     nube = bpy.data.objects.new("nube", malla)
     bpy.context.scene.collection.objects.link(nube)
     nube.visible_shadow = False
     n = np.unique(np.concatenate([np.linspace(0, 8, 17), np.linspace(9, max(frames - n0, 10), 24)]))
     t = n / movimiento.FPS
     frena = (1 - np.exp(-5 * t)) / 5
-    r = 0.03 + ancho * (1 - np.exp(-3.4 * t)) + 0.07 * t
+    r = 0.03 + ancho * (1 - np.exp(-3.4 * brio * t)) + 0.07 * t
     x, y = sitio[0] + va[0] * frena + 0.10 * t, sitio[1] + va[1] * frena
-    z = sitio[2] + va[2] * frena + sube * (1 - np.exp(-1.6 * t)) - cae * t * t
+    z = sitio[2] + va[2] * frena + sube * (1 - np.exp(-1.6 * brio * t)) - cae * t * t
     z = np.maximum(z, 0.35 * r * chata)
-    fuerza = tope * np.minimum(t / 0.07, 1) * np.exp(-t / dura) * np.clip((frames / movimiento.FPS + 0.4 - n0 / movimiento.FPS - t) / 0.5, 0, 1)
+    fuerza = tope * np.minimum(t * brio / 0.07, 1) * np.exp(-t / dura) * np.clip((frames / movimiento.FPS + 0.4 - n0 / movimiento.FPS - t) / 0.5, 0, 1)
     for k, valores in enumerate((x, y, z)):
         poner_claves(nube, "location", k, n0 + n, valores)
     for k in range(2):
@@ -128,8 +128,8 @@ def levantar(capa, tramos, bloques, plano):
             golpea = min(fuerza / 3.5, 1.2) * peso
             for k in range(1 + round(6 * golpea)):
                 lado = (1 if k % 2 else -0.6) * azar.uniform(0.1, 1.0)  # a la izquierda, menos: allí está la grieta
-                va = (lado * 2.6 * golpea ** 0.5, azar.uniform(-0.9, 0.2), 0.25 * (1.2 - abs(lado)) * fuerza)
+                va = (lado * 3.2 * golpea ** 0.5, azar.uniform(-0.9, 0.2), 0.42 * (1.2 - abs(lado)) * fuerza)
                 nubes.append(_nube(malla, azar, capa, golpe + cuando, frames, (x + 0.5 * bloque.radio * lado, y - 0.05, 0.03), va,
                                    azar.uniform(0.22, 0.44) * golpea ** 0.5, azar.uniform(0.06, 0.22), min(0.4 + 0.4 * golpea, 0.9) * azar.uniform(0.6, 1.0),
-                                   azar.uniform(0.35, 0.85), chata=azar.uniform(0.6, 0.95), claro=0.36))
+                                   azar.uniform(0.35, 0.85), chata=azar.uniform(0.6, 0.95), claro=0.36, brio=2.6))
     return nubes

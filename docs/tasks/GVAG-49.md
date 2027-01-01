@@ -82,7 +82,8 @@
 - **Nada se hunde al caer:** cada postura se guarda ya corregida. Antes una china bajaba más que su propio radio.
 - **Si un bloque no encuentra empuje**, se pasa al siguiente reparto; si no queda ninguno, el error pide otra semilla. La Escena se niega a montar con otro tamaño u otros fps.
 - **Obturador de 0,5 a 0,22** en toda la Escena: el trozo grande se lee como roca al caer.
-- **Polvo de las caídas:** jirones bajos que salen a los dos lados, menos hacia la grieta, según el peso y la fuerza de cada golpe.
+- **Polvo de las caídas:** jirones bajos que salen a los dos lados, menos hacia la grieta, según el peso y la fuerza de cada golpe. Crecen deprisa: los tres trozos grandes dan en el suelo entre los fotogramas 32 y 36, y la nube tiene que verse antes del corte, en el 43.
+- **Medido otra vez:** fotograma 0 en `alto` contra el dibujo, color 0,16 y alfa 0,06 de 255 de media; después solo cambió el polvo de las caídas, que ahí no existe.
 
 **Flojo todavía:**
 
