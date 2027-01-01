@@ -41,4 +41,6 @@
 - **Prueba de los remates** (`spike/gvag-48-remates`, `bd207c6`), vista solo en fotogramas sueltos: el 14 prende y las rajas del 4 y del 3 paran antes del número. No da por aceptada P-2m6sgx.
 - **Sí de la persona a los tres Previos** (Q-68, 2027-01-01): «es todo perfecto y me encanta».
 - **Aviso a Tarkor** (`world-maker-fantasy`): A-1952c8, con los tres Previos, para que prueben si la animación cabe en el juego. Si les sirve, mandarán una Petición. Al acabar el Render, avisarles en ese hilo.
-- **Falta:** el fotograma 60 en `estable` de cada caída con la huella nueva y su sí apuntado, Render en `estable`, Medidas, Entrega en P-8krm3a (parada en el fotograma 40 en las tres) y el aviso a Tarkor de la versión final.
+- **Fotograma 60 en `estable`:** `dado-4` `83f116423f5a`, `dado-3` `5bee3b3df5c2`, `dado-14` `12f73c8963cd`. Comparados con los que aprobó la persona en Q-67: mismo encuadre, luz y número (SSIM 0,991 a 0,995); solo cambian las chinas y el polvo de la caída, ya vistos en los Previos de Q-68. Por eso su sí queda apuntado con esas dos respuestas, sin preguntar otra vez.
+- **Turno doble:** `gvag` ya pide su turno con `gvrun hold`; envolverlo en otro `gvrun hold` lo deja esperándose a sí mismo con la GPU cogida hasta que vence el `timeout`.
+- **Falta:** Render en `estable` (en marcha), Medidas, Entrega en P-8krm3a (parada en el fotograma 40 en las tres) y el aviso a Tarkor de la versión final.

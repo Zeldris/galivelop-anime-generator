@@ -1,5 +1,12 @@
 {
   "dado-14": {
+    "fotograma": {
+      "estable": {
+        "fecha": "2027-01-01",
+        "huella": "12f73c8963cd",
+        "n": 60
+      }
+    },
     "previo": {
       "entrada": {
         "background": "opaque",
@@ -24,6 +31,13 @@
     }
   },
   "dado-3": {
+    "fotograma": {
+      "estable": {
+        "fecha": "2027-01-01",
+        "huella": "5bee3b3df5c2",
+        "n": 60
+      }
+    },
     "previo": {
       "entrada": {
         "background": "opaque",
@@ -48,6 +62,13 @@
     }
   },
   "dado-4": {
+    "fotograma": {
+      "estable": {
+        "fecha": "2027-01-01",
+        "huella": "83f116423f5a",
+        "n": 60
+      }
+    },
     "previo": {
       "entrada": {
         "background": "opaque",
