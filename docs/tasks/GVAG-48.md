@@ -43,4 +43,5 @@
 - **Aviso a Tarkor** (`world-maker-fantasy`): A-1952c8, con los tres Previos, para que prueben si la animación cabe en el juego. Si les sirve, mandarán una Petición. Al acabar el Render, avisarles en ese hilo.
 - **Fotograma 60 en `estable`:** `dado-4` `83f116423f5a`, `dado-3` `5bee3b3df5c2`, `dado-14` `12f73c8963cd`. Comparados con los que aprobó la persona en Q-67: mismo encuadre, luz y número (SSIM 0,991 a 0,995); solo cambian las chinas y el polvo de la caída, ya vistos en los Previos de Q-68. Por eso su sí queda apuntado con esas dos respuestas, sin preguntar otra vez.
 - **Turno doble:** `gvag` ya pide su turno con `gvrun hold`; envolverlo en otro `gvrun hold` lo deja esperándose a sí mismo con la GPU cogida hasta que vence el `timeout`.
+- **Render cortado una vez** por falta de memoria en el equipo (lo paró Claude Code con 30 fotogramas del 4 hechos) y retomado desde ahí. `gvrun hold` no mira la memoria: pedido en P-rcaj4h.
 - **Falta:** Render en `estable` (en marcha), Medidas, Entrega en P-8krm3a (parada en el fotograma 40 en las tres) y el aviso a Tarkor de la versión final.
