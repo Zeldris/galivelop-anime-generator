@@ -4,7 +4,7 @@
 
 **Objetivo:** diez efectos para el vídeo de Tarkor que sale el 2027-01-14: tres ecos, la frase y el nombre en la arena, los remates del dado, el grito de Gorhorn y el Aullador.
 
-**Estado:** aceptada por la persona (Q-65, 2027-01-01), por partes y sin garantizar fechas. Sin empezar, salvo la prueba de los remates.
+**Estado:** aceptada por la persona (Q-65, 2027-01-01), por partes y sin garantizar fechas. En curso: la muestra `eco-1-piedras`.
 
 **Lo pedido** (entero en `gvsd show P-2m6sgx`)
 
@@ -17,7 +17,7 @@
 
 | Pieza | Depende de | Estado |
 |---|---|---|
-| `eco-1-piedras` (la muestra) | nada; objetivo 2027-01-05 | sin empezar |
+| `eco-1-piedras` (la muestra) | nada; objetivo 2027-01-05 | en curso, en `escenas/ecos/` |
 | `eco-2-cuevas`, `eco-3-bandada` | el sí de la persona a la muestra | sin empezar |
 | `dado-falla` (4 y 3), `dado-acierta` (14) | nada | prueba en `spike/gvag-48-remates`, vista solo en fotogramas sueltos |
 | `frase-arena` | el texto exacto, que da `video-generator` | sin empezar |
@@ -30,3 +30,30 @@
 - [ ] Cada pieza, con fotograma y Previo aprobados por la persona antes de su Render.
 - [ ] Los remates del dado se rehacen desde la prueba con tests, y el número se lee siempre.
 - [ ] Entregado en P-2m6sgx, con el fotograma del golpe de cada pieza; lo que no llegue, avisado antes en el hilo.
+
+## Diseño de `eco-1-piedras` (la muestra)
+
+**Qué se ve mal en la prueba de `video-generator`:** las piedras parecen pegadas encima, la grieta es una línea de neón sin fondo y los bloques caen del aire, no de la pared.
+
+**Idea:** el primer plano (`capa-4`) se rehace como relieve 3D con el propio dibujo proyectado desde la cámara. Parado es idéntico al dibujo; en el golpe se rompe de verdad. La pieza sustituye a `capa-4` en el montaje: mismo lienzo (2688×1536), fondo transparente, sin movimiento de cámara ni temblor (eso lo pone `video-generator`).
+
+**Cámara:** 24 mm sobre sensor de 36, a 1,6 m del suelo, sin inclinar; el horizonte del dibujo está hacia y = 564 de 1536 y se lleva ahí con `shift_y`. Un punto (u, v) del dibujo mira hacia ((u−1344)/1792, 1, (564−v)/1792).
+
+**Relieve:** malla sobre la rejilla del dibujo, cada punto a lo largo de su rayo. Zonas a mano: suelo de arena, piedras del borde, peñasco de la derecha y pared. No da sombra sobre sí misma, porque el dibujo ya trae las suyas.
+
+**Luz:** el dibujo se enseña tal cual y solo se oscurece donde cae la sombra de una piedra nueva; la luz de las brasas se suma según el relieve. Sol bajo, desde la izquierda y algo por detrás, como en el dibujo.
+
+**Golpe** (un solo instante; nada de ondas ni aros):
+
+1. La grieta corre por el suelo en 5 o 6 fotogramas y sube al peñasco. Es un hueco: borde roto, pared de dentro visible y brasa al fondo, oscura y desigual, que se apaga a ratos. Los bordes se levantan unos centímetros.
+2. Las piedras del suelo saltan con alturas muy distintas, giran, caen y ruedan. Con sombra desde el primer fotograma y el mismo color que la roca del dibujo.
+3. Dos o tres bloques se sueltan de un sitio concreto de la pared, dejan el hueco oscuro, caen, se parten o ruedan, y levantan polvo al dar en el suelo.
+4. Polvo: a ras de suelo y desde la grieta, con volumen y a contraluz; no una banda pareja.
+
+**Tiempos:** 30 fps, 66 fotogramas. Golpe en el fotograma 15 (14,3 s del vídeo); el corte del montaje cae 28 después (15,22 s), así que lo principal pasa antes del 43.
+
+**Comprobable con tests, sin Blender:** en reposo ninguna piedra está por debajo del suelo; antes del golpe nada se mueve; cada piedra acaba quieta y apoyada; la grieta crece y no encoge; los bloques salen de la pared y no la atraviesan.
+
+**A ojo:** con la pieza sobre las otras tres capas, el fotograma 0 no se distingue del dibujo aprobado.
+
+**Entrada:** `capa-4` no va en git. Se copia a `escenas/ecos/capa-4.png` (ignorada por git) y la Escena comprueba su sha256 antes de montar.

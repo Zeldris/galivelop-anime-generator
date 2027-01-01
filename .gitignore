@@ -4,6 +4,7 @@ media/
 *.blend1
 *.exr
 *.mp4
+escenas/ecos/capa-4.png
 # galivelop-workflow:gitignore begin (managed block; rerun apply.py --init to refresh it)
 # common
 .env
