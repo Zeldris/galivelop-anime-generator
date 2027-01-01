@@ -578,3 +578,17 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí: los tres Ruptidar van solo por arena libre, y ritmo y cascadas no cambian; antes del clip entero se revisan dos fotogramas a 1920x1080
 - Answer: Sí: «lo tenemos! gran trabajo». Se saca el clip entero a 1920x1080
 - Answered: 2026-12-31
+
+## Q-65
+- Refs: P-2m6sgx
+- Status: open
+- Asked: 2027-01-01
+- Question: ¿Aceptamos P-2m6sgx (video-generator): diez efectos para el vídeo de Tarkor «Grito mi nombre», que sale el 14 de enero (tres ecos, arena, Aullador, remates del dado)?
+- Recommendation: Sí, por partes y sin garantizar fechas: primero la muestra eco-1-piedras (objetivo 5 de enero), luego los otros dos ecos, los remates del dado, la frase y el nombre en la arena; lo del Aullador y Gorhorn, solo cuando lleguen sus dibujos (P-ehs9ay)
+
+## Q-66
+- Refs: P-58kmp8
+- Status: open
+- Asked: 2027-01-01
+- Question: ¿Aceptamos P-58kmp8 (video-generator): escribir el diseño de nuestra app con la misma idea base que la de vídeo?
+- Recommendation: Sí, después de las piezas de Tarkor: es solo un documento corto y encaja con tu decisión de que esto acabe siendo una app como gvig (D-20)
