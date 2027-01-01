@@ -17,6 +17,11 @@ SOL = np.array([-0.74, 0.58, 0.44])
 SOL = SOL / np.linalg.norm(SOL)
 SOL_RELIEVE = 10.0  # el sol que solo mide la sombra sobre el dibujo; tapa a la luz del cielo
 PLACAS = 95
+ROTA = (1.05, 0.68, 0.54)  # la roca recién partida es más roja que la de fuera
+# Por dentro no hay luz de verdad: solo llega la del cielo, desde delante y arriba.
+CIELO = np.array([-0.62, -0.42, 0.66])
+# Dónde se ve el rescoldo: (u, v) en el dibujo, alcance en metros y fuerza.
+BRASAS = [((1470, 1482), 0.20, 1.0), ((1870, 1330), 0.22, 1.0), ((2035, 1130), 0.24, 1.2)]
 FUERA = 40  # píxeles de más por cada lado, para que el borde del cuadro no se transparente
 
 
@@ -41,12 +46,20 @@ class Capa:
         # Dónde le da el sol al dibujo, sin el grano: media por cuadros de 16 píxeles.
         cuadros = luz.reshape(lugar.ALTO // 16, 16, lugar.ANCHO // 16, 16).mean((1, 3))
         self._sol = suave(0.045, 0.115, cuadros)
+        self._tono = self.color.reshape(lugar.ALTO // 16, 16, lugar.ANCHO // 16, 16, 3).mean((1, 3))
 
     def sol(self, u, v):
+        return self._leer(self._sol, u, v)
+
+    def tono(self, u, v):
+        """El color del dibujo allí, sin el grano."""
+        return np.stack([self._leer(self._tono[:, :, k], u, v) for k in range(3)], -1)
+
+    @staticmethod
+    def _leer(s, u, v):
         u, v = np.clip(np.asarray(u) / 16 - 0.5, 0, 166.99), np.clip(np.asarray(v) / 16 - 0.5, 0, 94.99)
         i, j = v.astype(int), u.astype(int)
         a, b = v - i, u - j
-        s = self._sol
         return (1 - a) * ((1 - b) * s[i, j] + b * s[i, j + 1]) + a * ((1 - b) * s[i + 1, j] + b * s[i + 1, j + 1])
 
     def parche(self):
@@ -169,7 +182,9 @@ def _levantar(p, normal, cerca, ancho, detras, semilla):
     cae = suave(1.0, 0.1, (cerca[banda] - ancho[banda]) / alcance)
     # El borde de este lado apenas sube: si no, taparía el hueco.
     cae = cae * (0.22 + 0.78 * suave(-0.02, 0.03, detras[banda]))
-    alto = cae * (0.034 * w * sube[suya] + ((q - centros[suya]) * ladea[suya]).sum(1))
+    # Las finas apenas levantan el borde, y a trozos: si no, parecen un cordón.
+    fuerte = suave(0.15, 0.7, w)
+    alto = cae * (0.034 * w * sube[suya] + ((q - centros[suya]) * ladea[suya]).sum(1)) * (0.10 + 0.90 * fuerte)
     mueve, junta = np.zeros_like(p), np.zeros(p.shape[:2])
     mueve[banda] = normal[banda] * np.maximum(alto, 0)[:, None]
     junta[banda] = suave(0.014, 0.003, d2 - d1) * suave(0.02, 0.35, cae)
@@ -178,15 +193,12 @@ def _levantar(p, normal, cerca, ancho, detras, semilla):
 
 def _a_hueco(u, v):
     """Distancia al borde del hueco de los bloques, en metros sobre la pared; negativa dentro."""
-    q = np.stack([u.ravel(), v.ravel()], 1)
-    mejor = np.full(len(q), 1e9)
-    for cara in movimiento.BLOQUES:
-        c = np.array(cara, float)
-        lados = np.roll(c, -1, 0) - c
-        fuera = np.stack([lados[:, 1], -lados[:, 0]], 1) / np.linalg.norm(lados, axis=1)[:, None]
-        mejor = np.minimum(mejor, np.max([(q - a) @ n for a, n in zip(c, fuera)], 0))
-    # Un poco de más, para que entre bloque y bloque no quede pared.
-    return mejor.reshape(u.shape) * lugar.COLUMNA / lugar.FOCAL - 0.012
+    q, c = np.stack([u.ravel(), v.ravel()], 1), np.array(movimiento.HUECO, float)
+    lados = np.roll(c, -1, 0) - c
+    fuera = np.stack([lados[:, 1], -lados[:, 0]], 1) / np.linalg.norm(lados, axis=1)[:, None]
+    lejos = np.max([(q - a) @ n for a, n in zip(c, fuera)], 0)
+    # Un poco de menos: hasta que se sueltan, los trozos tapan el borde.
+    return lejos.reshape(u.shape) * lugar.COLUMNA / lugar.FOCAL + 0.008
 
 
 def _abre(m, ahora, golpe, llega):
@@ -230,7 +242,7 @@ def _material_dibujo(capa, golpe, frames):
 
     muesca = m.rango(m.ruido(sitio, 20.0, 4.0, 0.55), 0.3, 0.7, 0.72, 1.28)
     grieta = m.cuenta("LESS_THAN", cerca, m.cuenta("MULTIPLY", m.cuenta("MULTIPLY", ancho, abre), muesca))
-    borde = m.cuenta("ADD", m.atributo("hueco"), m.rango(m.ruido(sitio, 13.0, 6.0, 0.62), 0.3, 0.7, -0.026, 0.022))
+    borde = m.cuenta("ADD", m.atributo("hueco"), m.rango(m.ruido(sitio, 9.0, 7.0, 0.66), 0.3, 0.7, -0.022, 0.034))
     hueco = m.cuenta("MULTIPLY", m.cuenta("LESS_THAN", borde, 0.0), m.cuenta("GREATER_THAN", ahora, golpe + movimiento.ASOMA - 0.5))
     tapa = m.cuenta("MULTIPLY", textura.outputs["Alpha"], m.cuenta("SUBTRACT", 1.0, m.cuenta("MAXIMUM", grieta, hueco)))
     nada = nodos.new("ShaderNodeBsdfTransparent")
@@ -245,51 +257,67 @@ def _material_dibujo(capa, golpe, frames):
 
 
 def _material_dentro(golpe, frames, brasa):
-    """Roca recién partida, más oscura cuanto más honda; con `brasa`, un rescoldo desigual en el fondo."""
+    """Roca recién partida, con el color del dibujo en ese sitio y siempre más oscura; con `brasa`, un rescoldo al fondo."""
     m = Material("dentro")
-    sitio, hondo = m.sitio(), m.atributo("hondo")
-    color = m.mezcla(m.rango(m.ruido(sitio, 14.0, 8.0, 0.68), 0.32, 0.68), (0.10, 0.026, 0.012), (0.30, 0.088, 0.038))
-    tapado = m.rango(hondo, 0.0, 0.75, 0.8, 0.05)
-    color = m.mezcla(tapado, (0.004, 0.0015, 0.001), color)
-    m.poner(m.bsdf.inputs["Base Color"], color)
-    m.poner(m.bsdf.inputs["Roughness"], 0.95)
-    m.poner(m.bsdf.inputs["Specular IOR Level"], 0.1)
-    m.poner(m.bsdf.inputs["Normal"], m.relieve(m.ruido(sitio, 18.0, 6.0, 0.6), 0.03, 0.8))
+    nodos, enlaces = m.arbol.nodes, m.arbol.links
+    nodos.remove(m.bsdf)
+    sitio = m.sitio()
+    # En capas tumbadas, como la roca del dibujo.
+    grano = m.rango(m.ruido(m.sitio((0.7, 0.7, 2.4)), 17.0, 9.0, 0.7), 0.3, 0.7, 0.5, 1.4)
+    color = m.nodo("ShaderNodeVectorMath", 0, {"operation": "SCALE"}, _0=_vector(m, "tono"), Scale=m.cuenta("MULTIPLY", grano, m.atributo("luz")))
     if brasa:
         ahora = reloj(m, frames)
-        late = m.nodo("ShaderNodeTexNoise", 0, {"noise_dimensions": "4D"}, Vector=sitio, W=m.cuenta("MULTIPLY", ahora, 0.07),
-                      Scale=5.0, Detail=3.0)
-        manchas = m.cuenta("MULTIPLY", m.rango(late, 0.46, 0.66), m.rango(m.ruido(sitio, 38.0, 6.0, 0.75), 0.42, 0.66))
-        fuerza = m.cuenta("MULTIPLY", m.cuenta("POWER", m.rango(hondo, 0.35, 0.9), 1.6), m.cuenta("ADD", manchas, m.cuenta("MULTIPLY", m.rango(late, 0.45, 0.7), 0.05)))
-        vive = m.cuenta("MULTIPLY", m.rango(ahora, golpe, golpe + 3), m.rango(ahora, golpe + 8, golpe + 48, 1.0, 0.3))
-        m.poner(m.bsdf.inputs["Emission Color"], m.mezcla(manchas, (1.0, 0.07, 0.01), (1.0, 0.25, 0.04)))
-        m.poner(m.bsdf.inputs["Emission Strength"], m.cuenta("MULTIPLY", m.cuenta("MULTIPLY", fuerza, vive), m.cuenta("MULTIPLY", m.atributo("vivo"), 2.4)))
+        late = m.nodo("ShaderNodeTexNoise", 0, {"noise_dimensions": "4D"}, Vector=sitio, W=m.cuenta("MULTIPLY", ahora, 0.05),
+                      Scale=6.0, Detail=5.0, Roughness=0.6)
+        calor = m.cuenta("MULTIPLY", m.atributo("vivo"), m.rango(late, 0.32, 0.62, 0.18, 1.0))
+        vive = m.cuenta("MULTIPLY", m.rango(ahora, golpe, golpe + 4), m.rango(ahora, golpe + 10, golpe + 48, 1.0, 0.35))
+        calor = m.cuenta("MULTIPLY", calor, vive)
+        fuego = m.nodo("ShaderNodeVectorMath", 0, {"operation": "SCALE"}, _0=m.mezcla(calor, (1.0, 0.045, 0.006), (1.0, 0.20, 0.025)),
+                       Scale=m.cuenta("MULTIPLY", calor, 1.5))
+        color = m.nodo("ShaderNodeVectorMath", 0, {"operation": "ADD"}, _0=color, _1=fuego)
+    emite = nodos.new("ShaderNodeEmission")
+    enlaces.new(color, emite.inputs["Color"])
+    enlaces.new(emite.outputs[0], nodos["Material Output"].inputs["Surface"])
     return m.material
 
 
-def _zanja(tramos, semilla, material):
+def _zanja(capa, tramos, semilla, material):
     u, v, p = _rejilla(1000, 900, lugar.ANCHO - 100, lugar.ALTO + FUERA, 3)
     cerca, ancho, _, _ = _a_grieta(p, tramos)
     normal = _normales(p)
     q = cerca / ancho
     sitio = p.reshape(-1, 3)
-    grano = fractal(sitio * 16, 4, semilla + 3, 0.6).reshape(q.shape)
+    grano = fractal(sitio * 8, 2, semilla + 3, 0.4).reshape(q.shape)
     hondo = suave(1.45, 0.25, q + 0.22 * grano)
+    vivo = np.zeros(q.shape)
+    for (a, b), alcance, fuerza in BRASAS:
+        vivo += fuerza * np.exp(-((p - np.array(lugar.punto(a, b))) ** 2).sum(2) / alcance ** 2)
+    # Al fondo, y algo en las paredes de dentro; en las finas no cabe.
+    vivo *= (0.14 * suave(0.05, 0.4, hondo) + 0.86 * suave(0.30, 0.92, hondo) ** 1.3) * suave(0.018, 0.045, ancho)
     # Donde la costra se levanta, lo de debajo asoma: sigue un poco más allá del borde.
     p = p - normal * (0.006 + (5.2 * ancho * hondo * (1 + 0.35 * grano)))[:, :, None]
-    return _malla("zanja", u, v, p, {"hondo": hondo, "vivo": suave(0.012, 0.04, ancho)}, material, q < 3.2)[0]
+    luz = (0.62 + 0.38 * np.clip(_normales(p) @ CIELO, 0, 1)) * (0.035 + 0.44 * (1 - hondo) ** 1.9)
+    return _malla("zanja", u, v, p, {"luz": luz, "vivo": vivo, "tono": capa.tono(u, v) * ROTA}, material, q < 3.2)[0]
 
 
-def _hueco(semilla, material):
-    u, v, _ = _rejilla(2290, 630, 2530, 990, 3)
+def _hueco(capa, semilla, material):
+    u, v, _ = _rejilla(2290, 630, 2530, 990, 1.5)
     p = _a_sitio(u, v, np.full(u.shape, lugar.COLUMNA))
-    d = _a_hueco(u, v)
-    grano = fractal(p.reshape(-1, 3) * 9, 5, semilla + 8, 0.62).reshape(d.shape)
-    # Rotura en escalones, no un cuenco.
-    escalon = np.round((0.5 + 0.5 * grano) * 4) / 4
-    hondo = suave(0.014, -0.05, d)
-    p[:, :, 1] += 0.01 + hondo * (0.17 + 0.16 * escalon + 0.04 * grano)
-    return _malla("hueco", u, v, p, {"hondo": hondo * (0.66 + 0.24 * escalon)}, material, d < 0.03)[0]
+    q = p.reshape(-1, 3)
+    d = _a_hueco(u, v) + 0.012 * fractal(q * 22, 4, semilla + 6, 0.6).reshape(u.shape)
+    # Caras de rotura: cada trozo de fondo, a su hondura y con su inclinación.
+    azar = np.random.default_rng(semilla + 70)
+    centros = q[azar.choice(len(q), 34, replace=False)]
+    tuerce = q + 0.035 * np.stack([fractal(q * 11, 3, semilla + k) for k in (11, 12, 13)], 1)
+    suya = np.argmin([((tuerce - c) ** 2).sum(1) for c in centros], 0)
+    plano = azar.uniform(0.10, 0.27, 34)[suya] + ((q - centros[suya]) * azar.normal(0, 0.55, (34, 3))[suya]).sum(1)
+    plano = (np.clip(plano, 0.05, 0.34) + 0.022 * fractal(q * 26, 5, semilla + 8, 0.62)).reshape(d.shape)
+    hondo = suave(0.012, -0.028, d)
+    p[:, :, 1] += 0.008 + hondo * plano
+    # Cuanto más lejos del borde y más hondo, menos cielo le llega.
+    tapado = suave(-0.02, 0.20, -d) * 0.45 + 0.55 * suave(0.05, 0.30, hondo * plano)
+    luz = (0.30 + 0.70 * np.clip(_normales(p) @ CIELO, 0, 1)) * (0.58 - 0.46 * tapado)
+    return _malla("hueco", u, v, p, {"luz": luz, "tono": capa.tono(u, v) * ROTA}, material, d < 0.03)[0]
 
 
 def construir(capa, tramos, plano):
@@ -300,7 +328,7 @@ def construir(capa, tramos, plano):
     mueve, junta = _levantar(p, normal, cerca, ancho, detras, semilla)
     nueva = _normales(p + mueve)
     tono = (0.55 + np.clip(nueva @ SOL, 0, 1)) / (0.55 + np.clip(normal @ SOL, 0, 1))
-    tono = np.where(cerca < 0.4, np.clip(tono, 0.5, 1.35), 1)
+    tono = np.where(cerca < 0.4, 1 + (np.clip(tono, 0.5, 1.3) - 1) * (0.2 + 0.8 * suave(0.012, 0.05, ancho)), 1)
     relieve, usados = _malla("relieve", u, v, p, {
         "cerca": cerca, "ancho": ancho, "llega": llega, "hueco": _a_hueco(u, v), "tono": tono, "junta": junta,
         "sol": capa.sol(u, v), "sitio": p}, _material_dibujo(capa, golpe, frames))
@@ -314,7 +342,7 @@ def construir(capa, tramos, plano):
         forma.slider_max = 2
         n = golpe + k
         poner_claves(relieve.data.shape_keys, f'key_blocks["{forma.name}"].value', 0, [0, n, n + 1, n + 2, n + 4], [0, 0, 0.75, 1.15, 1])
-    dentro = [_zanja(tramos, semilla, _material_dentro(golpe, frames, True)), _hueco(semilla, _material_dentro(golpe, frames, False))]
+    dentro = [_zanja(capa, tramos, semilla, _material_dentro(golpe, frames, True)), _hueco(capa, semilla, _material_dentro(golpe, frames, False))]
     for objeto in dentro:
         poner_claves(objeto, "hide_render", 0, [0, golpe], [1, 0], seguido=False)
     return relieve, dentro

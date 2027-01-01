@@ -29,9 +29,9 @@ def _grupo(nombre, objetos):
     return grupo
 
 
-def _sol(escena, hacia, fuerza, color, angulo, recibe, tapa, volumen=1.0):
+def _sol(escena, hacia, fuerza, color, angulo, recibe, tapa):
     luz = bpy.data.lights.new("sol", "SUN")
-    luz.energy, luz.color, luz.angle, luz.volume_factor = fuerza, color, math.radians(angulo), volumen
+    luz.energy, luz.color, luz.angle = fuerza, color, math.radians(angulo)
     luz.use_shadow = tapa is not None
     objeto = bpy.data.objects.new("sol", luz)
     objeto.rotation_euler = Vector(hacia).to_track_quat("Z", "Y").to_euler()
@@ -48,14 +48,14 @@ def montar(plano, nivel):
     _camara(escena)
     dibujo, dentro = relieve.construir(capa, tramos, plano)
     sueltas = piedras.construir(cuerpos, capa, golpe)
-    nubes = polvo.levantar(tramos, [c for c in cuerpos if c.clase == "bloque"], plano)
+    polvo.levantar(capa, tramos, [c for c in cuerpos if c.clase == "bloque"], plano)
 
     solo_dibujo, nuevas = _grupo("solo-dibujo", [dibujo]), _grupo("nuevas", sueltas)
-    con_luz, todas = _grupo("con-luz", [*sueltas, *dentro, *nubes]), _grupo("todas", [dibujo, *sueltas, *dentro])
-    _sol(escena, relieve.SOL, relieve.SOL_RELIEVE * math.pi, (1, 1, 1), 2, solo_dibujo, nuevas, 0)
-    _sol(escena, relieve.SOL, 4.2, (1.0, 0.93, 0.84), 2, con_luz, todas, 1.8)
+    con_luz, todas = _grupo("con-luz", sueltas), _grupo("todas", [dibujo, *sueltas, *dentro])
+    _sol(escena, relieve.SOL, relieve.SOL_RELIEVE * math.pi, (1, 1, 1), 4, solo_dibujo, nuevas)
+    _sol(escena, relieve.SOL, 4.2, (1.0, 0.93, 0.84), 4, con_luz, todas)
     # El cielo claro de la izquierda, que en el dibujo llena las caras de delante.
-    _sol(escena, (-0.6, -0.7, 0.45), 1.3, (1.0, 0.86, 0.76), 40, con_luz, None, 1.0)
+    _sol(escena, (-0.6, -0.7, 0.45), 1.3, (1.0, 0.86, 0.76), 40, con_luz, None)
     mundo = bpy.data.worlds.new("cielo")
     mundo.use_nodes = True
     fondo = mundo.node_tree.nodes["Background"]
@@ -67,7 +67,5 @@ def montar(plano, nivel):
     escena.render.motion_blur_shutter = 0.5
     escena.eevee.motion_blur_steps = 2
     escena.eevee.use_shadows = True
-    escena.eevee.volumetric_tile_size = "8" if nivel == "previo" else "4"
-    escena.eevee.volumetric_samples = 96
-    escena.eevee.volumetric_start, escena.eevee.volumetric_end = 1.5, 7
-    escena.eevee.use_volumetric_shadows = True
+    # Con un solo rayo, la sombra de los bloques en la pared de la derecha sale con el borde a puntos.
+    escena.eevee.shadow_ray_count, escena.eevee.shadow_step_count = 4, 16

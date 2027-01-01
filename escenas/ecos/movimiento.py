@@ -14,18 +14,14 @@ REBOTE, ROCE = 0.2, 0.75
 FRENA = 2.6  # m/s² en el borde: lo que la arena resiste a que algo ruede
 QUIETO = 50  # fotogramas después del golpe en los que todo tiene que estar parado
 
-# Los bloques salen de la punta de la columna que cuelga sobre el hueco de la pared: su cara en el dibujo (u, v), en orden.
-BLOQUES = [
-    [(2332, 812), (2400, 835), (2478, 818), (2470, 905), (2452, 948), (2398, 930), (2330, 898)],
-    [(2336, 700), (2408, 672), (2400, 835), (2332, 812)],
-    [(2408, 672), (2452, 690), (2484, 745), (2478, 818), (2400, 835)],
-]
-HONDO = (0.24, 0.17, 0.20)
-ASOMA = 2.0  # fotogramas después del golpe: el hueco se abre con los bloques aún dentro
-SUELTA = (3.0, 5.0, 6.5)
-# Buscados por tanteo: caen delante de la pared, separados y a la vista.
-EMPUJE = ((-0.42337783, -1.41226583, 0.17001331), (-1.26048952, -2.59231375, 0.270881), (-0.77804963, -2.41706496, 0.09277727))
-GIRA = ((1.80627728, -1.01786179, -0.79231014), (-1.42891812, -2.6155193, -0.11367685), (0.07995533, 0.76162889, 0.20198283))
+# El hueco que queda en la pared, en la punta de la columna que cuelga: su borde en el dibujo (u, v), en orden y sin entrantes.
+HUECO = [(2336, 700), (2408, 672), (2452, 690), (2484, 745), (2478, 818), (2470, 905), (2452, 948), (2398, 930), (2330, 898), (2332, 812)]
+HONDO = 0.24  # metros de roca que se sueltan, como mucho
+BLOQUES = 14  # trozos en que se parte
+ASOMA = 2.0  # fotogramas después del golpe: el hueco se abre con los trozos aún dentro
+SUELTA = (2.6, 7.4)  # el de más abajo y el de más arriba
+INTENTOS = 400  # empujes que se prueban por trozo hasta dar con uno que caiga bien
+CAE_ANTES = 24  # fotogramas después del golpe en los que todos han dado ya en el suelo
 
 
 @dataclass
@@ -37,6 +33,8 @@ class Cuerpo:
     poses: list = field(default_factory=list)  # (centro, cuaternión) cada cuarto de fotograma desde `sale`
     golpes: list = field(default_factory=list)  # (fotogramas desde el golpe, sitio, fuerza)
     parado: float = math.inf
+    caras: list = field(default_factory=list)  # de un bloque: cada cara, con los números de sus puntas
+    suelta: float = 0.0  # fotogramas desde el golpe en que se despega de la pared
 
     def en(self, n):
         """Centro y giro `n` fotogramas después del golpe; None si aún no ha salido."""
@@ -82,12 +80,16 @@ def _avanzar(q, w):
 
 ARRIBA = (0.0, 0.0, 1.0)
 _LADO = math.hypot(1, lugar.INCLINA)
+HACIA_FUERA = (0.0, -1.0, 0.0)
+PIE_HUECO = min(lugar.punto(u, v, lugar.COLUMNA)[2] for u, v in HUECO) - 0.02
 CONTRAFUERTE = (-1 / _LADO, 0.0, lugar.INCLINA / _LADO)
 
 
 def choques(p):
-    """(cuánto se mete, normal) de un punto en el suelo, el contrafuerte y el peñasco."""
+    """(cuánto se mete, normal) de un punto en el suelo, la pared por debajo del hueco, el contrafuerte y el peñasco."""
     x, y, z = p
+    if 0 < y - lugar.COLUMNA < 0.05 and z < PIE_HUECO:
+        yield y - lugar.COLUMNA, HACIA_FUERA
     if z < 0:
         yield -z, ARRIBA
     dentro = (x - lugar.PIE_CONTRAFUERTE - lugar.INCLINA * z) / _LADO
@@ -129,7 +131,7 @@ def simular(cuerpo, c, v, w, q=(1.0, 0.0, 0.0, 0.0), suelta=0.0, enterrada=False
         v[2] -= GRAVEDAD * PASO
         tocan = []
         # Casi todo el tiempo está en el aire o solo tiene debajo el suelo: lo demás no se mira.
-        solo_suelo = c[0] < lugar.PIE_CONTRAFUERTE - cuerpo.radio and math.dist(c, lugar.PENASCO) > 0.55 + cuerpo.radio
+        solo_suelo = c[0] < lugar.PIE_CONTRAFUERTE - cuerpo.radio and c[1] < lugar.COLUMNA - cuerpo.radio and math.dist(c, lugar.PENASCO) > 0.55 + cuerpo.radio
         if c[2] < cuerpo.radio or not solo_suelo:
             m = matriz(q)
             brazos = [girar(m, p) for p in cuerpo.puntas]
@@ -215,26 +217,146 @@ def sobre_suelo(cuerpo, tramos, otras):
     return all(math.dist(c, o.poses[-1][0]) > 0.8 * (cuerpo.radio + o.radio) for o in otras if cuerpo.radio > 0.012)
 
 
-def bloque(k, empuje, gira):
-    """El bloque k, ya caído; None si no se para a tiempo."""
-    cara = BLOQUES[k]
-    delante = [lugar.punto(u, v, lugar.COLUMNA) for u, v in cara]
-    medio = [sum(x) / len(delante) for x in zip(*delante)]
-    # Por detrás se parte sin regla: cada punta, a su hondura.
-    azar, detras = random.Random(40 + k), []
-    for x, _, z in delante:
-        mengua = azar.uniform(0.45, 0.85)
-        detras.append((medio[0] + mengua * (x - medio[0]), lugar.COLUMNA + HONDO[k] * azar.uniform(0.5, 1.1), medio[2] + mengua * (z - medio[2])))
-    centro = (medio[0], lugar.COLUMNA + HONDO[k] * 0.45, medio[2])
-    puntas = [tuple(a - b for a, b in zip(p, centro)) for p in delante + detras]
-    cuerpo = Cuerpo(puntas, max(math.hypot(*p) for p in puntas), ASOMA, "bloque")
-    return cuerpo if simular(cuerpo, centro, empuje, gira, suelta=SUELTA[k] - ASOMA) else None
+def _cortar(caras, n, d):
+    """La parte de un cuerpo sin entrantes, dado por sus caras, donde n·p <= d; con la cara del corte."""
+    salida, corte = [], []
+    for cara in caras:
+        altos, nueva = [sum(a * b for a, b in zip(n, p)) - d for p in cara], []
+        for k, p in enumerate(cara):
+            q, a, b = cara[k - 1], altos[k - 1], altos[k]
+            if (a > 0) != (b > 0):
+                cruce = tuple(x + a / (a - b) * (y - x) for x, y in zip(q, p))
+                nueva.append(cruce)
+                corte.append(cruce)
+            if b <= 0:
+                nueva.append(p)
+        if len(nueva) > 2:
+            salida.append(nueva)
+    if len(corte) > 2:
+        medio = [sum(x) / len(corte) for x in zip(*corte)]
+        eje = cruz(n, (0.0, 0.0, 1.0) if abs(n[2]) < 0.8 else (1.0, 0.0, 0.0))
+        otro = cruz(n, eje)
+        salida.append(sorted(corte, key=lambda p: math.atan2(sum((a - m) * e for a, m, e in zip(p, medio, otro)),
+                                                             sum((a - m) * e for a, m, e in zip(p, medio, eje)))))
+    return salida
 
 
-def _bloques():
-    salida = [bloque(k, EMPUJE[k], GIRA[k]) for k in range(len(BLOQUES))]
-    if None in salida:
-        raise ValueError(f"el bloque {salida.index(None)} no se para a tiempo")
+def area(cara):
+    suma = [0.0, 0.0, 0.0]
+    for p, q in zip(cara[1:], cara[2:]):
+        suma = [s + x for s, x in zip(suma, cruz([a - b for a, b in zip(p, cara[0])], [a - b for a, b in zip(q, cara[0])]))]
+    return math.hypot(*suma) / 2
+
+
+def de_frente(caras):
+    """La cara que da a la cámara, la que enseña el dibujo; None si no queda."""
+    return next((c for c in caras if all(abs(p[1] - lugar.COLUMNA) < 1e-9 for p in c)), None)
+
+
+def _rumbo(azar):
+    v = [azar.gauss(0, 1) for _ in range(3)]
+    n = math.hypot(*v)
+    return [x / n for x in v]
+
+
+def partir(azar):
+    """La roca del hueco partida en BLOQUES trozos desiguales: cada uno, sus caras en su sitio de la pared."""
+    borde = [lugar.punto(u, v, lugar.COLUMNA) for u, v in HUECO]
+    fondo = [(x, y + HONDO, z) for x, y, z in borde]
+    lados = [[borde[k - 1], borde[k], fondo[k], fondo[k - 1]] for k in range(len(borde))]
+    trozos = [[borde, fondo, *lados]]
+    while len(trozos) < BLOQUES:
+        # Nunca por la mitad, y con tres medianos ya se parten los de en medio: quedan tamaños muy desiguales.
+        trozos.sort(key=lambda c: -area(de_frente(c)))
+        caras = trozos.pop(0 if len(trozos) < 5 else azar.choice((3, 3, 4)))
+        frente = de_frente(caras)
+        medio = [sum(x) / len(frente) for x in zip(*frente)]
+        largo = max(frente, key=lambda p: math.dist(p, medio))
+        # Más o menos a lo ancho, con el corte inclinado hacia dentro.
+        giro = math.atan2(largo[2] - medio[2], largo[0] - medio[0]) + azar.uniform(-0.6, 0.6)
+        n = (math.cos(giro), azar.uniform(-0.45, 0.45), math.sin(giro))
+        alto = sorted(sum(a * b for a, b in zip(n, p)) for p in frente)
+        d = alto[0] + (alto[-1] - alto[0]) * azar.choice((0.3, 0.36, 0.42, 0.6, 0.66))
+        trozos += [_cortar(caras, n, d), _cortar(caras, [-x for x in n], -d)]
+    return sorted(trozos, key=lambda c: -area(de_frente(c)))
+
+
+def _tallar(caras, azar):
+    """Le da grosor propio y le salta esquinas: por detrás, cortes grandes; en la cara del dibujo, apenas."""
+    ancho = math.sqrt(area(de_frente(caras)))
+    hondo = min(HONDO * 0.95, ancho * azar.uniform(0.55, 1.0))
+    n = (azar.uniform(-0.45, 0.45), 1.0, azar.uniform(-0.45, 0.45))
+    frente = de_frente(caras)
+    medio = [sum(x) / len(frente) for x in zip(*frente)]
+    caras = _cortar(caras, n, sum(a * b for a, b in zip(n, (medio[0], lugar.COLUMNA + hondo, medio[2]))))
+    for _ in range(18):
+        n = _rumbo(azar)
+        if n[1] < -0.55:
+            continue
+        altos = [sum(a * b for a, b in zip(n, p)) for c in caras for p in c]
+        largo = max(altos) - min(altos)
+        quita = azar.uniform(0.06, 0.24) * largo if n[1] > 0.35 else min(azar.uniform(0.02, 0.06) * largo, 0.012)
+        caras = _cortar(caras, n, max(altos) - quita)
+    return caras
+
+
+def _bloque(caras, suelta):
+    puntas, numeros = [], []
+    for cara in caras:
+        suya = []
+        for p in cara:
+            k = next((k for k, q in enumerate(puntas) if math.dist(p, q) < 1e-5), len(puntas))
+            if k == len(puntas):
+                puntas.append(p)
+            if k not in suya:
+                suya.append(k)
+        if len(suya) > 2:
+            numeros.append(suya)
+    centro = tuple((min(x) + max(x)) / 2 for x in zip(*puntas))
+    puntas = [tuple(a - b for a, b in zip(p, centro)) for p in puntas]
+    return Cuerpo(puntas, max(math.hypot(*p) for p in puntas), ASOMA, "bloque", caras=numeros, suelta=suelta), centro
+
+
+def a_la_vista(cuerpo):
+    """¿Acaba dentro del cuadro?"""
+    u, v = lugar.en_dibujo(cuerpo.poses[-1][0])
+    return 0 < u < lugar.ANCHO - 40 and v < lugar.ALTO - 20
+
+
+def _limpia(cuerpo):
+    """¿Sale del hueco sin volver a entrar, sin rozar sus lados y sin meterse en la roca?"""
+    lados = [lugar.punto(u, v, lugar.COLUMNA)[0] for u, v in HUECO]
+    salio, n = False, cuerpo.suelta
+    while n <= cuerpo.parado:
+        puntas = cuerpo.vertices(n)
+        detras = [x for x, y, _ in puntas if y > lugar.COLUMNA + 0.004]
+        if detras and (salio or min(detras) < min(lados) - 0.025 or max(detras) > max(lados) + 0.025):
+            return False
+        if any(hondo > 0.028 for p in puntas for hondo, _ in choques(p)):
+            return False
+        salio = salio or not detras
+        n += 0.25
+    return salio
+
+
+def _bloques(tramos, azar):
+    """Cada trozo prueba empujes al azar, siempre los mismos, hasta uno con el que cae bien: cambiar su forma no pide buscar a mano."""
+    formas = [_tallar(caras, azar) for caras in partir(azar)]
+    altos = [min(p[2] for p in de_frente(c)) for c in formas]
+    salida = []
+    for k, (caras, alto) in enumerate(zip(formas, altos)):
+        sube = (alto - min(altos)) / (max(altos) - min(altos))
+        suyo = random.Random(azar.random())
+        for _ in range(INTENTOS):
+            cuerpo, centro = _bloque(caras, SUELTA[0] + sube * (SUELTA[1] - SUELTA[0]))
+            empuje = (suyo.uniform(-1.1, 0.1), suyo.uniform(-2.9, -0.9), suyo.uniform(-0.1, 0.5))
+            gira = [suyo.gauss(0, min(0.35 / cuerpo.radio, 4)) for _ in range(3)]
+            if (simular(cuerpo, centro, empuje, gira, suelta=cuerpo.suelta - ASOMA) and cuerpo.golpes and cuerpo.golpes[0][0] < CAE_ANTES and a_la_vista(cuerpo)
+                    and sobre_suelo(cuerpo, tramos, salida) and _limpia(cuerpo)):
+                salida.append(cuerpo)
+                break
+        else:
+            raise ValueError(f"el bloque {k} no cae bien con ninguno de {INTENTOS} empujes")
     return salida
 
 
@@ -270,8 +392,11 @@ def _esquirlas(bloques, tramos, azar, otras):
     """Lo que se parte de cada bloque al dar en el suelo."""
     salida = []
     for bloque in bloques:
-        cuando, sitio, fuerza = max((g for g in bloque.golpes if g[1][2] < 0.02), key=lambda g: g[2])
-        for _ in range(13):
+        contra_suelo = [g for g in bloque.golpes if g[1][2] < 0.02]
+        if not contra_suelo:
+            continue
+        cuando, sitio, fuerza = max(contra_suelo, key=lambda g: g[2])
+        for _ in range(round(60 * bloque.radio)):
             for _ in range(60):
                 radio = min(max(0.020 * math.exp(azar.gauss(0, 0.6)), 0.008), 0.055)
                 rumbo, lado = azar.uniform(0, 2 * math.pi), azar.uniform(0.3, 1.5)
@@ -291,6 +416,6 @@ def todo(semilla):
     """Todos los cuerpos del golpe, con los bloques delante."""
     azar = random.Random(semilla * 1000 + 17)
     tramos = lugar.grieta(semilla)
-    bloques = _bloques()
+    bloques = _bloques(tramos, random.Random(semilla * 100 + 41))
     cuerpos = bloques + _esquirlas(bloques, tramos, azar, bloques)
     return cuerpos + _saltan(tramos, azar, cuerpos)

@@ -60,21 +60,16 @@
 
 ## 2027-01-01
 
-**Hecho:** la Escena `escenas/ecos/` con el plano `eco-1-piedras`, hasta los primeros fotogramas del golpe. No hay Previo ni nada aprobado.
+**Hecho:** la Escena `escenas/ecos/` con el plano `eco-1-piedras`, hasta los fotogramas sueltos del golpe. No hay Previo ni nada aprobado.
 
-- El dibujo es una malla en relieve con el propio dibujo proyectado. La grieta es un hueco con pared de dentro y brasa a trozos.
-- El movimiento (`movimiento.py`) se calcula sin Blender: unas 230 piedras y esquirlas y tres bloques. El empuje de los bloques se buscó por tanteo: cambiar el paso de cálculo o su forma obliga a buscarlo otra vez.
-- Fotograma 0 en `alto` contra `capa-4`, de 255: diferencia media de color 0,16 y máxima 50; de alfa, 0,06 y 84. De las posiciones que pasan de 12 (3.086 píxeles) solo se miró una muestra, y cae en las siluetas.
-- Un fotograma tarda unos 5 s en `previo` y de 15 a 19 s en `alto`, sin contar el montaje.
-- `tests/test_ecos.py`: 12 tests. Los 10 del golpe se han visto fallar al romper lo que vigilan; los 2 de `Sitio` (las cuentas de la cámara), no.
-- Los bloques salían negros antes de soltarse porque su cara estaba en el mismo plano que la pared. Van 4 mm por delante.
+- El dibujo es una malla en relieve con el propio dibujo proyectado. La grieta es un hueco con pared de dentro y brasa en tres tramos.
+- El movimiento (`movimiento.py`) se calcula sin Blender: unas 260 piedras y esquirlas y 14 bloques.
+- **Bloques:** la roca del hueco (`HUECO`, un solo borde) se parte con planos en 14 trozos muy desiguales, y cada uno pierde esquinas. Ya no hay empujes buscados a mano: cada trozo prueba empujes al azar, siempre los mismos, hasta uno con el que sale limpio, cae a tiempo, queda a la vista y no pisa a otro. Cambiar su forma no pide tocar nada más.
+- **La cara apagada y borrosa** era del desenfoque de movimiento: el trozo aparecía en el fotograma justo y el hueco, medio antes, así que el obturador mezclaba los dos. Ahora todo aparece a medio camino entre dos fotogramas.
+- **Luz de los bloques:** se mide en blanco y se lleva a la gama del dibujo; ninguna cara puede salir más viva que su roca.
+- **Dentro de la grieta y del hueco** no hay luces: llevan el color del dibujo en ese sitio, más rojo y siempre más oscuro. De ahí salían el gris verdoso y el cordón claro de las grietas finas.
+- **Polvo:** láminas de cara a la cámara con ruido, no volúmenes. El gris era su color, no el alfa: salía igual donde la capa es opaca. La causa del corte recto no se buscó; con láminas no sale.
+- **Sombra a escalones:** era un solo rayo de sombra por muestra; ahora, cuatro.
+- `tests/test_ecos.py`: 15 tests. Los de los bloques se han visto fallar al romper lo que vigilan.
 
-**Lo que no convence:**
-
-- Dos de los tres bloques acaban tumbados como losas lisas, de canto recto; no parecen roca partida.
-- Recién abierto el hueco, los bloques se ven más apagados que la pared.
-- El polvo sale a bolas sueltas y algo gris, y tapa parte de la grieta.
-- Las grietas finas del suelo son más claras que la arena y parecen un cordón.
-- Vistos al revisar la hoja de cerca: entre los dos huecos de la pared queda una tira de roca sin apoyo; el interior del hueco es gris verdoso y no rojo oscuro; la brasa es un moteado de puntos sueltos, como confeti; la sombra de los bloques en la pared de la derecha tiene el borde dentado; algunas nubes de polvo se cortan con un borde recto; la cara iluminada de un bloque, en el 27, es naranja vivo.
-
-**Queda:** corregir eso, ver el movimiento seguido y enseñar el fotograma del golpe a la persona antes del Previo.
+**Queda:** ver el movimiento seguido del 13 al 50, medir otra vez el fotograma 0 en `alto` y enseñar el fotograma del golpe a la persona antes del Previo.

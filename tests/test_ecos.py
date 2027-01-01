@@ -2,6 +2,7 @@
 import importlib
 import json
 import math
+import random
 import sys
 import unittest
 from pathlib import Path
@@ -92,17 +93,44 @@ class Golpe(unittest.TestCase):
         alto = max((a for a, _ in self.tramos if a.p[1] > lugar.COLUMNA - 0.01), key=lambda a: a.p[2])
         pie = min(z for c in self.bloques for _, _, z in c.vertices(c.sale))
         self.assertGreater(alto.p[2], pie - 0.05)
-        self.assertLess(alto.llega, min(movimiento.SUELTA) + lugar.ABRE + 1)
+        self.assertLess(alto.llega, min(c.suelta for c in self.bloques) + lugar.ABRE + 1)
+
+    def test_los_bloques_tapan_el_hueco_hasta_soltarse(self):
+        """Sus caras son el trozo de dibujo que falta: sin huecos ni solapes, y quietas en su sitio."""
+        borde = [lugar.punto(u, v, lugar.COLUMNA) for u, v in movimiento.HUECO]
+        trozos = [movimiento.de_frente(c) for c in movimiento.partir(random.Random(5))]
+        self.assertEqual(len(trozos), movimiento.BLOQUES)
+        self.assertAlmostEqual(sum(map(movimiento.area, trozos)), movimiento.area(borde))
+        caras = []
+        for k, c in enumerate(self.bloques):
+            with self.subTest(k):
+                inicio = c.vertices(c.sale)
+                self.assertEqual(inicio, c.vertices(c.suelta - 0.25))
+                self.assertAlmostEqual(min(y for _, y, _ in inicio), lugar.COLUMNA)
+                # La única cara en el plano de la pared, y del lado de dentro del borde del hueco.
+                cara = movimiento.de_frente([[inicio[i] for i in suya] for suya in c.caras])
+                caras.append(movimiento.area(cara))
+                for x, _, z in cara:
+                    for (ax, _, az), (bx, _, bz) in zip(borde, borde[1:] + borde[:1]):
+                        self.assertGreater(((bx - ax) * (az - z) - (bz - az) * (ax - x)) * self.sentido(borde), -1e-9)
+        # Tallar las esquinas apenas come de la cara.
+        self.assertGreater(sum(caras), 0.85 * movimiento.area(borde))
+
+    @staticmethod
+    def sentido(borde):
+        medio = [sum(x) / len(borde) for x in zip(*borde)]
+        (ax, _, az), (bx, _, bz) = borde[:2]
+        return math.copysign(1, (bx - ax) * (az - medio[2]) - (bz - az) * (ax - medio[0]))
+
+    def test_los_bloques_son_de_tamanos_desiguales(self):
+        radios = sorted(c.radio for c in self.bloques)
+        self.assertEqual(len(radios), movimiento.BLOQUES)
+        self.assertGreater(radios[-1], 3 * radios[0])
+        self.assertLess(radios[len(radios) // 2], 0.5 * radios[-1])
 
     def test_los_bloques_salen_de_la_pared_y_no_la_atraviesan(self):
-        self.assertEqual(len(self.bloques), 3)
-        for k, (c, cara) in enumerate(zip(self.bloques, movimiento.BLOQUES)):
-            lados = [lugar.punto(u, v, lugar.COLUMNA)[0] for suya in movimiento.BLOQUES for u, v in suya]
-            inicio = c.vertices(c.sale)
-            self.assertAlmostEqual(min(y for _, y, _ in inicio), lugar.COLUMNA)
-            for (u, v), p in zip(cara, inicio):  # su cara es el trozo de dibujo que falta
-                for a, b in zip((u, v), lugar.en_dibujo(p)):
-                    self.assertAlmostEqual(a, b)
+        lados = [lugar.punto(u, v, lugar.COLUMNA)[0] for u, v in movimiento.HUECO]
+        for k, c in enumerate(self.bloques):
             salio, n = False, c.sale
             while n <= self.final:
                 puntas = c.vertices(n)
@@ -118,6 +146,14 @@ class Golpe(unittest.TestCase):
                 n += 0.25
             self.assertTrue(salio, "no llega a salir")
             self.assertLess(c.golpes[0][0], CORTE - 3, "cae cuando el montaje ya ha cortado")
+
+    def test_los_bloques_acaban_a_la_vista_y_sin_pisarse(self):
+        for k, c in enumerate(self.bloques):
+            with self.subTest(k):
+                u, v = lugar.en_dibujo(c.poses[-1][0])
+                self.assertTrue(0 < u < lugar.ANCHO and 0 < v < lugar.ALTO, (u, v))
+                for o in self.bloques[:k]:
+                    self.assertGreater(math.dist(c.poses[-1][0], o.poses[-1][0]), 0.7 * (c.radio + o.radio))
 
     def test_sale_igual_dos_veces(self):
         otra = movimiento.todo(PLANO["semilla"])
