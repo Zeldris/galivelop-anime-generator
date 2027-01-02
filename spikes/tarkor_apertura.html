@@ -103,7 +103,23 @@ vec4 fuego(){
 }
 // Giro de un brazo alrededor del hombro; devuelve el punto del dibujo que cae en g.
 vec2 gira(vec2 g, vec2 s, float an){ vec2 d = g - s; float c = cos(an), e = sin(an); return s + vec2(c*d.x + e*d.y, -e*d.x + c*d.y); }
+// Brazos con hueso. RS, RE y RF: hombro, codo y puño en el dibujo; TS, TE y TF, dónde van en el lienzo. NI y ND: hacia dónde
+// queda cada brazo desde su hombro (SI, SD). RA: radio de la junta del hombro y del codo.
+uniform vec2 RS, RE, RF, TS, TE, TF, SI, SD, NI, ND; uniform vec2 RA; uniform float kk;
+float esBrazo(vec2 g, vec2 s, vec2 n, float lado){ float r = 12.*(ruido(g/9.) - .5);
+  return smoothstep(-5., 5., dot(g - s, n) + r)*step(0., (g.x - 352. - (tam.x > 800. ? 160. : 0.))*lado)*(1. - smoothstep(790., 810., g.y)); }
+vec2 hueso(vec2 q, vec2 a, vec2 b, vec2 ra, vec2 rb){                         // del lienzo al dibujo, estirando solo entre las dos juntas
+  vec2 d = normalize(b - a), rd = normalize(rb - ra), e = q - a; float l = length(b - a), rl = length(rb - ra), x = dot(e, d), y = (d.x*e.y - d.y*e.x)/kk;
+  x = x < 0. ? x/kk : x > l ? rl + (x - l)/kk : x*rl/l;
+  return ra + x*rd + y*vec2(-rd.y, rd.x); }
+vec4 miembro(){
+  vec2 g = parte == 11 ? hueso(p, TS, TE, RS, RE) : hueso(p, TE, TF, RE, RF), n = normalize(normalize(RE - RS) + normalize(RF - RE));
+  float lado = RS.x < 352. + (tam.x > 800. ? 160. : 0.) ? -1. : 1., codo = smoothstep(-4., 4., dot(g - RE, n)), junta = 1. - smoothstep(RA.y - 6., RA.y, length(g - RE)), m;
+  if (parte == 11) m = max(esBrazo(g, RS, lado < 0. ? NI : ND, lado), 1. - smoothstep(RA.x - 8., RA.x, length(g - RS)))*max(1. - codo, junta);
+  else m = esBrazo(g, RS, lado < 0. ? NI : ND, lado)*max(codo, junta);
+  return lee(g)*m; }
 vec4 figura(){
+  if (parte == 11 || parte == 12) return miembro();
   vec2 g = (p - mapa.xy)/mapa.z;
   float corte = 1.;
   if (cual > 0) g = (cae(p) - mapa.xy)/mapa.z;
@@ -114,6 +130,7 @@ vec4 figura(){
     g += br*vec2(izq*16. - der*16., (izq + der)*14.);
   }
   if (cual == 3) corte = smoothstep(880., 884., g.y);
+  if (parte == 10) corte = max(1. - esBrazo(g, SI, NI, -1.), 1. - smoothstep(RA.x - 14., RA.x - 2., length(g - SI)))*max(1. - esBrazo(g, SD, ND, 1.), 1. - smoothstep(RA.x - 14., RA.x - 2., length(g - SD)));
   // se asienta tras el golpe, con los pies quietos
   g.y = 1313. - (1313. - g.y)/(1. - asienta);
   g.x = 352. + (g.x - 352.)*(1. - .5*asienta);
@@ -288,7 +305,7 @@ function nubes(T, delante) {
     }
   };
   suelta(44, GOLPE - .14, 20, 1764, 1240, 70, 210, 92, 2.6, .30, .45, .55);     // las rodillas se posan: el polvo sale poco a poco
-  suelta(40, GRITO, 60, 1764, 1256, 110, 430, 58, 1.7, .40);          // el grito levanta la tierra de alrededor
+  if (va('tierra')) suelta(40, GRITO, 60, 1764, 1256, 110, 430, 58, 1.7, .40);          // el grito levanta la tierra de alrededor
   return s;
 }
 // Puntos: [x, y, radio, 0, r, g, b, a], color ya multiplicado; a = 0 suma.
@@ -327,7 +344,7 @@ function dibuja(T) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, escena.fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.bindVertexArray(cuad);
   const capa = (n, modo, x = {}) => {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex[n]);
-    pc.pon({ tex: 0, modo, parte: 0, caja: todo, caja0: todo, mapa: [0, 0, 1], tam: [W, H], cam, t, peso: 1, desen: d, aviva: v, asienta: 0, cual: 0, vuelo: 0, ladea: 0, abre: 0, pies: 0,
+    pc.pon({ tex: 0, modo, parte: 0, caja: todo, caja0: todo, mapa: [0, 0, 1], tam: [W, H], cam, t, peso: 1, desen: d, aviva: v, asienta: 0, cual: 0, RS: [0, 0], RE: [0, 0], RF: [0, 0], TS: [0, 0], TE: [0, 0], TF: [0, 0], SI: [0, 0], SD: [0, 0], NI: [0, 0], ND: [0, 0], RA: [0, 0], kk: 1, vuelo: 0, ladea: 0, abre: 0, pies: 0,
       resp: 0, rafaga: 1, giroI: 0, giroD: 0, semilla: 0, ...x });
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
@@ -352,9 +369,25 @@ function dibuja(T) {
   const GR = 1.16, INC = [26, 24, 13, 4, 0, 0, 0], YF = YR.map((y, i) => 1254 - (1254 - y) * GR + INC[i]);
   const cayendo = (t) => 20 * blando(41.75, 42.15, t) + 146 * suave(0, 1, Math.pow(lim((t - 42.0) / .66), 1.55));
   const baja = cayendo(T), vence = [.14, .13, .05, 0, -.03, -.05, -.05].map((r) => blando(42.5 + r, 43.55 + r, T)), medio = baja / 166, pies = 47 * medio;
-  const Y = YP.map((y, i) => mezcla(i === 6 ? y - pies : y + baja * ARR[i], YF[i], vence[i]) + [7, 7, 5, 3, 0, 0, 0][i] * suave(43.4, 44.8, T));
+  // Al gritar levanta la cabeza y el pecho (yergue); después, con el aliento gastado, vuelve a ceder un poco.
+  const alza = va('grito'), yergue = alza ? blando(43.16, 44.0, T) * (1 - .30 * suave(45.5, 48.6, T)) : 0;
+  const Y = YP.map((y, i) => mezcla(i === 6 ? y - pies : y + baja * ARR[i], YF[i], vence[i]) + (alza ? 0 : [7, 7, 5, 3, 0, 0, 0][i] * suave(43.4, 44.8, T)) - yergue * [30, 30, 19, 7, 0, 0, 0][i]);
   const X = XP.map((x, i) => mezcla(x, XR[i], vence[i])), K = ANC.map((k, i) => mezcla(1, k * GR, vence[i]));
   const ladea = .060 * blando(41.8, 42.3, T) * (1 - blando(42.35, 42.95, T)) - .016 * blando(42.6, 43.0, T) * (1 - blando(43.0, 43.8, T));
+  // Un punto del dibujo de rodillas (en el lienzo, sin agrandar) llevado a donde está ahora el cuerpo.
+  const enCuerpo = ([x, y]) => { let j = 0; for (let i = 1; i < 6; i++) if (y > YR[i]) j = i; const f = (y - YR[j]) / (YR[j + 1] - YR[j]), en = (A) => mezcla(A[j], A[j + 1], f);
+    return [en(X) + (x - en(XR)) * en(K) / en(ANC), en(Y)]; };
+  // Brazos: hombro S, ángulos a1 y a2 desde la vertical hacia fuera, y largos l1 y l2, en tres posturas (colgando, alzando, gritando).
+  // u recorre las tres en un solo gesto, sin parar en la de en medio. El codo va delante; el puño lo sigue.
+  const por3 = ([a, b, c], u) => { const m = .66; return a * (u - m) * (u - 1) / m + b * u * (u - 1) / (m * (m - 1)) + c * u * (u - m) / (1 - m); };
+  const BR = [{ l: -1, Sx: [1674, 1670.3, 1690.6], Sy: [936, 932, 912.5], a1: [-6, 101, 147], l1: [126, 62, 89.5], a2: 158, l2: [93, 101.6, 95.5], t: 0 },
+    { l: 1, Sx: [1843, 1843, 1851], Sy: [930, 928.9, 906.7], a1: [0, 118, 150], l1: [134, 81.7, 93], a2: 160.6, l2: [92, 100.8, 81.8], t: .03 }];
+  const DIB = { alzando: [[[330, 706], [216, 683], [118, 519]], [[655, 700], [790, 626], [847, 445]]], grito: [[[209, 669], [117, 528], [51, 361]], [[511, 658], [598, 506], [650, 361]]] };
+  const brazos = BR.map((b) => { const u = suave(43.20 + b.t, 44.08 + b.t, T), e = Math.max(0, T - 44.04 - b.t), cede = suave(45.5, 48.6, T);
+    const S0 = enCuerpo([por3(b.Sx, u), por3(b.Sy, u)]), reb = 5 * suave(0, .14, e) * Math.exp(-5.5 * e) * Math.cos(9 * e), tiembla = v * (.35 * Math.sin(T * 41 + b.l) + .25 * Math.sin(T * 27));
+    const a1 = (por3(b.a1, u) + reb + tiembla - 9 * cede) * Math.PI / 180, a2 = (b.a2 * suave(.04, .96, u) + .7 * reb + 1.4 * tiembla - 3 * cede) * Math.PI / 180;
+    const l1 = por3(b.l1, u) * GR, l2 = por3(b.l2, u) * (1 - .20 * Math.pow(Math.sin(Math.PI * u), 2)) * GR;
+    const E = [S0[0] + b.l * l1 * Math.sin(a1), S0[1] + l1 * Math.cos(a1)]; return { E, F: [E[0] + b.l * l2 * Math.sin(a2), E[1] + l2 * Math.cos(a2)] }; });
   const vuelo = (cayendo(T - .03) - cayendo(T - .10)) / .07 / 390, abre = (cayendo(T) - cayendo(T - .12)) / .12 / 330, w = suave(42.42, 42.92, T);
   const calma = Math.sin(2 * Math.PI * T / 3.6), jadeo = Math.sin(2 * Math.PI * T / 1.05);
   const pose = (n, parte, x = {}) => { const q = POSES[n], m = 60;
@@ -362,12 +395,27 @@ function dibuja(T) {
       caja: [q.orig[0] - m, q.orig[1] - m, q.orig[0] + q.tam[0] * q.k + m, q.orig[1] + q.tam[1] * q.k + m], ...x }); };
   const sombra = (n, peso, resto = {}) => { if (peso > 0) capa(`clave-${n}-sombra`, 0, { peso, desen: 0, ...resto }); };
   if (!cerca) {
-    sombra('de-pie', 1 - medio); sombra('de-rodillas', medio);
+    sombra('de-pie', 1 - medio);
+    const sA = alza ? suave(43.1, 43.7, T) : 0, sG = alza ? suave(43.7, 44.1, T) : 0; sombra('de-rodillas', medio * (1 - sA)); sombra('alzando', sA * (1 - sG)); sombra('grito', sG);
     polvo(false);
     const vivo = va('figura') ? 1 : 0, x = { Y1: Y.slice(0, 4), Y2: Y.slice(4), X1: X.slice(0, 4), X2: X.slice(4), K1: K.slice(0, 4), K2: K.slice(4), vuelo, ladea, abre, pies, resp: vivo * mezcla(calma * (1 - medio), .55 * Math.sin(2 * Math.PI * (T - 43.1) / 1.7) * suave(43.1, 44.2, T), w), rafaga: vivo * (.8 + .5 * Math.sin(Math.PI * medio)) };
     const dePie = () => { if (baja <= 0) return pose('de-pie', 0, { ...x, cual: 0 }); pose('de-pie', 0, { ...x, cual: 3 }); pose('de-pie', 0, { ...x, cual: 1 }); };
     if (w <= 0) dePie();
-    else if (w >= 1) pose('de-rodillas', 0, { ...x, cual: 2 });
+    else if (w >= 1 && alza && T > 43.0) {
+      // De rodillas, alzando y gritando: cada relevo ocurre con las tres figuras en la misma postura.
+      const aA = suave(43.0, 43.32, T), aG = suave(43.74, 43.96, T), norma = (a, b) => { const d = [b[0] - a[0], b[1] - a[1]], l = Math.hypot(...d); return [d[0] / l, d[1] / l]; };
+      const grita = .6 * v, entero = (n) => { if (n === 'de-rodillas') return pose(n, 0, { ...x, cual: 2 });
+        const q = POSES[n], D = DIB[n], y = { ...x, resp: vivo * mezcla(.3, 1, v) * Math.sin(2 * Math.PI * (T - 43.9) / 1.9), rafaga: vivo * (.9 + grita), kk: q.k * GR, SI: D[0][0], SD: D[1][0], RA: n === 'grito' ? [34, 24] : [50, 27], caja: [1340, 440, 2200, 1340],
+          NI: n === 'grito' ? norma(D[0][0], D[0][1]) : [-1, 0], ND: n === 'grito' ? norma(D[1][0], D[1][1]) : [1, 0] };
+        D.forEach(([RS, RE, RF], i) => { const TS = enCuerpo([q.orig[0] + q.k * RS[0], q.orig[1] + q.k * RS[1]]);
+          for (const k of [12, 11]) pose(n, k, { ...y, RS, RE, RF, TS, TE: brazos[i].E, TF: brazos[i].F }); });
+        pose(n, 10, { ...y, cual: 2 }); };
+      const [n1, n2, m] = aA < 1 ? ['de-rodillas', 'alzando', aA] : ['alzando', 'grito', aG];
+      if (m <= 0) entero(n1); else if (m >= 1) entero(n2); else {
+        for (const [f, n] of [[figA, n1], [figB, n2]]) { gl.bindFramebuffer(gl.FRAMEBUFFER, f.fb); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); entero(n); }
+        gl.bindFramebuffer(gl.FRAMEBUFFER, escena.fb); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, figB.tx);
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, figA.tx); pmez.pon({ tex: 0, otra: 1, w: m }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+    } else if (w >= 1) pose('de-rodillas', 0, { ...x, cual: 2 });
     else {
       for (const [f, n, cual] of [[figA, 'de-pie', 1], [figB, 'de-rodillas', 2]]) {
         gl.bindFramebuffer(gl.FRAMEBUFFER, f.fb); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); if (cual === 1) dePie(); else pose(n, 0, { ...x, cual }); }
@@ -403,7 +451,7 @@ window.video = {
   duration: FIN - INICIO,
   // seg: segundo del clip. Donde hay golpe se promedian varios instantes (obturador de media vuelta).
   foto(seg) {
-    const T = INICIO + seg, rapido = (T > 41.9 && T < 43.3) || (T >= CORTE && T < CALLA), N = rapido ? 4 : 2;
+    const T = INICIO + seg, rapido = T > 41.9 && T < 44.5, N = T > 43.3 && T < 44.15 ? 6 : rapido ? 4 : 2;
     gl.bindFramebuffer(gl.FRAMEBUFFER, suma.fb); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     for (let i = 0; i < N; i++) {
       let Ti = T + i / N * .5 / 30; if (T < CORTE && Ti >= CORTE) Ti = CORTE - 1e-4;
