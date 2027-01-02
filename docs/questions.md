@@ -659,3 +659,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a, si en movimiento la caída te convence: es lo único que no se puede juzgar en fotogramas
 - Answer: b: la imagen pierde calidad, los efectos entran de golpe (quiere transición) y la calidad general es baja; añadir los efectos poco a poco y valorarlos uno a uno; métodos elegibles según la escena, sin reglas fijas
 - Answered: 2027-01-02
+
+## Q-74
+- Refs: GVAG-47
+- Status: open
+- Asked: 2027-01-02
+- Question: Niño de pie, efectos sueltos (gvag-47/nino-uno-a-uno, siete clips de 5 s): ¿con cuáles se empieza a sumar? a) humo y fuego, y después cielo y figura de uno en uno; b) otros: di los números; c) ninguno convence: di qué falla
+- Recommendation: a: son los que mueven algo que ya está en el dibujo y conservan su detalle
