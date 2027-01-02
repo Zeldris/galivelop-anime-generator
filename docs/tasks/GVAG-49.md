@@ -100,4 +100,11 @@
 
 **Medidas del Previo (2027-01-01):** pasan todas menos `restos`: máximo 0,0147 en el fotograma 65, con límite 0,01 (sin calibrar, `docs/ddd.md` §8). Sube poco a poco y lo supera desde el 48; en el 43, donde corta el montaje, 0,0084. Mirado el mapa del 27, el 42 y el 65: es una franja en el borde de la nube de polvo, no un velo suelto. La persona decidió (Q-69) subir el límite a 0,02 solo en este plano, en `escenas/ecos/medidas.json`, y lanzar el Render en `alto`.
 
-**Render (2027-01-02):** los 66 fotogramas en `alto`, serie `alto-7fd1b2584c9a`, unos 30-35 s cada uno. Mirados del 15 al 45, de dos en dos, sobre el dibujo: la misma secuencia que el Previo, sin fallos a la vista. Montado en la carpeta de salidas, `muestras/eco-1-piedras/render-entero.mp4`. Vídeo de la serie, hecho. `gvag medidas --nivel alto`: pasan todas (0 repetidos, ruido 0,20, restos 0,0145 con límite 0,02). Falta el visto de la persona para entregarlo.
+**Render (2027-01-02):** los 66 fotogramas en `alto`, serie `alto-7fd1b2584c9a`, unos 30-35 s cada uno. Mirados del 15 al 45, de dos en dos, sobre el dibujo: la misma secuencia que el Previo, sin fallos a la vista. Montado en la carpeta de salidas, `muestras/eco-1-piedras/render-entero.mp4`. Vídeo de la serie, hecho. `gvag medidas --nivel alto`: pasan todas (0 repetidos, ruido 0,20, restos 0,0145 con límite 0,02). La persona lo dio por bueno el 2027-01-02 y pidió entregarlo.
+
+**Novedades del hilo de P-2m6sgx (leídas el 2027-01-02):**
+- `frase-arena`, texto exacto: «Grito mi nombre y espero el eco.» (en español, con el punto final).
+- Remates del dado, tiempo que se ven: el del 4, 1,4 s; el del 3, medio segundo escaso (lo tapa una ráfaga); el del 14, 0,7 s.
+- `nombre-viento` crece: ya no es una capa, sino un clip cerrado de la escena 10 entera, con la Hondonada en calma y viva y el viento que escribe el nombre y lo borra. 1920x1080, 30 fps, 9,4 s más 0,5 s a cada lado, sin cámara; el nombre, entre el 0,4 y el 8,6. Piden fecha y, si no cabe entero, qué parte sí: lo decide la persona.
+
+**Pieza lista (2027-01-02):** Ficha y sumas en `entregas/ecos/eco-1-piedras.json` y `.sha256`; origen en `entregas/ecos/origen.json`. Golpe en el fotograma 15, contando desde 0. El aviso va en el hilo de P-2m6sgx con `gvsd reply`.

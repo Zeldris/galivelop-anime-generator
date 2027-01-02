@@ -1,0 +1,70 @@
+{
+  "schema": "gvag.entrega/1",
+  "escena": "ecos",
+  "plano": "eco-1-piedras",
+  "motor": {
+    "version": "5.2.6",
+    "controlador": "vulkan"
+  },
+  "huella": "7fd1b2584c9a",
+  "nivel": "alto",
+  "valores": {
+    "porcentaje": 100,
+    "muestras": 32
+  },
+  "semilla": 1,
+  "size": [
+    2688,
+    1536
+  ],
+  "fps": 30,
+  "frames": 66,
+  "background": "transparent",
+  "tiempos": {
+    "golpe": 15
+  },
+  "segundos_por_fotograma": 28.833,
+  "carpeta": "entregas/ecos/eco-1-piedras/alto-7fd1b2584c9a",
+  "capas": {
+    "plano": {
+      "desde": 0,
+      "hasta": 65,
+      "color": "RGBA"
+    }
+  },
+  "video": "video.mp4",
+  "montaje": {
+    "orden": [
+      "plano"
+    ],
+    "alfa": "recto",
+    "mezcla": "sRGB"
+  },
+  "zonas": [],
+  "medidas": {
+    "repetidos": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14
+    ]
+  },
+  "sumas_sha256": "ed10f8c02e48cdce0b801750abd4214ae0833dbe44af42dfa9cfaa7ee882cd50",
+  "origen": [
+    "El primer plano es la capa de delante del dibujo de la Hondonada, de galivelop-image-generator, aprobado por la persona el 2026-12-28: hecho en local con Z-Image Turbo, licencia Apache 2.0, que permite uso comercial y repo público.",
+    "El relieve, las grietas, las piedras, los bloques, el polvo, las brasas, los demás materiales y el movimiento son propios del proyecto, hechos en código.",
+    "No lleva ningún otro Modelo, textura, fotografía, tipografía ni movimiento de terceros.",
+    "Uso comercial, público y continuado permitido por el dueño del proyecto para los vídeos de Galivelop.",
+    "Blender es GPL, y eso no afecta a las imágenes que saca."
+  ]
+}
