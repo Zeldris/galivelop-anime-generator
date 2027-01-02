@@ -650,3 +650,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a: con las cuatro poses y las capas basta; el viento y el polvo los ponemos aquí
 - Answer: a
 - Answered: 2027-01-02
+
+## Q-73
+- Refs: GVAG-47
+- Status: open
+- Asked: 2027-01-02
+- Question: ¿Apruebas el Previo del niño (gvag-47/previo-nino-2, 15,8 s)? a) sí, sacar el clip a 1920×1080 y entregarlo; b) no: di qué cambiar
+- Recommendation: a, si en movimiento la caída te convence: es lo único que no se puede juzgar en fotogramas
