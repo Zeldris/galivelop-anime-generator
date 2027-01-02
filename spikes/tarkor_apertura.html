@@ -8,7 +8,7 @@
 <body><canvas id="gl"></canvas>
 <script>
 const INICIO = 33.7, FIN = 49.5, W = 2688, H = 1536;     // el plano va de 34,2 (fundido) a 49; medio segundo de más por lado
-const CEDE = 41.8, GOLPE = 42.9, CORTE = 99 /* un solo plano: el corte del 43,4 se quitó (Q-73); el grito se rehace aparte */, GRITO = 44.0, CALLA = 45.45;
+const CEDE = 41.8, GOLPE = 42.62, CORTE = 99 /* un solo plano: el corte del 43,4 se quitó (Q-73); el grito se rehace aparte */, GRITO = 44.0, CALLA = 45.45;
 const ANCHO = +(new URLSearchParams(location.search).get('w') || 960), ALTO = Math.round(ANCHO * 9 / 16);
 // ?con=humo,fuego,luz,cielo,figura,calor,aire,chispas,acabado: qué efectos van encendidos. Sin ninguno, el dibujo intacto.
 const TODOS = ['humo', 'fuego', 'luz', 'cielo', 'figura', 'calor', 'aire', 'chispas', 'acabado', 'polvo', 'camara'];
@@ -53,14 +53,16 @@ uniform vec4 caja0; uniform vec3 mapa; uniform vec2 tam;
 uniform float t, fuerza, peso, desen, aviva, asienta, resp, rafaga, giroI, giroD, semilla;
 uniform vec4 PELO, PIEL; uniform vec3 FALDA;
 // Caída. Siete marcas que tienen los dos dibujos: coronilla, orejas, arriba y abajo de la piel, cinturón, bajo de la falda y pies.
-// S: cuánto ha bajado cada una (0 de pie, 1 de rodillas). cual: 0, no cae; 1, el dibujo de pie; 2, el de rodillas.
-uniform int cual; uniform vec4 S1; uniform vec3 S2; uniform float vuelo, hunde;
+// Y, X, K: altura, centro y anchura de cada marca en este instante (los calcula dibuja). cual: 0, no cae; 1, el dibujo de pie sin
+// las piernas; 2, el de rodillas; 3, las piernas del de pie, que no se aplastan: las tapa la falda al bajar.
+uniform int cual; uniform vec4 Y1, X1, K1; uniform vec3 Y2, X2, K2; uniform float vuelo, ladea, abre, pies;
 const float YP[7] = float[7](597.,643.,697.,802.,899.,1067.,1309.), YR[7] = float[7](837.,881.,923.,987.,1068.,1176.,1254.);
 const float XP[7] = float[7](1781.5,1781.5,1777.,1777.,1775.5,1777.,1770.), XR[7] = float[7](1767.5,1767.5,1766.,1765.,1765.,1764.5,1765.6);
-const float AN[7] = float[7](.86,.86,.85,.82,.92,.87,.82), LADO[7] = float[7](-9.,-9.,-7.,-6.,-3.,-1.,0.), HU[7] = float[7](1.,1.,.7,.4,.1,0.,0.);
+const float AN[7] = float[7](.86,.86,.85,.82,.92,.87,.82);
 vec2 cae(vec2 q){
-  float S[7] = float[7](S1.x,S1.y,S1.z,S1.w,S2.x,S2.y,S2.z), Y[7], X[7], K[7];
-  for (int i=0;i<7;i++){ Y[i] = mix(YP[i], YR[i], S[i]) + hunde*HU[i]; X[i] = mix(XP[i], XR[i], S[i]) + LADO[i]*sin(3.14159*S[i]); K[i] = mix(1., AN[i], S[i]); }
+  if (cual == 3) return q + vec2(0., pies);
+  float Y[7] = float[7](Y1.x,Y1.y,Y1.z,Y1.w,Y2.x,Y2.y,Y2.z), X[7] = float[7](X1.x,X1.y,X1.z,X1.w,X2.x,X2.y,X2.z), K[7] = float[7](K1.x,K1.y,K1.z,K1.w,K2.x,K2.y,K2.z);
+  vec2 eje = vec2(1770., 1262.), e = q - eje; float la = ladea*smoothstep(1250., 1120., q.y), co = cos(la), se = sin(la); q = eje + vec2(co*e.x + se*e.y, -se*e.x + co*e.y);
   int j = 0; for (int i=1;i<6;i++) if (q.y > Y[i]) j = i;
   float v = (q.y - Y[j])/(Y[j+1] - Y[j]), vc = clamp(v, 0., 1.);
   float an = mix(AN[j], AN[j+1], vc), k = mix(K[j], K[j+1], vc), x = q.x - mix(X[j], X[j+1], vc);
@@ -105,6 +107,13 @@ vec4 figura(){
   vec2 g = (p - mapa.xy)/mapa.z;
   float corte = 1.;
   if (cual > 0) g = (cae(p) - mapa.xy)/mapa.z;
+  if (cual == 1) {
+    corte = 1. - smoothstep(938., 948., g.y);
+    // los brazos se quedan atrás: se abren y suben un poco mientras el cuerpo baja
+    float izq = 1. - smoothstep(228., 262., g.x), der = smoothstep(474., 508., g.x), br = pow(clamp((g.y - 470.)/380., 0., 1.), 1.4)*abre;
+    g += br*vec2(izq*16. - der*16., (izq + der)*14.);
+  }
+  if (cual == 3) corte = smoothstep(880., 884., g.y);
   // se asienta tras el golpe, con los pies quietos
   g.y = 1313. - (1313. - g.y)/(1. - asienta);
   g.x = 352. + (g.x - 352.)*(1. - .5*asienta);
@@ -278,7 +287,7 @@ function nubes(T, delante) {
       s.push([x, y, r, alfa * suave(0, entra, e) * Math.pow(1 - e / vi, 1.5), i + sem, e, .62]);
     }
   };
-  suelta(44, GOLPE - .22, 20, 1764, 1240, 70, 210, 92, 2.6, .30, .45, .55);     // las rodillas se posan: el polvo sale poco a poco
+  suelta(44, GOLPE - .14, 20, 1764, 1240, 70, 210, 92, 2.6, .30, .45, .55);     // las rodillas se posan: el polvo sale poco a poco
   suelta(40, GRITO, 60, 1764, 1256, 110, 430, 58, 1.7, .40);          // el grito levanta la tierra de alrededor
   return s;
 }
@@ -318,7 +327,7 @@ function dibuja(T) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, escena.fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.bindVertexArray(cuad);
   const capa = (n, modo, x = {}) => {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex[n]);
-    pc.pon({ tex: 0, modo, parte: 0, caja: todo, caja0: todo, mapa: [0, 0, 1], tam: [W, H], cam, t, peso: 1, desen: d, aviva: v, asienta: 0, cual: 0, S1: [0, 0, 0, 0], S2: [0, 0, 0], vuelo: 0, hunde: 0,
+    pc.pon({ tex: 0, modo, parte: 0, caja: todo, caja0: todo, mapa: [0, 0, 1], tam: [W, H], cam, t, peso: 1, desen: d, aviva: v, asienta: 0, cual: 0, vuelo: 0, ladea: 0, abre: 0, pies: 0,
       resp: 0, rafaga: 1, giroI: 0, giroD: 0, semilla: 0, ...x });
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
@@ -334,10 +343,19 @@ function dibuja(T) {
     pn.pon({ caja: [x - r, y - r * ap, x + r, y + r * ap], cam, peso: a, semilla, edad }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } };
   viento(0);
 
-  // Caída: 1,45 s, sin golpe. Cada marca va por su cuenta: la cadera arranca antes y la cabeza llega la última.
-  const baja = (r) => blando(0, 1, Math.pow(lim((T - 41.75 - r) / 1.45), 1.12));
-  const marcas = [.13, .12, .08, .05, .0, -.03, -.03].map(baja), medio = marcas[3], w = suave(.30, .82, medio), tras = T - GOLPE;
-  const vuelo = (baja(.10) - baja(.20)) / .1 / 1.9, hunde = 7 * suave(43.0, 44.8, T);
+  // Caída en tres tiempos que se pisan: ceden las rodillas (41,75), el cuerpo cae entero y con peso, sin aplastarse (42,0 a 42,65),
+  // y ya en el suelo se vence hacia delante (42,5 a 43,7), los hombros antes que la cabeza.
+  const YP = [597, 643, 697, 802, 899, 1067, 1309], YR = [837, 881, 923, 987, 1068, 1176, 1254], ARR = [1, 1, 1, 1, 1, .74, 0];
+  const XP = [1781.5, 1781.5, 1777, 1777, 1775.5, 1777, 1770], XR = [1767.5, 1767.5, 1766, 1765, 1765, 1764.5, 1765.6], ANC = [.86, .86, .85, .82, .92, .87, .82];
+  // El dibujo de rodillas es más pequeño que el de pie: se agranda desde el suelo (GR) para que el niño no encoja. Al vencerse
+  // solo bajan un poco la cabeza y los hombros (INC).
+  const GR = 1.16, INC = [26, 24, 13, 4, 0, 0, 0], YF = YR.map((y, i) => 1254 - (1254 - y) * GR + INC[i]);
+  const cayendo = (t) => 20 * blando(41.75, 42.15, t) + 146 * suave(0, 1, Math.pow(lim((t - 42.0) / .66), 1.55));
+  const baja = cayendo(T), vence = [.14, .13, .05, 0, -.03, -.05, -.05].map((r) => blando(42.5 + r, 43.55 + r, T)), medio = baja / 166, pies = 47 * medio;
+  const Y = YP.map((y, i) => mezcla(i === 6 ? y - pies : y + baja * ARR[i], YF[i], vence[i]) + [7, 7, 5, 3, 0, 0, 0][i] * suave(43.4, 44.8, T));
+  const X = XP.map((x, i) => mezcla(x, XR[i], vence[i])), K = ANC.map((k, i) => mezcla(1, k * GR, vence[i]));
+  const ladea = .060 * blando(41.8, 42.3, T) * (1 - blando(42.35, 42.95, T)) - .016 * blando(42.6, 43.0, T) * (1 - blando(43.0, 43.8, T));
+  const vuelo = (cayendo(T - .03) - cayendo(T - .10)) / .07 / 390, abre = (cayendo(T) - cayendo(T - .12)) / .12 / 330, w = suave(42.42, 42.92, T);
   const calma = Math.sin(2 * Math.PI * T / 3.6), jadeo = Math.sin(2 * Math.PI * T / 1.05);
   const pose = (n, parte, x = {}) => { const q = POSES[n], m = 60;
     capa(`clave-${n}-grande`, 6, { parte, mapa: [...q.orig, q.k], tam: q.tam, PELO: q.pelo, PIEL: q.piel, FALDA: [...q.falda, q.cintura], desen: 0,
@@ -346,12 +364,13 @@ function dibuja(T) {
   if (!cerca) {
     sombra('de-pie', 1 - medio); sombra('de-rodillas', medio);
     polvo(false);
-    const vivo = va('figura') ? 1 : 0, x = { S1: marcas.slice(0, 4), S2: marcas.slice(4), vuelo, hunde, resp: vivo * mezcla(calma * (1 - medio), .55 * Math.sin(2 * Math.PI * (T - 43.1) / 1.7) * suave(43.1, 44.2, T), w), rafaga: vivo * (.8 + .5 * Math.sin(Math.PI * medio)) };
-    if (w <= 0) pose('de-pie', 0, { ...x, cual: medio > 0 || marcas[5] > 0 ? 1 : 0 });
+    const vivo = va('figura') ? 1 : 0, x = { Y1: Y.slice(0, 4), Y2: Y.slice(4), X1: X.slice(0, 4), X2: X.slice(4), K1: K.slice(0, 4), K2: K.slice(4), vuelo, ladea, abre, pies, resp: vivo * mezcla(calma * (1 - medio), .55 * Math.sin(2 * Math.PI * (T - 43.1) / 1.7) * suave(43.1, 44.2, T), w), rafaga: vivo * (.8 + .5 * Math.sin(Math.PI * medio)) };
+    const dePie = () => { if (baja <= 0) return pose('de-pie', 0, { ...x, cual: 0 }); pose('de-pie', 0, { ...x, cual: 3 }); pose('de-pie', 0, { ...x, cual: 1 }); };
+    if (w <= 0) dePie();
     else if (w >= 1) pose('de-rodillas', 0, { ...x, cual: 2 });
     else {
       for (const [f, n, cual] of [[figA, 'de-pie', 1], [figB, 'de-rodillas', 2]]) {
-        gl.bindFramebuffer(gl.FRAMEBUFFER, f.fb); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); pose(n, 0, { ...x, cual }); }
+        gl.bindFramebuffer(gl.FRAMEBUFFER, f.fb); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); if (cual === 1) dePie(); else pose(n, 0, { ...x, cual }); }
       gl.bindFramebuffer(gl.FRAMEBUFFER, escena.fb); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, figB.tx);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, figA.tx); pmez.pon({ tex: 0, otra: 1, w }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
