@@ -689,7 +689,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-77
 - Refs: GVAG-47
-- Status: open
+- Status: answered
 - Asked: 2027-01-02
 - Question: Caída rehecha (gvag-47/nino-caida/d-cae-entero, con polvo y cámara): ¿vale? a) sí, seguir con alzar los brazos y el grito; b) casi: pedir a image-generator un dibujo intermedio con las rodillas dobladas; c) no: di qué falla
 - Recommendation: a: el cuerpo ya baja con su tamaño y el resto está aprobado
+- Answer: a: sí, mucho mejor; seguir con alzar los brazos y el grito
+- Answered: 2027-01-02
