@@ -48,3 +48,11 @@
 - **Clip de la tormenta, hecho (2026-12-31):** `gvag-47/clip-tormenta/tarkor-hondonada-tormenta.mp4`, 1920×1080, 30 fps, 360 fotogramas, 12,0 s (plano de 11 s y 0,5 s de más a cada lado), sha256 `d5a0888f6dc774b4…`. Sin saltos, negros ni congelados; mirado en fotogramas. Sale de `spike/gvag-47-tormenta` en `ee1b726`. Color en rango completo. Avisado en el hilo de P-ty62py, sin cerrar la Petición.
 - **Recibido el 2027-01-01** (hilo de P-ty62py): `video-generator` ha montado la tormenta sin pedir cambios. El grito grabado dura 1,45 s: entra en el 44,0 del vídeo, va con fuerza hasta el 44,7 y se apaga en el 45,45; luego queda el eco hasta el 49, así que la pose se aguanta hasta ahí. El audio está en la entrega `tarkor/entrega-2027-01-01-grito` de `voice-generator`. Piden la fecha del niño en cuanto se sepa; las poses (P-hrfeqw) siguen sin fecha.
 - **Siguiente:** el niño, cuando lleguen las poses de P-hrfeqw; con los dos clips, la Entrega de P-ty62py.
+
+## 2027-01-02
+
+- **Dibujos del niño, recibidos** (P-hrfeqw, aprobados por la persona): `clave-de-pie`, `clave-de-rodillas`, `clave-alzando` y `clave-grito`, cada una con su sombra y su versión `-grande` (la de `alzando`, 1024×1344: 160 px más por lado que las otras). Fondo nuevo por capas: cielo, terreno, luz (en modo sumar), seis humos, siete fuegos, `suelo` (de pie) y `suelo-pasos` (desde que cae). El fondo anterior no vale.
+- No hay pasos ni caída con la figura nueva: cae desde `clave-de-pie`, tapada con polvo o con un corte. El pelo y los hombros cambian algo entre poses.
+- **Tiempos** (hilo de P-ty62py, del 2027-01-01): cae de 41,8 a 43,6 s del vídeo, grita de 44,0 a 45,45 y aguanta la pose hasta el 49. Clips mejor el 11 de enero; tope, el 12.
+- **Un plano más:** el niño de pie ante el poblado, 5,2 s más 0,5 a cada lado, en la escena 10. Preguntan si vale el clip de pie de 6,8 s, con humo y fuego en movimiento.
+- Mirados el montaje y las cuatro poses grandes, en pequeño: sirven. El Previo anterior del niño es de otro fondo; sus ajustes están en `spike/gvag-47-fuego`.

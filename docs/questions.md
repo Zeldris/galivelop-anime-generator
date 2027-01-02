@@ -623,3 +623,24 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a, subirlo a 0,02 solo en este plano
 - Answer: a
 - Answered: 2027-01-01
+
+## Q-70
+- Refs: GVAG-47, GVAG-49
+- Status: open
+- Asked: 2027-01-02
+- Question: Ya han llegado las cuatro poses del niño y el fondo por capas (P-hrfeqw). ¿Qué va ahora? a) el niño (de pie, caída y grito) y después nombre-viento, los remates del dado, eco-2, eco-3 y frase-arena; b) seguir con eco-2-cuevas y dejar el niño para después
+- Recommendation: a: es lo que la petición pone por delante, tiene tope el 11-12 de enero y la música espera a esa escena
+
+## Q-71
+- Refs: GVAG-47, GVAG-49
+- Status: open
+- Asked: 2027-01-02
+- Question: ¿Qué fecha damos a video-generator para nombre-viento, que ahora es la escena 10 entera (9,4 s)? a) entera, objetivo 9 de enero, sin garantía; b) solo el nombre en la arena, en capa, y ellos ponen el fondo
+- Recommendation: a: cabe entera porque la Hondonada viva ya está hecha en la tormenta; lo nuevo es la arena que escribe el nombre
+
+## Q-72
+- Refs: GVAG-47, GVAG-49
+- Status: open
+- Asked: 2027-01-02
+- Question: image-generator pregunta qué dibujos del niño siguen haciendo falta (de-pie-viento, de-rodillas-viento, mirando-arriba, grito-2, arena-rodillas, hondonada-capas). a) ninguno, que cierren la entrega; b) alguno: di cuál
+- Recommendation: a: con las cuatro poses y las capas basta; el viento y el polvo los ponemos aquí
