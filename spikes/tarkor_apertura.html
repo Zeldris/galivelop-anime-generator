@@ -107,7 +107,8 @@ vec2 gira(vec2 g, vec2 s, float an){ vec2 d = g - s; float c = cos(an), e = sin(
 // queda cada brazo desde su hombro (SI, SD). RA: radio de la junta del hombro y del codo.
 uniform vec2 RS, RE, RF, TS, TE, TF, SI, SD, NI, ND; uniform vec2 RA; uniform float kk;
 float esBrazo(vec2 g, vec2 s, vec2 n, float lado){ float r = 12.*(ruido(g/9.) - .5);
-  return smoothstep(-5., 5., dot(g - s, n) + r)*step(0., (g.x - 352. - (tam.x > 800. ? 160. : 0.))*lado)*(1. - smoothstep(790., 810., g.y)); }
+  return smoothstep(-5., 5., dot(g - s, n) + r)*step(0., (g.x - 352. - (tam.x > 800. ? 160. : 0.))*lado)*(1. - smoothstep(790., 810., g.y))
+    *(tam.x > 800. ? 1. : 1. - smoothstep(74., 84., abs((g.x - s.x)*n.y - (g.y - s.y)*n.x))); }   // en grito, la oreja y el pelo no son brazo
 vec2 hueso(vec2 q, vec2 a, vec2 b, vec2 ra, vec2 rb){                         // del lienzo al dibujo, estirando solo entre las dos juntas
   vec2 d = normalize(b - a), rd = normalize(rb - ra), e = q - a; float l = length(b - a), rl = length(rb - ra), x = dot(e, d), y = (d.x*e.y - d.y*e.x)/kk;
   x = x < 0. ? x/kk : x > l ? rl + (x - l)/kk : x*rl/l;
