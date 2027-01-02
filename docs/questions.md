@@ -668,3 +668,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a: son los que mueven algo que ya está en el dibujo y conservan su detalle
 - Answer: a: humo y fuego, y después cielo y figura de uno en uno (sigue la recomendación)
 - Answered: 2027-01-02
+
+## Q-75
+- Refs: GVAG-47
+- Status: open
+- Asked: 2027-01-02
+- Question: Niño de pie, efectos sumados (gvag-47/nino-suma, tres clips de 5 s): ¿vale c-mas-nino (humo, fuego, cielo y niño) como base para pasar a la caída? a) sí; b) sí, pero con más o menos movimiento en algo: di en qué; c) mejor quedarse en a-humo-fuego o b-mas-cielo
+- Recommendation: a: los tres se acompañan y la imagen sigue limpia
