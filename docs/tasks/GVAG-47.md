@@ -56,3 +56,5 @@
 - **Tiempos** (hilo de P-ty62py, del 2027-01-01): cae de 41,8 a 43,6 s del vídeo, grita de 44,0 a 45,45 y aguanta la pose hasta el 49. Clips mejor el 11 de enero; tope, el 12.
 - **Un plano más:** el niño de pie ante el poblado, 5,2 s más 0,5 a cada lado, en la escena 10. Preguntan si vale el clip de pie de 6,8 s, con humo y fuego en movimiento.
 - Mirados el montaje y las cuatro poses grandes, en pequeño: sirven. El Previo anterior del niño es de otro fondo; sus ajustes están en `spike/gvag-47-fuego`.
+- **Decidido por la persona (2027-01-02, Q-70 a Q-72):** el niño va primero; `nombre-viento` será la escena 10 entera, con objetivo el 9 de enero y sin garantía; no se piden más dibujos. Contestado a los dos repos.
+- **Diseño del Previo:** un clip de 15,8 s (del 33,7 al 49,5 del vídeo). Plano abierto y fijo, de pie y caída tapada con polvo; corte a un plano cercano en el 43,4 para alzar los brazos y gritar; aguanta y la cámara se aleja hasta el 49. El trozo de pie vale también para la escena 10.
