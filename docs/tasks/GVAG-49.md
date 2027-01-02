@@ -107,4 +107,4 @@
 - Remates del dado, tiempo que se ven: el del 4, 1,4 s; el del 3, medio segundo escaso (lo tapa una ráfaga); el del 14, 0,7 s.
 - `nombre-viento` crece: ya no es una capa, sino un clip cerrado de la escena 10 entera, con la Hondonada en calma y viva y el viento que escribe el nombre y lo borra. 1920x1080, 30 fps, 9,4 s más 0,5 s a cada lado, sin cámara; el nombre, entre el 0,4 y el 8,6. Piden fecha y, si no cabe entero, qué parte sí: lo decide la persona.
 
-**Pieza lista (2027-01-02):** Ficha y sumas en `entregas/ecos/eco-1-piedras.json` y `.sha256`; origen en `entregas/ecos/origen.json`. Golpe en el fotograma 15, contando desde 0. El aviso va en el hilo de P-2m6sgx con `gvsd reply`.
+**Pieza lista (2027-01-02):** Ficha y sumas en `entregas/ecos/eco-1-piedras.json` y `.sha256`; origen en `entregas/ecos/origen.json`. Golpe en el fotograma 15, contando desde 0. Avisada en el hilo de P-2m6sgx con `gvsd reply` y el commit `4487dcc`; a la espera de si les vale.
