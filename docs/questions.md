@@ -653,7 +653,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-73
 - Refs: GVAG-47
-- Status: open
+- Status: answered
 - Asked: 2027-01-02
 - Question: ¿Apruebas el Previo del niño (gvag-47/previo-nino-2, 15,8 s)? a) sí, sacar el clip a 1920×1080 y entregarlo; b) no: di qué cambiar
 - Recommendation: a, si en movimiento la caída te convence: es lo único que no se puede juzgar en fotogramas
+- Answer: b: la imagen pierde calidad, los efectos entran de golpe (quiere transición) y la calidad general es baja; añadir los efectos poco a poco y valorarlos uno a uno; métodos elegibles según la escena, sin reglas fijas
+- Answered: 2027-01-02
