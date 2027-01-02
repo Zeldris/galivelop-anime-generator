@@ -662,7 +662,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-74
 - Refs: GVAG-47
-- Status: open
+- Status: answered
 - Asked: 2027-01-02
 - Question: Niño de pie, efectos sueltos (gvag-47/nino-uno-a-uno, siete clips de 5 s): ¿con cuáles se empieza a sumar? a) humo y fuego, y después cielo y figura de uno en uno; b) otros: di los números; c) ninguno convence: di qué falla
 - Recommendation: a: son los que mueven algo que ya está en el dibujo y conservan su detalle
+- Answer: a: humo y fuego, y después cielo y figura de uno en uno (sigue la recomendación)
+- Answered: 2027-01-02
