@@ -677,3 +677,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a: los tres se acompañan y la imagen sigue limpia
 - Answer: a
 - Answered: 2027-01-02
+
+## Q-76
+- Refs: GVAG-47
+- Status: open
+- Asked: 2027-01-02
+- Question: Caída del niño (gvag-47/nino-caida, tres clips de 4 s): ¿cuál queda? a) c-mas-camara (caída, polvo lento y acercamiento); b) b-mas-polvo, cámara quieta; c) a-caida, sin polvo ni cámara; d) la caída no convence: di qué falla
+- Recommendation: a: el polvo posa la figura en el suelo y el acercamiento lleva al grito sin corte
