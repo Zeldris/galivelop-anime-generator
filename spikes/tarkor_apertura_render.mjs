@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const [capas, salida, desde, hasta, ...pruebas] = process.argv.slice(2);
-const FPS = 30, INICIO = 33.7, AN = 2688, AL = 1512;
+const FPS = 30, INICIO = 33.7, AN = +(process.env.ANCHO ?? 2688), AL = AN * 9 / 16;   // ANCHO=1344: prueba rápida
 const nombres = ['cielo', 'terreno', 'luz', 'suelo', 'suelo-pasos', ...[1, 2, 3, 4, 5, 6].map((i) => `humo-${i}`), ...[1, 2, 3, 4, 5, 6, 7].map((i) => `fuego-${i}`),
   ...['de-pie', 'de-rodillas', 'alzando', 'grito'].flatMap((p) => [`clave-${p}-grande`, `clave-${p}-sombra`])];
 const { chromium } = createRequire(join(resolve(process.env.GW_PLAYWRIGHT_DIR), 'x.js'))('playwright');
