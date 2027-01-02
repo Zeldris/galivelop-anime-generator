@@ -686,3 +686,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a: el polvo posa la figura en el suelo y el acercamiento lleva al grito sin corte
 - Answer: d: no parece que se cae, parece que se encoge; el resto de efectos (polvo y cámara) los ve bien
 - Answered: 2027-01-02
+
+## Q-77
+- Refs: GVAG-47
+- Status: open
+- Asked: 2027-01-02
+- Question: Caída rehecha (gvag-47/nino-caida/d-cae-entero, con polvo y cámara): ¿vale? a) sí, seguir con alzar los brazos y el grito; b) casi: pedir a image-generator un dibujo intermedio con las rodillas dobladas; c) no: di qué falla
+- Recommendation: a: el cuerpo ya baja con su tamaño y el resto está aprobado
